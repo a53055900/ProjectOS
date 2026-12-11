@@ -44,12 +44,12 @@ watch(() => [route.path, items.value.length], () => nextTick(measure))
 
 <template>
   <nav
-    class="tabbar-dock fixed bottom-0 left-0 right-0 z-40 px-3 lg:hidden"
+    class="tabbar-dock fixed bottom-0 left-0 right-0 z-40 px-3 max-[280px]:px-1 lg:hidden"
     :style="{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom))' }"
   >
     <div
       ref="bar"
-      class="tabbar relative flex items-stretch justify-around gap-1 rounded-[24px] p-1.5"
+      class="tabbar relative flex items-stretch justify-around gap-1 rounded-[24px] p-1.5 max-[280px]:gap-0 max-[280px]:p-1"
     >
       <!-- 流动胶囊：位置与宽度分开过渡，形成前沿先到、后沿跟上的拉伸感 -->
       <span
@@ -66,7 +66,7 @@ watch(() => [route.path, items.value.length], () => nextTick(measure))
         v-for="item in items"
         :key="item.to"
         :to="item.to"
-        class="tab-item relative z-10 flex flex-1 flex-col items-center gap-0.5 rounded-[18px] py-2 transition-colors duration-200"
+        class="tab-item relative z-10 flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[18px] px-0.5 py-2 transition-colors duration-200"
         :class="isActive(item.to) ? 'text-ink-1' : 'text-ink-3'"
       >
         <component
@@ -76,7 +76,7 @@ watch(() => [route.path, items.value.length], () => nextTick(measure))
           :style="isActive(item.to) ? { animation: 'm-icon-pop 360ms var(--spring) both' } : undefined"
         />
         <span
-          class="text-[10px] font-medium transition-colors duration-200"
+          class="whitespace-nowrap text-[10px] font-medium leading-none transition-colors duration-200 max-[280px]:text-[9px]"
           :class="isActive(item.to) ? 'text-ink-1' : 'text-ink-4'"
         >
           {{ item.label }}

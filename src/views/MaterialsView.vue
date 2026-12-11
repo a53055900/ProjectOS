@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 库存管理（ERP 式进销存）：库存看板 + 进货 / 出库 / 领用 / 返库流水 + SKU 完整生命周期 */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
@@ -64,6 +64,33 @@ const employees = ref<Employee[]>([])
 const txs = ref<StockTransaction[]>([])
 const orders = ref<PurchaseOrder[]>([])
 const docs = ref<StockDoc[]>([])
+/* 出入库单据：服务端分页（单据是长期累积的明细，最容易涨到几千条） */
+const docPage = ref(1)
+const docPageSize = ref(50)
+const docTotal = ref(0)
+const docKeyword = ref('')
+const docKindFilter = ref<'all' | StockDocKind>('all')
+const docPaging = computed(() => ({ page: docPage.value, pageSize: docPageSize.value, total: docTotal.value }))
+
+async function loadDocs() {
+  const filter: Record<string, unknown> = {}
+  if (docKindFilter.value !== 'all') filter.kind = docKindFilter.value
+  const res = await stockDocService.page({
+    page: docPage.value,
+    pageSize: docPageSize.value,
+    filter,
+    q: docKeyword.value.trim() || undefined,
+    sort: '-date',
+  })
+  docs.value = res.items
+  docTotal.value = res.total
+}
+/* 筛选变化一律回到第 1 页，避免停在不存在的页码上 */
+watch([docKeyword, docKindFilter], () => {
+  if (docPage.value === 1) void loadDocs()
+  else docPage.value = 1
+})
+watch([docPage, docPageSize], () => void loadDocs())
 const ov = ref<{ sku: number; quantity: number; value: number; low: number }>({ sku: 0, quantity: 0, value: 0, low: 0 })
 const loading = ref(false)
 
@@ -187,14 +214,13 @@ const panelColumns = [
 /* ----------------------------- 数据加载 ----------------------------- */
 async function load() {
   loading.value = true
-  const [mats, cts, emps, o, allTx, pos, allDocs] = await Promise.all([
+  const [mats, cts, emps, o, allTx, pos] = await Promise.all([
     materialService.list(),
     contactService.list(),
     employeeService.list(),
     materialService.overview(),
     materialService.transactions(),
     purchaseService.list(),
-    stockDocService.list(),
   ])
   materials.value = mats
   contacts.value = cts
@@ -202,7 +228,7 @@ async function load() {
   ov.value = { sku: o.sku, quantity: o.quantity, value: o.value, low: o.low }
   txs.value = allTx
   orders.value = pos
-  docs.value = allDocs
+  await loadDocs()
   loading.value = false
 }
 onMounted(load)
@@ -602,6 +628,11 @@ function doExport() {
       :loading="loading"
       :can-edit="canEdit('material')"
       :project-name-of="projName"
+      :paging="docPaging"
+      v-model:keyword="docKeyword"
+      v-model:kind="docKindFilter"
+      @update:page="(p: number) => (docPage = p)"
+      @update:page-size="(n: number) => { docPageSize = n; docPage = 1 }"
       @view="showDoc"
       @create-in="openDoc('in')"
       @create-out="openDoc('out', { type: 'issue' })"

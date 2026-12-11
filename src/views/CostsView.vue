@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** 成本总览（全局版）：跨项目成本聚合 + 利润排行 + 列表 */
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
 import CrudTable from '@/components/crud/CrudTable.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
@@ -16,6 +17,7 @@ import { useLookups } from '@/composables/useLookups'
 import { useToast } from '@/composables/useToast'
 import { usePermission } from '@/composables/usePermission'
 import { costService } from '@/services/costService'
+import { alertSummary, buildCostAlerts, type CostAlert } from '@/services/costAlertService'
 import { db } from '@/database'
 import { COST_CATEGORY, labelOf, colorOf } from '@/constants'
 import { money, fmtDate, n2, percent } from '@/utils'
@@ -29,9 +31,10 @@ interface ProfitRow {
   profit: number
   margin: number
 }
-import { Trash2 } from '@lucide/vue'
+import { Trash2, TriangleAlert, ShieldCheck } from '@lucide/vue'
 
 const app = useAppStore()
+const router = useRouter()
 const { projOptions, projName } = useLookups()
 const { ok, err } = useToast()
 const { canEdit } = usePermission()
@@ -44,6 +47,28 @@ const newOpen = ref(false)
 
 const projOpts = computed(() => [{ value: '', label: '全部项目' }, ...projOptions()])
 const pid = computed(() => sel.value)
+
+/* 成本异常预警 */
+const alerts = ref<CostAlert[]>([])
+const alertsLoading = ref(true)
+const alertStat = computed(() => alertSummary(alerts.value))
+const alertSub = computed(() => {
+  if (alertsLoading.value) return '正在核对成本与回款'
+  const s = alertStat.value
+  if (!s.total) return '成本与回款都在正常区间'
+  const bits = [s.risk ? `${s.risk} 项高风险` : '', s.warn ? `${s.warn} 项需关注` : '', s.info ? `${s.info} 项提示` : '']
+  return bits.filter(Boolean).join(' · ')
+})
+
+function alertTone(level: CostAlert['level']): string {
+  if (level === 'risk') return 'bg-risk/12 text-risk'
+  if (level === 'warn') return 'bg-warn/14 text-warn'
+  return 'bg-nv-4 text-ink-3'
+}
+
+function openProject(id?: string) {
+  if (id) void router.push({ name: 'project-detail', params: { id } })
+}
 
 const totalCost = ref(0)
 const totalIncome = ref(0)
@@ -69,6 +94,15 @@ const costCols = [
   { key: 'op', label: '操作', align: 'right' as const, width: '64px' },
 ]
 
+async function loadAlerts() {
+  alertsLoading.value = true
+  try {
+    alerts.value = await buildCostAlerts({ projectId: pid.value || undefined })
+  } finally {
+    alertsLoading.value = false
+  }
+}
+
 async function load() {
   loading.value = true
   const all = await db.costs.toArray()
@@ -92,7 +126,10 @@ async function load() {
     avgMargin.value = margins.length ? n2(margins.reduce((a, b) => a + b, 0) / margins.length) : 0
   }
   loading.value = false
+  await loadAlerts()
 }
+
+watch(sel, () => void loadAlerts())
 
 onMounted(load)
 
@@ -140,6 +177,36 @@ async function remove(c: ProjectCost) {
 
     <GlassCard padding="sm" class="mb-3">
       <GlassInput v-model="sel" size="sm" :options="projOpts" />
+    </GlassCard>
+
+    <GlassCard class="mb-3">
+      <div class="mb-2.5 flex items-center gap-2">
+        <component :is="alerts.length ? TriangleAlert : ShieldCheck" class="h-4 w-4" :class="alerts.length ? 'text-warn' : 'text-ok'" />
+        <h3 class="text-[14px] font-semibold text-ink-1">成本异常预警</h3>
+        <GlassBadge v-if="alertStat.total" :label="String(alertStat.total)" size="xs" :tone="alertStat.risk ? 'risk' : 'warn'" />
+        <span class="ml-auto text-[11.5px] text-ink-4">{{ alertSub }}</span>
+      </div>
+
+      <div v-if="alertsLoading" class="grid gap-2">
+        <div v-for="i in 2" :key="i" class="h-14 animate-pulse rounded-[14px] bg-nv-2/70" />
+      </div>
+      <p v-else-if="!alerts.length" class="flex items-center gap-2 rounded-[14px] bg-ok/8 px-3 py-3 text-[12.5px] text-ink-2">
+        <ShieldCheck class="h-4 w-4 shrink-0 text-ok" />
+        没有发现异常：毛利率、预算、科目、回款都在正常区间。
+      </p>
+      <ul v-else class="grid gap-2">
+        <li v-for="a in alerts" :key="a.id" class="flex items-start gap-2.5 rounded-[14px] bg-nv-2/60 px-3 py-2.5">
+          <span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full" :class="alertTone(a.level)">
+            <TriangleAlert class="h-3.5 w-3.5" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-[13px] font-medium leading-snug text-ink-1">{{ a.title }}</p>
+            <p class="mt-0.5 text-[11.5px] leading-snug text-ink-3">{{ a.detail }}</p>
+            <p v-if="a.action" class="mt-1 text-[11.5px] text-accent">建议：{{ a.action }}</p>
+          </div>
+          <GlassButton v-if="a.projectId" variant="ghost" size="sm" @click="openProject(a.projectId)">查看</GlassButton>
+        </li>
+      </ul>
     </GlassCard>
 
     <GlassCard title="项目利润排行" subtitle="按利润降序" class="mb-3">

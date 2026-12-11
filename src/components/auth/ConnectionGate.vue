@@ -171,7 +171,7 @@ onMounted(async () => {
       <p v-if="error" role="alert" class="connection-error">{{ error }}</p>
       <footer class="connection-footer"><span class="footer-icon">↗</span><span>数据加密传输 · 仅保存于服务器</span></footer>
     </section>
-    <p class="connection-meta">ProjectOS <span>•</span> 项目协作更简单</p>
+    <p class="connection-meta">弱电项目工作台 <span>•</span> 点位到交付一屏管完</p>
   </main>
 </template>
 

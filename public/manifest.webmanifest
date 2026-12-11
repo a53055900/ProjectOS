@@ -1,6 +1,6 @@
 {
-  "name": "工程项目中台 · ProjectOS",
-  "short_name": "项目中台",
+  "name": "弱电项目工作台",
+  "short_name": "弱电工作台",
   "description": "弱电施工项目全生命周期管理：进度、日报、成本、结算、设备与资料",
   "start_url": "./",
   "scope": "./",

@@ -48,6 +48,9 @@ function buildQuery(query: Query = {}): string {
   const p = new URLSearchParams()
   if (query.cursor) p.set('cursor', query.cursor)
   if (query.limit) p.set('limit', String(query.limit))
+  if (query.offset) p.set('offset', String(query.offset))
+  if (query.count) p.set('count', '1')
+  if (query.q) p.set('q', query.q)
   if (query.sort) p.set('sort', query.sort)
   if (query.filter) {
     for (const [k, v] of Object.entries(query.filter)) {

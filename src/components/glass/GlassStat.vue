@@ -110,7 +110,7 @@ onUnmounted(() => {
 
 <template>
   <div ref="host" class="relative">
-    <div data-stat-card class="h-full">
+    <div data-stat-card class="h-full" style="container-type: inline-size">
       <GlassCard
         :padding="dense ? 'sm' : 'md'"
         hover
@@ -133,7 +133,10 @@ onUnmounted(() => {
         </div>
 
         <div class="mt-2.5 flex items-end gap-1.5">
-          <span class="t-num t-display font-semibold text-ink-1" :class="dense ? 'text-[26px]' : 'text-[34px] leading-none'">
+          <span
+            class="t-num t-display font-semibold whitespace-nowrap text-ink-1 tabular-nums"
+            :class="dense ? 'text-[clamp(15px,16cqw,26px)]' : 'text-[clamp(17px,17cqw,34px)] leading-none'"
+          >
             {{ value }}
           </span>
           <span v-if="unit" class="pb-1 text-[12.5px] text-ink-3">{{ unit }}</span>

@@ -21,6 +21,12 @@ const props = defineProps<{
   canEdit: boolean
   /** 项目名解析（父级持有项目字典） */
   projectNameOf: (id?: string) => string
+  /** 服务端分页：传入后筛选/搜索/翻页全部交给父级请求，组件只做展示 */
+  paging?: { page: number; pageSize: number; total: number }
+  /** 受控关键字（服务端搜索时由父级持有） */
+  keyword?: string
+  /** 受控类型筛选 */
+  kind?: 'all' | StockDocKind
 }>()
 
 const emit = defineEmits<{
@@ -28,12 +34,26 @@ const emit = defineEmits<{
   'create-in': []
   'create-out': []
   void: [doc: StockDoc]
+  'update:keyword': [kw: string]
+  'update:kind': [kind: 'all' | StockDocKind]
+  'update:page': [page: number]
+  'update:pageSize': [pageSize: number]
 }>()
 
 const toast = useToast()
 
-const docKeyword = ref('')
-const docKindFilter = ref<'all' | StockDocKind>('all')
+const localKeyword = ref('')
+const localKind = ref<'all' | StockDocKind>('all')
+/** 服务端模式下用父级受控值，本地模式退回内部状态 */
+const serverMode = computed(() => Boolean(props.paging))
+const docKeyword = computed({
+  get: () => (props.keyword !== undefined ? props.keyword : localKeyword.value),
+  set: (v: string) => { localKeyword.value = v; emit('update:keyword', v) },
+})
+const docKindFilter = computed({
+  get: () => (props.kind !== undefined ? props.kind : localKind.value),
+  set: (v: 'all' | StockDocKind) => { localKind.value = v; emit('update:kind', v) },
+})
 const pendingVoid = ref('')
 
 /**
@@ -50,6 +70,8 @@ const docColumns = [
 ]
 
 const docRows = computed(() => {
+  // 服务端已按关键字 / 类型筛过，直接展示这一页
+  if (serverMode.value) return props.docs
   const kw = docKeyword.value.trim().toLowerCase()
   return props.docs.filter((d) => {
     if (docKindFilter.value !== 'all' && d.kind !== docKindFilter.value) return false
@@ -118,7 +140,10 @@ function askVoid(d: StockDoc) {
       :rows="docRows"
       :loading="loading"
       :row-key="(r) => r.id"
+      :paging="paging"
       empty-text="暂无单据，点右上角新建入库单 / 出库单"
+      @update:page="(p: number) => emit('update:page', p)"
+      @update:page-size="(n: number) => emit('update:pageSize', n)"
     >
       <template #row="{ row }">
         <td class="whitespace-nowrap px-4 py-3">

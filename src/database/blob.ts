@@ -144,7 +144,7 @@ export function makePlaceholderImage(text: string, hue: number, w = 800, h = 600
 
   ctx.fillStyle = 'rgba(255,255,255,0.42)'
   ctx.font = `400 ${Math.round(h * 0.038)}px -apple-system, "PingFang SC", sans-serif`
-  ctx.fillText('工程项目中台 · 施工现场', w / 2, h / 2 + h * 0.1)
+  ctx.fillText('弱电项目工作台 · 施工现场', w / 2, h / 2 + h * 0.1)
 
   return new Promise<Blob>((resolve) => {
     canvas.toBlob((b) => resolve(b ?? new Blob([], { type: 'image/jpeg' })), 'image/jpeg', 0.86)

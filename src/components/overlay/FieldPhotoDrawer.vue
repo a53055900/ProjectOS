@@ -10,6 +10,8 @@ import GlassField from '@/components/glass/GlassField.vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
 import GlassBadge from '@/components/glass/GlassBadge.vue'
+import GlassSwitch from '@/components/glass/GlassSwitch.vue'
+import { isWatermarkEnabled, setWatermarkEnabled } from '@/utils/watermark'
 import { useToast } from '@/composables/useToast'
 import { useLookups } from '@/composables/useLookups'
 import { photoService } from '@/services/photoService'
@@ -40,6 +42,23 @@ const files = ref<{ file: File; url: string; size: number }[]>([])
 const uploading = ref(false)
 const queue = ref<OutboxItem[]>([])
 const flushing = ref(false)
+const stampOn = ref(isWatermarkEnabled())
+const geo = ref<{ lat: number; lng: number } | null>(null)
+
+function toggleStamp(v: boolean) {
+  stampOn.value = v
+  setWatermarkEnabled(v)
+}
+
+/** 拍完照顺手记下坐标：隐蔽工程、点位整改这类照片，位置本身就是证据 */
+function captureGeo() {
+  if (!('geolocation' in navigator)) return
+  navigator.geolocation.getCurrentPosition(
+    (pos) => { geo.value = { lat: pos.coords.latitude, lng: pos.coords.longitude } },
+    () => { geo.value = null },
+    { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 },
+  )
+}
 
 const projectOptions = computed(() => projOptions())
 const categoryOptions = PHOTO_CATEGORY.map((c) => ({ value: c.value, label: c.label }))
@@ -50,7 +69,11 @@ async function loadQueue() {
   if (!projectId.value) projectId.value = projects.value[0]?.id ?? ''
 }
 onMounted(() => void loadQueue())
-watch(() => props.open, (v) => { if (v) void loadQueue() })
+watch(() => props.open, (v) => {
+  if (!v) return
+  void loadQueue()
+  if (stampOn.value) captureGeo()
+})
 
 async function onPick(e: Event) {
   const input = e.target as HTMLInputElement
@@ -93,19 +116,29 @@ async function upload() {
         category: category.value,
         date: new Date().toISOString().slice(0, 10),
         remark: remark.value.trim() || undefined,
-      })
+        lat: geo.value?.lat,
+        lng: geo.value?.lng,
+      } as never)
       queued += 1
       continue
     }
     try {
-      await photoService.upload(projectId.value, f.file, category.value, { date: new Date().toISOString().slice(0, 10) })
+      await photoService.upload(projectId.value, f.file, category.value, {
+        date: new Date().toISOString().slice(0, 10),
+        remark: remark.value.trim() || undefined,
+        lat: geo.value?.lat,
+        lng: geo.value?.lng,
+      })
       done += 1
     } catch (e) {
       await enqueuePhoto(f.file, {
         projectId: projectId.value,
         category: category.value,
         date: new Date().toISOString().slice(0, 10),
-      })
+        remark: remark.value.trim() || undefined,
+        lat: geo.value?.lat,
+        lng: geo.value?.lng,
+      } as never)
       queued += 1
     }
   }
@@ -183,6 +216,13 @@ const catLabel = (c?: string) => PHOTO_CATEGORY.find((x) => x.value === c)?.labe
           </div>
         </div>
 
+        <div class="flex items-start justify-between gap-3 rounded-[14px] bg-nv-2/50 px-3 py-2.5">
+          <div class="min-w-0">
+            <p class="text-[12.5px] font-medium text-ink-2">加时间地点水印</p>
+            <p class="mt-0.5 text-[11px] leading-snug text-ink-4">项目名、日期时间、上传人、坐标会烙进图片，转发到微信也不丢</p>
+          </div>
+          <GlassSwitch :model-value="stampOn" @update:model-value="toggleStamp" />
+        </div>
         <p class="text-[11.5px] text-ink-4">{{ sizeText }} · 单张上限 20MB，长边超过 1920 自动压缩</p>
       </div>
 

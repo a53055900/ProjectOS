@@ -31,7 +31,7 @@ function onRoleChange(v?: string | number) {
 }
 
 const CRUMB: Record<string, string> = {
-  '/': '工程项目中台',
+  '/': '弱电项目工作台',
 }
 
 /* ----------------------------- 通知中心（待办 / 预警） ----------------------------- */
@@ -88,7 +88,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 
     <div class="min-w-0 flex-1">
       <p class="hidden truncate text-[13.5px] text-ink-3 sm:block">
-        {{ CRUMB[route.path] ?? '工程项目中台' }}
+        {{ CRUMB[route.path] ?? '弱电项目工作台' }}
         <span v-if="title !== '工作台'" class="text-ink-4"> / </span>
         <span v-if="title !== '工作台'" class="text-ink-2">{{ title }}</span>
       </p>

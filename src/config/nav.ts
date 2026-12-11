@@ -63,6 +63,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: '项目管理', to: '/projects', icon: FolderKanban, perm: 'project' },
       { label: '现场勘察', to: '/surveys', icon: Binoculars, perm: 'survey' },
       { label: '施工任务', to: '/tasks', icon: ListChecks, perm: 'task' },
+      { label: '进度甘特', to: '/schedule', icon: CalendarClock, perm: 'task' },
       { label: '员工日报', to: '/reports', icon: ClipboardList, perm: 'report' },
       { label: '签到打卡', to: '/checkin', icon: MapPin, perm: 'report' },
     ],

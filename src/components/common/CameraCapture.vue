@@ -98,7 +98,7 @@ async function compose(source: HTMLVideoElement | HTMLImageElement): Promise<Fil
   // 右上角加一条品牌条，避免照片被挪用到别的用途
   ctx.fillStyle = 'rgba(0,0,0,0.45)'
   ctx.font = `600 ${Math.round(fs * 0.9)}px -apple-system, "PingFang SC", sans-serif`
-  const tag = '工程项目中台 · 现场签到'
+  const tag = '弱电项目工作台 · 现场签到'
   const tw = ctx.measureText(tag).width + pad
   ctx.fillRect(w - tw - pad * 0.6, pad * 0.6, tw, fs * 2)
   ctx.fillStyle = '#fff'

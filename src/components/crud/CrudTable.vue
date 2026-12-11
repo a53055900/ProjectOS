@@ -46,6 +46,10 @@ const props = withDefaults(
     searchFields?: (keyof T | string)[]
     /** 行 hover 高亮（透传给内部 GlassTable） */
     hoverable?: boolean
+    /** 服务端分页信息：传入后表格底部出现分页条 */
+    paging?: { page: number; pageSize: number; total: number }
+    /** 搜索交给服务端：开启后不再本地过滤，只把关键字上抛给父级请求 */
+    serverSearch?: boolean
   }>(),
   { emptyText: '暂无数据', loading: false },
 )
@@ -54,11 +58,14 @@ const emit = defineEmits<{
   new: []
   rowClick: [row: T]
   'update:keyword': [kw: string]
+  'update:page': [page: number]
+  'update:pageSize': [pageSize: number]
 }>()
 
 const keyword = ref('')
+/** serverSearch 时不本地过滤：rows 已经是服务端按关键字筛好的一页 */
 const shown = computed(() =>
-  props.searchable ? filterRowsByKeyword(props.rows, keyword.value, props.searchFields) : props.rows,
+  props.searchable && !props.serverSearch ? filterRowsByKeyword(props.rows, keyword.value, props.searchFields) : props.rows,
 )
 
 function onKeyword(v: string | number | undefined) {
@@ -103,7 +110,10 @@ function onKeyword(v: string | number | undefined) {
         :row-key="rowKey"
         :persist-key="persistKey"
         :hoverable="hoverable"
+        :paging="paging"
         @row-click="(r: T) => emit('rowClick', r)"
+        @update:page="(p: number) => emit('update:page', p)"
+        @update:page-size="(n: number) => emit('update:pageSize', n)"
       >
         <template v-for="(_, name) in $slots" #[name]="slotData">
           <slot :name="name" v-bind="slotData" />

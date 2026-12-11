@@ -49,7 +49,7 @@ async function fetchRemoteOrLocalBlob(id: string, local?: Blob): Promise<Blob> {
 }
 
 export function downloadSnapshot(snap: Snapshot) {
-  download(`工程项目中台-备份-${datePrefix(snap.exportedAt)}.json`, JSON.stringify(snap))
+  download(`弱电项目工作台-备份-${datePrefix(snap.exportedAt)}.json`, JSON.stringify(snap))
 }
 
 function blobToBase64(blob: Blob): Promise<string> {
@@ -109,7 +109,7 @@ export async function exportExcel(): Promise<void> {
     const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [headerOnlyRow(name)])
     XLSX.utils.book_append_sheet(wb, ws, TABLE_LABELS[name] ?? name)
   }
-  XLSX.writeFile(wb, `工程项目中台-数据-${todayISO()}.xlsx`)
+  XLSX.writeFile(wb, `弱电项目工作台-数据-${todayISO()}.xlsx`)
 }
 
 function flatten(obj: Record<string, unknown>): Record<string, unknown> {
@@ -164,7 +164,7 @@ export async function exportCsv(name: TableName): Promise<void> {
   const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [headerOnlyRow(name)])
   const csv = XLSX.utils.sheet_to_csv(ws)
   // 前置 UTF-8 BOM，避免 Excel 打开中文乱码；表头改为中文
-  download(`工程项目中台-${TABLE_LABELS[name] ?? name}.csv`, '﻿' + csv, 'text/csv;charset=utf-8')
+  download(`弱电项目工作台-${TABLE_LABELS[name] ?? name}.csv`, '﻿' + csv, 'text/csv;charset=utf-8')
 }
 
 /** ---------- 重置 ---------- */

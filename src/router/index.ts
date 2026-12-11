@@ -66,6 +66,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '施工任务', perm: 'task' },
       },
       {
+        path: 'schedule',
+        name: 'schedule',
+        component: () => import('@/views/ScheduleView.vue'),
+        meta: { title: '进度甘特', perm: 'task' },
+      },
+      {
         path: 'reports',
         name: 'reports',
         component: () => import('@/views/ReportsView.vue'),

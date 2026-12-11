@@ -162,8 +162,8 @@ function switchProject(id?: string | number) {
           <Hexagon class="h-4.5 w-4.5" :stroke-width="2.2" />
         </div>
         <div v-if="!collapsed" class="min-w-0">
-          <p class="t-display truncate text-[14px] font-semibold text-ink-1">工程项目中台</p>
-          <p class="truncate text-[10.5px] text-ink-4">项目全生命周期施工管理</p>
+          <p class="t-display truncate text-[14px] font-semibold text-ink-1">弱电项目工作台</p>
+          <p class="truncate text-[10.5px] text-ink-4">弱电施工全流程管理</p>
         </div>
       </div>
 

@@ -203,7 +203,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="工程项目中台" subtitle="项目施工管理 · 数据总览" />
+    <PageHeader title="弱电项目工作台" subtitle="弱电施工全流程 · 进度、成本与现场数据总览" />
 
     <!-- 当前项目切换：放在页头下方单独一行，滚动时不会把标题区撑得很高 -->
     <div class="-mt-1 mb-3 flex items-center gap-2">

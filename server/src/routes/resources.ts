@@ -154,6 +154,8 @@ export async function registerResourceRoutes(app: FastifyInstance) {
 
     const q = req.query
     const limit = Math.min(1000, Math.max(1, parseInt(q.limit ?? '200', 10) || 200))
+    // offset 用于「按页跳转」：cursor 只能顺序翻页，页码跳转需要 offset
+    const offset = Math.max(0, parseInt(q.offset ?? '0', 10) || 0)
     const sortFields = sortableFields(resource)
     const filterFields = filterableFields(resource)
 
@@ -162,12 +164,40 @@ export async function registerResourceRoutes(app: FastifyInstance) {
 
     if (!q.includeDeleted) where.push('"deletedAt" IS NULL')
 
-    for (const [key, value] of Object.entries(q)) {
-      if (value === undefined) continue
-      if (['limit', 'cursor', 'sort', 'count', 'includeDeleted', 'fields'].includes(key)) continue
-      if (!filterFields.has(key)) continue
-      where.push(`${quoted(key)} = ?`)
-      params.push(value)
+    /**
+     * 过滤操作符：key / key.contains / key.gte / key.lte / key.in / key.ne
+     * 之前只支持等值，前端发的 .contains / .gte 会被静默忽略（表现为"筛选没反应"）。
+     * 列名一律过 filterFields 白名单，值全部参数绑定，不拼进 SQL。
+     */
+    const OP_RE = /^(.*)\.(contains|gte|lte|in|ne)$/
+    for (const [rawKey, value] of Object.entries(q)) {
+      if (value === undefined || value === '') continue
+      if (['limit', 'offset', 'cursor', 'sort', 'count', 'includeDeleted', 'fields', 'q'].includes(rawKey)) continue
+      const m = rawKey.match(OP_RE)
+      const field = m ? m[1] : rawKey
+      const op = m ? m[2] : 'eq'
+      if (!filterFields.has(field)) continue
+      if (op === 'contains') {
+        where.push(`${quoted(field)} LIKE ?`)
+        params.push(`%${String(value)}%`)
+      } else if (op === 'in') {
+        const list = String(value).split(',').map((v) => v.trim()).filter(Boolean)
+        if (!list.length) continue
+        where.push(`${quoted(field)} IN (${list.map(() => '?').join(',')})`)
+        params.push(...list)
+      } else if (op === 'gte') {
+        where.push(`${quoted(field)} >= ?`)
+        params.push(value)
+      } else if (op === 'lte') {
+        where.push(`${quoted(field)} <= ?`)
+        params.push(value)
+      } else if (op === 'ne') {
+        where.push(`${quoted(field)} != ?`)
+        params.push(value)
+      } else {
+        where.push(`${quoted(field)} = ?`)
+        params.push(value)
+      }
     }
 
     const sortRaw = q.sort ?? '-updatedAt'
@@ -190,10 +220,19 @@ export async function registerResourceRoutes(app: FastifyInstance) {
       params.push(c.updatedAt, c.updatedAt, c.id)
     }
 
+    // 通用关键字：对文本列做 OR LIKE（列名来自 def 白名单，值参数绑定）
+    if (q.q && String(q.q).trim()) {
+      const textCols = def.cols.filter((c) => c.type === 'text').map((c) => c.name).slice(0, 8)
+      if (textCols.length) {
+        where.push('(' + textCols.map((c) => `${quoted(c)} LIKE ?`).join(' OR ') + ')')
+        for (const _ of textCols) params.push(`%${String(q.q).trim()}%`)
+      }
+    }
+
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
     const rows = db
-      .prepare(`SELECT * FROM ${quoted(def.name)} ${whereSql} ORDER BY ${sortParts.join(', ')} LIMIT ?`)
-      .all(...params, limit + 1) as Row[]
+      .prepare(`SELECT * FROM ${quoted(def.name)} ${whereSql} ORDER BY ${sortParts.join(', ')} LIMIT ? OFFSET ?`)
+      .all(...params, limit + 1, offset) as Row[]
 
     const hasMore = rows.length > limit
     const page = hasMore ? rows.slice(0, limit) : rows

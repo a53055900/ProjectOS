@@ -9,6 +9,7 @@
  */
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import GlassEmpty from './GlassEmpty.vue'
+import GlassButton from './GlassButton.vue'
 import { ChevronDown, ChevronUp, Settings2, X } from '@lucide/vue'
 
 interface ColDef {
@@ -41,11 +42,17 @@ const props = withDefaults(
     virtual?: boolean
     /** 每批渲染行数 */
     chunkSize?: number
+    /** 服务端分页信息：传入后表格底部渲染分页条，且关闭渐进渲染（一页就是全部行） */
+    paging?: { page: number; pageSize: number; total: number }
   }>(),
   { emptyText: '暂无数据', hoverable: true, label: '', virtual: true, chunkSize: 60 },
 )
 
-const emit = defineEmits<{ rowClick: [row: T] }>()
+const emit = defineEmits<{
+  rowClick: [row: T]
+  'update:page': [page: number]
+  'update:pageSize': [pageSize: number]
+}>()
 
 /* 无障碍名称：没显式传 label 时，用页面 h1（如「人员管理」）作为表格可读名称 */
 const tableLabel = ref(props.label)
@@ -160,9 +167,24 @@ const sortedRows = computed(() => {
 })
 
 /* ----- 渐进式渲染 ----- */
+/** 服务端分页模式下，rows 本身就是一页数据，不再做渐进追加 */
+const pagingActive = computed(() => Boolean(props.paging))
+const totalPages = computed(() => {
+  const p = props.paging
+  if (!p) return 1
+  return Math.max(1, Math.ceil(p.total / Math.max(1, p.pageSize)))
+})
+function goPage(next: number) {
+  const p = props.paging
+  if (!p) return
+  const clamped = Math.min(totalPages.value, Math.max(1, next))
+  if (clamped !== p.page) emit('update:page', clamped)
+}
+const PAGE_SIZES = [50, 100, 200]
+
 const shown = ref(props.virtual ? props.chunkSize : Number.MAX_SAFE_INTEGER)
 const renderedRows = computed(() => (shown.value >= sortedRows.value.length ? sortedRows.value : sortedRows.value.slice(0, shown.value)))
-const hasMore = computed(() => props.virtual && shown.value < sortedRows.value.length)
+const hasMore = computed(() => props.virtual && !pagingActive.value && shown.value < sortedRows.value.length)
 const remaining = computed(() => Math.max(0, sortedRows.value.length - shown.value))
 
 const sentinels = ref<HTMLElement[]>([])
@@ -314,6 +336,23 @@ function onRowKey(e: KeyboardEvent, row: T) {
           </tr>
         </tbody>
       </table>
+      <div v-if="paging" class="hairline-t flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+        <span class="text-[12px] text-ink-3">
+          共 <strong class="text-ink-1">{{ paging.total }}</strong> 条 · 第 {{ paging.page }} / {{ totalPages }} 页
+        </span>
+        <div class="flex items-center gap-1.5">
+          <select
+            class="focus-ring rounded-lg border border-hairline bg-surface-1 px-1.5 py-1 text-[12px] text-ink-2"
+            :value="paging.pageSize"
+            aria-label="每页显示条数"
+            @change="emit('update:pageSize', Number(($event.target as HTMLSelectElement).value))"
+          >
+            <option v-for="size in PAGE_SIZES" :key="size" :value="size">{{ size }} 条/页</option>
+          </select>
+          <GlassButton size="xs" :disabled="paging.page <= 1" @click="goPage(paging.page - 1)">上一页</GlassButton>
+          <GlassButton size="xs" :disabled="paging.page >= totalPages" @click="goPage(paging.page + 1)">下一页</GlassButton>
+        </div>
+      </div>
       <div v-if="hasMore" :ref="(el) => registerSentinel(el as Element | null)" class="px-4 py-3">
         <button type="button" class="focus-ring w-full text-[12px] text-ink-3 hover:text-ink-1" @click="loadMore">
           继续加载（还有 {{ remaining }} 条）
@@ -336,6 +375,13 @@ function onRowKey(e: KeyboardEvent, row: T) {
         </button>
       </slot>
       <GlassEmpty v-if="!loading && !sortedRows.length" :compact="true" :text="emptyText" />
+      <div v-if="paging" class="flex items-center justify-between rounded-2xl border border-hairline bg-surface-1 px-3 py-2">
+        <span class="text-[12px] text-ink-3">共 {{ paging.total }} 条 · {{ paging.page }}/{{ totalPages }}</span>
+        <div class="flex items-center gap-1.5">
+          <GlassButton size="xs" :disabled="paging.page <= 1" @click="goPage(paging.page - 1)">上一页</GlassButton>
+          <GlassButton size="xs" :disabled="paging.page >= totalPages" @click="goPage(paging.page + 1)">下一页</GlassButton>
+        </div>
+      </div>
       <div v-if="hasMore" :ref="(el) => registerSentinel(el as Element | null)">
         <button type="button" class="focus-ring w-full rounded-2xl border border-hairline bg-surface-1 py-2.5 text-[12px] text-ink-3" @click="loadMore">
           继续加载（还有 {{ remaining }} 条）

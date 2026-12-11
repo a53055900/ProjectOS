@@ -11,6 +11,12 @@ export type Query = {
   sort?: string
   cursor?: string
   limit?: number
+  /** 按页跳转时的偏移量（与 cursor 互斥，服务端支持） */
+  offset?: number
+  /** 请求服务端同时返回总条数（服务端 count=1） */
+  count?: boolean
+  /** 通用关键字：服务端对文本列做 OR LIKE */
+  q?: string
 }
 
 /** 列表统一返回分页信封；LocalDataSource 会把结果塞进 items */

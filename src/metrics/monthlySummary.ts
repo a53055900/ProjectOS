@@ -261,6 +261,6 @@ export function toMarkdown(r: MonthlyReport): string {
       ? `| 人员 | 工时 | 人工成本 |\n| --- | --- | --- |\n${r.labor.byEmployee.map((e) => `| ${e.name} | ${e.hours.toFixed(1)}h | ¥${e.cost.toFixed(0)} |`).join('\n')}`
       : '_本月无工时记录_',
     ``,
-    `> 报表生成于 ${dayjs().format('YYYY-MM-DD HH:mm')} · 由工程项目中台自动生成`,
+    `> 报表生成于 ${dayjs().format('YYYY-MM-DD HH:mm')} · 由弱电项目工作台自动生成`,
   ].join('\n')
 }

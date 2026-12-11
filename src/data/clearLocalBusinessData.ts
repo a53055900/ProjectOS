@@ -6,7 +6,7 @@ function deleteDatabase(name: string): Promise<void> {
     const request = indexedDB.deleteDatabase(name)
     request.onsuccess = () => resolve()
     request.onerror = () => reject(request.error ?? new Error(`无法删除本地数据库 ${name}`))
-    request.onblocked = () => reject(new Error(`本地数据库 ${name} 仍被其他标签页占用，请关闭旧版 ProjectOS 后重试`))
+    request.onblocked = () => reject(new Error(`本地数据库 ${name} 仍被其他标签页占用，请关闭旧版页面后重试`))
   })
 }
 

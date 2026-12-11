@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /* ============================================================
-   工程项目中台 · Design Tokens
+   弱电项目工作台 · Design Tokens
    iOS 26 / Liquid Glass 视觉语言 · 双主题（浅色默认 / 跟随系统 / 深色）
    浅色值在 @theme 中作为默认；[data-theme="dark"] 覆盖为深色。
    ============================================================ */
@@ -959,4 +959,20 @@ tbody tr:focus-visible {
   .lg-stagger > * {
     animation: none !important;
   }
+}
+
+/* 200% 缩放（CSS 视口 ≤280px）时底部导航收窄，给内容多留 8px */
+@media (max-width: 280px) {
+  :root { --tabbar-h: 64px; }
+}
+
+/* 200% 缩放（视口 ≤300px）：统计卡数字改用固定小字号，保证「¥8,400」这类长数字完整显示 */
+@media (max-width: 300px) {
+  [data-stat-card] .t-num { font-size: 13px !important; line-height: 1.15 !important; }
+  [data-stat-card] .stat-hint { font-size: 10.5px !important; }
+}
+/* 200% 缩放（视口 ≤300px）：页面标题区操作按钮两列排布，别再竖排占掉大半屏 */
+@media (max-width: 300px) {
+  .ph-sticky > div:last-child { width: 100%; }
+  .ph-sticky > div:last-child > * { flex: 1 1 calc(50% - 0.25rem); min-width: 0; }
 }

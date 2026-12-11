@@ -97,7 +97,7 @@ onUnmounted(() => (document.body.style.overflow = ''))
           :aria-labelledby="title ? titleId : undefined"
           :aria-describedby="subtitle ? descId : undefined"
           tabindex="-1"
-          class="glass glass-strong glass-sheet anim-pop relative flex max-h-[92vh] w-full flex-col overflow-hidden outline-none"
+          class="glass glass-strong glass-sheet anim-pop relative flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden outline-none"
           :class="sheetOnMobile ? 'rounded-t-[28px] sm:rounded-[28px]' : 'rounded-[28px]'"
           :style="{ maxWidth: width }"
         >
@@ -128,7 +128,7 @@ onUnmounted(() => (document.body.style.overflow = ''))
           </div>
           <footer
             v-if="$slots.footer"
-            class="hairline-t flex items-center justify-end gap-2.5 bg-nv-1 px-5 py-3.5 sm:px-6"
+            class="hairline-t flex shrink-0 flex-col-reverse items-stretch gap-2 bg-nv-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-end sm:gap-2.5 sm:px-6 sm:py-3.5"
           >
             <slot name="footer" />
           </footer>

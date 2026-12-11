@@ -108,7 +108,13 @@ export async function flushQueue(): Promise<FlushResult> {
           String(it.payload.projectId),
           new File([it.file], it.fileName ?? 'photo.jpg', { type: it.file.type || 'image/jpeg' }),
           it.payload.category as Photo['category'],
-          { date: String(it.payload.date ?? ''), employeeId: it.payload.employeeId as string | undefined },
+          {
+            date: String(it.payload.date ?? ''),
+            employeeId: it.payload.employeeId as string | undefined,
+            remark: it.payload.remark as string | undefined,
+            lat: it.payload.lat as number | undefined,
+            lng: it.payload.lng as number | undefined,
+          },
         )
       } else if (it.kind === 'report') {
         await reportService.create(it.payload as unknown as Omit<DailyReport, 'id' | 'createdAt' | 'updatedAt'>)

@@ -140,15 +140,15 @@ async function remove(r: DailyReport) {
     <GlassCard padding="sm" class="mb-3 sm:hidden">
       <div class="grid grid-cols-3 divide-x divide-glass-line">
         <div class="px-1 text-center">
-          <p class="text-[11.5px] text-ink-3">今日未提交</p>
+          <p class="text-[11.5px] leading-tight tracking-tight text-ink-3 max-[300px]:text-[10.5px]">今日未提交</p>
           <p class="t-num mt-0.5 text-[20px] font-semibold text-risk">{{ missingCount }}<span class="ml-0.5 text-[11px] font-normal text-ink-3">人</span></p>
         </div>
         <div class="px-1 text-center">
-          <p class="text-[11.5px] text-ink-3">本月日报</p>
+          <p class="text-[11.5px] leading-tight tracking-tight text-ink-3 max-[300px]:text-[10.5px]">本月日报</p>
           <p class="t-num mt-0.5 text-[20px] font-semibold text-accent">{{ monthCount }}<span class="ml-0.5 text-[11px] font-normal text-ink-3">条</span></p>
         </div>
         <div class="px-1 text-center">
-          <p class="text-[11.5px] text-ink-3">累计工时</p>
+          <p class="text-[11.5px] leading-tight tracking-tight text-ink-3 max-[300px]:text-[10.5px]">累计工时</p>
           <p class="t-num mt-0.5 text-[20px] font-semibold text-ink-1">{{ totalHours }}<span class="ml-0.5 text-[11px] font-normal text-ink-3">h</span></p>
         </div>
       </div>

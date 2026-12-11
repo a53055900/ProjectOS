@@ -33,6 +33,31 @@ export function createRepository<T extends BaseEntity>(table: Table<T, string>, 
       const { items } = await source.list()
       return items
     },
+    /**
+     * 服务端分页：只取当前页 + 总条数，不再把全表拉进内存。
+     * 本地 IndexedDB 模式没有 offset 概念，退化为「全量后切片」，行为对调用方一致。
+     */
+    async page(opts: { page?: number; pageSize?: number; filter?: Record<string, unknown>; sort?: string; q?: string } = {}): Promise<{
+      items: T[]
+      total: number
+      page: number
+      pageSize: number
+    }> {
+      const pageSize = Math.min(1000, Math.max(1, opts.pageSize ?? 50))
+      const page = Math.max(1, opts.page ?? 1)
+      const offset = (page - 1) * pageSize
+      if (source.mode !== 'local') {
+        const res = await source.list({ limit: pageSize, offset, count: true, filter: opts.filter, sort: opts.sort, q: opts.q })
+        return {
+          items: res.items,
+          total: typeof res.total === 'number' ? res.total : offset + res.items.length,
+          page,
+          pageSize,
+        }
+      }
+      const all = await this.list()
+      return { items: all.slice(offset, offset + pageSize), total: all.length, page, pageSize }
+    },
     async get(id: string): Promise<T | undefined> {
       return source.get(id)
     },
