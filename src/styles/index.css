@@ -793,11 +793,22 @@ body {
 .lg-stagger > *:nth-child(8) { animation-delay: calc(var(--lg-stagger) * 7); }
 .lg-stagger > *:nth-child(n + 9) { animation-delay: calc(var(--lg-stagger) * 8); }
 
-/* ---- 键盘可达性：统一玻璃风焦点环 ---- */
+/* ---- 键盘可达性：统一玻璃风焦点环 ----
+   注意：绝不能在这里改 border-radius。焦点环只负责 outline，
+   改圆角会把获得键盘焦点的弹窗/卡片整块拉成 999px 胶囊（弹窗标题与按钮被圆弧切掉）。 */
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
-  border-radius: var(--lg-radius-pill);
+}
+
+/* 弹窗/抽屉面板只是程序化聚焦的容器，本身不可交互，
+   不显示焦点环（否则整块面板外面套一圈蓝框，移动端尤其突兀）。
+   注意特异性：文件后面的 :where(...):focus-visible:not(.focus-ring) 与本规则同为 (0,2,0)，
+   按顺序会反超，所以这里加 body 提升特异性。 */
+html body [role='dialog']:focus,
+html body [role='dialog']:focus-visible,
+html body [role='dialog'] :where([tabindex='-1']):focus-visible {
+  outline: none;
 }
 
 /* ---- 触控目标最小尺寸兜底（移动端 tab bar / 工具钮） ---- */
@@ -941,8 +952,10 @@ button:not(:disabled), a { transition-timing-function: var(--lg-ease-out); }
   outline-offset: 2px;
 }
 
-/* 没显式加 .focus-ring 的控件也给键盘焦点一个清晰轮廓 */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not(.focus-ring) {
+/* 没显式加 .focus-ring 的控件也给键盘焦点一个清晰轮廓。
+   tabindex="-1" 表示「只能程序化聚焦」的容器（弹窗面板、卡片容器），
+   它们不是可操作控件，不该套焦点环。 */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])):focus-visible:not(.focus-ring) {
   outline: 2px solid rgba(10, 132, 255, 0.6);
   outline-offset: 2px;
 }

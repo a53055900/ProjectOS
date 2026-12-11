@@ -86,7 +86,7 @@ const H = { auto: 'max-h-[88vh]', half: 'h-[62vh]', full: 'h-[92vh]' } as const
           }"
         >
           <div
-            class="flex shrink-0 cursor-grab touch-none justify-center pt-2.5 pb-1 active:cursor-grabbing"
+            class="flex shrink-0 cursor-grab touch-none justify-center pt-2.5 pb-1 active:cursor-grabbing sm:hidden"
             @pointerdown="onDown"
             @pointermove="onMove"
             @pointerup="onUp"

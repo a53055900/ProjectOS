@@ -345,6 +345,16 @@ export const TABLES: TableDef[] = [
     ],
   },
   {
+    name: 'settlements',
+    resource: 'settlements',
+    tier: 'T4',
+    indexes: [['projectId'], ['type'], ['status'], ['date']],
+    cols: [
+      t('projectId'), t('type'), t('counterparty'), t('period'), r('submittedAmount'),
+      r('approvedAmount'), t('status'), t('date'), t('remark'),
+    ],
+  },
+  {
     name: 'photos',
     resource: 'photos',
     tier: 'T4',
