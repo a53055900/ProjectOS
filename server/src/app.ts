@@ -1,0 +1,126 @@
+/**
+ * Fastify 应用装配（架构设计 3.4 / 第 4 章）
+ *
+ * 与 index.ts 分离，使接口测试可以用 app.inject() 在进程内跑完整的路由与
+ * 中间件链路，无需绑定端口——既避免 CI 里抢端口，也让测试覆盖真实行为。
+ */
+import Fastify, { type FastifyInstance } from 'fastify'
+import Database from 'better-sqlite3'
+import cors from '@fastify/cors'
+import multipart from '@fastify/multipart'
+import { registerAdminRoutes } from './routes/admin.js'
+import { registerAggregateRoutes } from './routes/aggregate.js'
+import { registerFileRoutes } from './routes/files.js'
+import { registerMigrationRoutes } from './routes/migration.js'
+import { registerResourceRoutes } from './routes/resources.js'
+import { registerAuthRoutes } from './routes/auth.js'
+import { AuthStore } from './auth/store.js'
+import { installAuthHook, installWorkspaceHook } from './auth/http.js'
+import { WorkspaceStore } from './db/workspaces.js'
+import { registerWorkspaceRoutes } from './routes/workspaces.js'
+import path from 'node:path'
+import fs from 'node:fs'
+
+export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: opts.logger
+      ? {
+          serializers: {
+            req: (request: { method: string; url: string; id: string }) => ({
+              method: request.method, url: request.url, requestId: request.id,
+            }),
+          },
+        }
+      : false,
+  })
+
+  // CORS 收敛（P1-1 修复）：旧配置 origin: true 会回显任意来源，用户浏览器打开的
+  // 任何网页都能跨源读写全部业务数据。现默认对跨源请求一律不下发 CORS 头
+  // （浏览器侧读取被拦截）；应用自身经 nginx 同源反代访问 /api/v1/，不受影响。
+  // 如确需放行额外来源（例如单独的前端静态服务），通过环境变量
+  // PROJECTOS_ALLOWED_ORIGINS 传逗号分隔的白名单，如:
+  //   PROJECTOS_ALLOWED_ORIGINS=http://192.168.1.10:18082,https://pm.example.com
+  const allowedOrigins = (process.env.PROJECTOS_ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean)
+  await app.register(cors, {
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, false)
+      cb(null, allowedOrigins.includes(origin.replace(/\/+$/, '')))
+    },
+  })
+  await app.register(multipart, { limits: { fileSize: 50 * 1024 * 1024 } })
+
+  const dataDir = process.env.PROJECTOS_DATA_DIR ?? '/var/lib/projectos'
+  fs.mkdirSync(dataDir, { recursive: true, mode: 0o750 })
+  const authDb = new Database(path.join(dataDir, 'auth.db'))
+  const authStore = new AuthStore(authDb)
+  const workspaceStore = new WorkspaceStore(dataDir)
+  const legacyDb = process.env.PROJECTOS_DB_PATH ?? path.join(dataDir, 'projectos.db')
+  const legacyFiles = process.env.PROJECTOS_FILES_DIR ?? path.join(dataDir, 'uploads')
+  if (fs.existsSync(legacyDb)) {
+    fs.mkdirSync(legacyFiles, { recursive: true, mode: 0o750 })
+    workspaceStore.adoptLegacy(legacyDb, legacyFiles)
+  }
+  // 手机浏览器（夸克 / UC 内核）偶发「Content-Type: json + 空 body」的 PATCH，
+  // Fastify 默认回 400 FST_ERR_CTP_EMPTY_JSON_BODY，会把整条初始化流程打断。
+  // 这里把空 body 视为 {}，让这类请求变成「无字段更新」而不是错误。
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    const text = typeof body === 'string' ? body.trim() : ''
+    if (!text) return done(null, {})
+    try {
+      done(null, JSON.parse(text))
+    } catch (e) {
+      done(e instanceof Error ? e : new Error('Invalid JSON'), undefined)
+    }
+  })
+
+  app.decorate('workspaceStore', workspaceStore)
+  installWorkspaceHook(app, workspaceStore)
+  // 工作区钩子先解析已登录请求；匿名业务请求不提前报工作区错误，
+  // 交给认证钩子统一返回 401。
+  installAuthHook(app, authStore)
+  await registerAuthRoutes(app, authStore)
+  await registerWorkspaceRoutes(app, workspaceStore)
+  app.addHook('onClose', async () => {
+    workspaceStore.close()
+    authDb.close()
+  })
+
+  // 存活探针（不带版本前缀，便于反向代理 / LB 使用）
+  app.get('/health', async () => ({ status: 'ok', time: new Date().toISOString() }))
+
+  // 注册顺序：先静态路径的专用路由，再挂 /:resource 通配，避免通配抢占
+  await registerAdminRoutes(app)
+  await registerAggregateRoutes(app)
+  await registerFileRoutes(app)
+  await registerMigrationRoutes(app)
+  await registerResourceRoutes(app)
+
+  app.setNotFoundHandler((req, rep) => {
+    rep.status(404).send({
+      error: { code: 'NOT_FOUND', message: `无此接口：${req.method} ${req.url}`, requestId: req.id },
+    })
+  })
+
+  app.setErrorHandler((error: unknown, req, rep) => {
+    const code = (error as { code?: string }).code
+    const status = (error as { statusCode?: number }).statusCode ?? 500
+    if (code === 'SQLITE_BUSY') {
+      rep.header('Retry-After', '1')
+      return rep.status(503).send({
+        error: { code: 'DB_BUSY', message: '数据库锁竞争，请稍后重试', requestId: req.id },
+      })
+    }
+    rep.status(status).send({
+      error: {
+        code: status >= 500 ? 'INTERNAL' : (code ?? 'VALIDATION_FAILED'),
+        message: error instanceof Error ? error.message : String(error),
+        requestId: req.id,
+      },
+    })
+  })
+
+  return app
+}

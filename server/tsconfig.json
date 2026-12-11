@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2023"],
+    "outDir": "dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+    "allowImportingTsExtensions": false,
+    "types": ["node"],
+    "baseUrl": "..",
+    "paths": {
+      "@/database": ["server/src/bridge/database.ts"],
+      "@/utils": ["src/utils/index.ts"],
+      "@/constants": ["src/constants/index.ts"],
+      "@/constants/*": ["src/constants/*"],
+      "@/models": ["src/models/index.ts"],
+      "@/metrics/*": ["src/metrics/*"],
+      "@/automation/rules": ["src/automation/rules.ts"],
+      "@/automation/engine": ["src/automation/engine.ts"],
+      "@/services/auditService": ["server/src/bridge/services.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,472 @@
+/* ============================================================
+   iOS 26 / macOS Liquid Glass 层（v2）
+   在基础 token 之上：真半透明玻璃 + 边缘折射 + 极光背景 + 弹性动效
+   规则：只在 transform / opacity / filter 上做动画，避免 layout 抖动
+   ============================================================ */
+
+:root {
+  --lg-blur: 30px;
+  --lg-blur-chrome: 44px;
+
+  /* 玻璃本体：低不透明度白，靠背景色透出来 */
+  --lg-tint-a: rgba(255, 255, 255, 0.58);
+  --lg-tint-b: rgba(255, 255, 255, 0.42);
+  --lg-tint-strong-a: rgba(255, 255, 255, 0.8);
+  --lg-tint-strong-b: rgba(255, 255, 255, 0.62);
+
+  --lg-rim: rgba(255, 255, 255, 0.95); /* 顶部内侧反光 */
+  --lg-rim-bottom: rgba(255, 255, 255, 0.35);
+  --lg-hair: rgba(0, 0, 0, 0.055); /* 外描边发丝线 */
+  --lg-spec: rgba(255, 255, 255, 0.7); /* 镜面高光 */
+
+  --lg-sh1: 0 0.5px 1px rgba(0, 0, 0, 0.05);
+  --lg-sh2: 0 16px 36px -22px rgba(18, 32, 64, 0.42);
+  --lg-sh3: 0 38px 76px -48px rgba(18, 32, 64, 0.6);
+
+  --lg-ph-bg: rgba(250, 250, 252, 0.72); /* 吸顶页头玻璃 */
+  --lg-aurora-1: rgba(0, 113, 227, 0.34);
+  --lg-aurora-2: rgba(94, 92, 230, 0.26);
+  --lg-aurora-3: rgba(10, 166, 194, 0.2);
+}
+
+:root[data-theme='dark'] {
+  --lg-tint-a: rgba(32, 32, 36, 0.66);
+  --lg-tint-b: rgba(24, 24, 28, 0.5);
+  --lg-tint-strong-a: rgba(38, 38, 42, 0.84);
+  --lg-tint-strong-b: rgba(28, 28, 32, 0.68);
+
+  --lg-rim: rgba(255, 255, 255, 0.16);
+  --lg-rim-bottom: rgba(255, 255, 255, 0.06);
+  --lg-hair: rgba(255, 255, 255, 0.09);
+  --lg-spec: rgba(255, 255, 255, 0.22);
+
+  --lg-sh1: 0 0.5px 1px rgba(0, 0, 0, 0.6);
+  --lg-sh2: 0 18px 40px -24px rgba(0, 0, 0, 0.85);
+  --lg-sh3: 0 40px 80px -46px rgba(0, 0, 0, 0.9);
+
+  --lg-ph-bg: rgba(16, 16, 18, 0.72);
+  --lg-aurora-1: rgba(10, 132, 255, 0.26);
+  --lg-aurora-2: rgba(94, 92, 230, 0.2);
+  --lg-aurora-3: rgba(64, 200, 224, 0.12);
+}
+
+/* ------------------------------------------------------------
+   极光背景：给玻璃提供可折射的颜色
+   ------------------------------------------------------------ */
+.app-ambient {
+  /* macOS 壁纸式底：整屏铺一层冷调渐变 + 三团大色场，玻璃才有东西可折射 */
+  background:
+    radial-gradient(74% 56% at 4% -10%, rgba(0, 113, 227, 0.42), transparent 62%),
+    radial-gradient(62% 48% at 100% 0%, rgba(146, 112, 255, 0.38), transparent 64%),
+    radial-gradient(80% 58% at 82% 108%, rgba(42, 190, 208, 0.3), transparent 62%),
+    radial-gradient(40% 34% at 44% 30%, rgba(255, 255, 255, 0.5), transparent 72%),
+    linear-gradient(180deg, #f7f8fb 0%, #eef1f7 48%, #eceef5 100%);
+  animation: none; /* 旧版 background-position 动画在 blur 下代价高，改用位移 */
+  overflow: hidden;
+}
+:root[data-theme='dark'] .app-ambient {
+  background:
+    radial-gradient(78% 58% at 10% -6%, rgba(10, 132, 255, 0.22), transparent 62%),
+    radial-gradient(66% 52% at 96% 4%, rgba(120, 90, 220, 0.18), transparent 64%),
+    radial-gradient(86% 62% at 74% 104%, rgba(20, 120, 150, 0.14), transparent 62%),
+    linear-gradient(180deg, #0a0a0c 0%, #000 54%, #000 100%);
+}
+.app-ambient::before,
+.app-ambient::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.app-ambient::before {
+  width: 56vw;
+  height: 56vw;
+  left: -22vw;
+  top: -26vw;
+  background: radial-gradient(circle at 50% 50%, var(--lg-aurora-1), transparent 64%);
+  filter: blur(28px);
+  animation: lg-drift-a 38s ease-in-out infinite alternate;
+}
+.app-ambient::after {
+  width: 50vw;
+  height: 50vw;
+  right: -18vw;
+  top: 2vh;
+  background: radial-gradient(circle at 50% 50%, var(--lg-aurora-2), var(--lg-aurora-3) 46%, transparent 68%);
+  filter: blur(30px);
+  animation: lg-drift-b 46s ease-in-out infinite alternate;
+}
+
+@keyframes lg-drift-a {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3vw, 4vh, 0) scale(1.1);
+  }
+  100% {
+    transform: translate3d(-2vw, 8vh, 0) scale(1.04);
+  }
+}
+@keyframes lg-drift-b {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.02);
+  }
+  50% {
+    transform: translate3d(-4vw, 5vh, 0) scale(0.96);
+  }
+  100% {
+    transform: translate3d(2vw, -4vh, 0) scale(1.08);
+  }
+}
+
+/* ------------------------------------------------------------
+   玻璃本体：半透明 + 模糊 + 边缘折射 + 镜面高光
+   ------------------------------------------------------------ */
+/* .glass 在 index.css 里写死了 position: relative（无 layer，胜过 Tailwind utilities），
+   导致 .glass + .fixed / .absolute 的浮层（下拉、切换器弹层）被拉回文档流并跑到屏幕外。
+   这里用更高优先级把定位权交还给工具类。 */
+/* 抽屉 / 弹窗浮在暗色遮罩之上，需要比普通卡片更厚的底，否则底层文字会透上来 */
+.glass.glass-sheet {
+  background-color: rgba(252, 253, 255, 0.9);
+}
+:root[data-theme='dark'] .glass.glass-sheet {
+  background-color: rgba(30, 32, 40, 0.94);
+}
+
+.glass.fixed { position: fixed; }
+.glass.absolute { position: absolute; }
+.glass.sticky { position: sticky; }
+
+.glass {
+  background-image: linear-gradient(168deg, var(--lg-tint-a), var(--lg-tint-b));
+  background-color: transparent;
+  backdrop-filter: blur(var(--lg-blur)) saturate(190%) brightness(1.02);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(190%) brightness(1.02);
+  border: 0.5px solid transparent;
+  box-shadow:
+    0 0 0 0.5px var(--lg-hair),
+    inset 0 1px 0 var(--lg-rim),
+    inset 0 -1px 0 var(--lg-rim-bottom),
+    var(--lg-sh1),
+    var(--lg-sh2);
+}
+
+/* 边缘一圈高光：左上最亮，向右下衰减，模拟光线在玻璃边缘的折射 */
+.glass::before {
+  background: linear-gradient(
+    152deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(255, 255, 255, 0.34) 14%,
+    rgba(255, 255, 255, 0.04) 38%,
+    rgba(255, 255, 255, 0.02) 62%,
+    rgba(255, 255, 255, 0.4) 100%
+  );
+  opacity: 1;
+  padding: 0.75px;
+}
+
+/* 镜面反射：左上角常亮柔光 + 跟随指针的光斑（--mx/--my 由布局层写入） */
+.glass::after {
+  background:
+    radial-gradient(
+      240px circle at var(--mx, 18%) var(--my, -14%),
+      rgba(255, 255, 255, 0.85),
+      rgba(255, 255, 255, 0) 62%
+    ),
+    linear-gradient(116deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 38%);
+  opacity: 0.75;
+  transition:
+    opacity 400ms var(--ease-out);
+}
+:root[data-theme='dark'] .glass::after {
+  background:
+    radial-gradient(
+      240px circle at var(--mx, 18%) var(--my, -14%),
+      rgba(255, 255, 255, 0.22),
+      rgba(255, 255, 255, 0) 62%
+    ),
+    linear-gradient(116deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 38%);
+}
+
+.glass-strong {
+  background-image: linear-gradient(180deg, var(--lg-tint-strong-a), var(--lg-tint-strong-b));
+  backdrop-filter: blur(var(--lg-blur-chrome)) saturate(200%) brightness(1.02);
+  -webkit-backdrop-filter: blur(var(--lg-blur-chrome)) saturate(200%) brightness(1.02);
+}
+
+/* 悬停：轻微抬升 + 高光缓慢扫过（桌面可用，触屏不动） */
+@media (hover: hover) and (pointer: fine) {
+  .glass-hover {
+    transition:
+      transform 340ms var(--spring),
+      box-shadow 340ms var(--ease-out);
+  }
+  .glass-hover:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 0 0 0.5px var(--lg-hair),
+      inset 0 1px 0 var(--lg-rim),
+      inset 0 -1px 0 var(--lg-rim-bottom),
+      0 2px 4px rgba(0, 0, 0, 0.04),
+      var(--lg-sh3);
+  }
+  .glass-hover:hover::after {
+    opacity: 1;
+  }
+}
+
+.glass-press {
+  transition: transform 140ms var(--ease-out);
+}
+.glass-press:active {
+  transform: scale(0.972);
+}
+
+/* ------------------------------------------------------------
+   按钮：iOS 26 玻璃填充按钮
+   ------------------------------------------------------------ */
+.lg-btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 260ms var(--spring),
+    box-shadow 260ms var(--ease-out),
+    filter 200ms var(--ease-out);
+  will-change: transform;
+}
+.lg-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.9;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 52%);
+}
+.lg-btn[data-solid='1'] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 6px 16px -10px rgba(0, 0, 0, 0.45);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lg-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+  }
+  .lg-btn[data-solid='1']:hover {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.36),
+      0 10px 22px -12px rgba(0, 0, 0, 0.5);
+  }
+}
+.lg-btn:active {
+  transform: scale(0.96);
+  transition-duration: 90ms;
+}
+
+/* ------------------------------------------------------------
+   分段控件：玻璃轨道 + 玻璃滑块
+   ------------------------------------------------------------ */
+.seg-track {
+  background: rgba(118, 118, 128, 0.2);
+  border: 0.5px solid rgba(255, 255, 255, 0.5);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.06),
+    0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+:root[data-theme='dark'] .seg-track {
+  background: rgba(120, 120, 128, 0.24);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.seg-thumb {
+  background-image: linear-gradient(180deg, #ffffff, #f6f6f8);
+  background-color: #fff;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.05),
+    0 1px 1px rgba(0, 0, 0, 0.05),
+    0 4px 10px -3px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-theme='dark'] .seg-thumb {
+  background-image: linear-gradient(180deg, #6b6b70, #5a5a5f);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.06),
+    0 4px 12px -3px rgba(0, 0, 0, 0.6);
+}
+
+/* ------------------------------------------------------------
+   侧边栏：macOS 侧栏（毛玻璃 + 霜白选中胶囊）
+   ------------------------------------------------------------ */
+.app-sidebar-nav,
+aside .glass-strong {
+  backdrop-filter: blur(var(--lg-blur-chrome)) saturate(200%) brightness(1.03);
+  -webkit-backdrop-filter: blur(var(--lg-blur-chrome)) saturate(200%) brightness(1.03);
+}
+
+.nav-item {
+  transition:
+    background-color 220ms var(--ease-out),
+    color 220ms var(--ease-out),
+    box-shadow 260ms var(--ease-out),
+    transform 260ms var(--spring);
+}
+.nav-item:active {
+  transform: scale(0.98);
+}
+.nav-item--on {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.8));
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.05),
+    0 2px 6px -2px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+:root[data-theme='dark'] .nav-item--on {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.1));
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    0 2px 6px -2px rgba(0, 0, 0, 0.5);
+}
+.nav-item--on svg {
+  animation: m-icon-pop 380ms var(--spring) both;
+}
+
+/* ------------------------------------------------------------
+   底部导航：玻璃浮岛 + 选中胶囊
+   ------------------------------------------------------------ */
+.tabbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.58));
+  backdrop-filter: blur(38px) saturate(200%) brightness(1.04);
+  -webkit-backdrop-filter: blur(38px) saturate(200%) brightness(1.04);
+  border: 0.5px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 18px 44px -22px rgba(0, 0, 0, 0.42);
+}
+:root[data-theme='dark'] .tabbar {
+  background: linear-gradient(180deg, rgba(38, 38, 42, 0.78), rgba(24, 24, 28, 0.66));
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 20px 48px -20px rgba(0, 0, 0, 0.9);
+}
+.tab-pill {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.72));
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.04),
+    0 2px 8px -2px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-theme='dark'] .tab-pill {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.1));
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+
+/* ------------------------------------------------------------
+   页面切换：iOS 推入（淡入 + 轻微上浮 + 去模糊）
+   ------------------------------------------------------------ */
+.page-enter-active {
+  transition:
+    opacity 300ms var(--ease-out),
+    transform 460ms var(--spring),
+    filter 420ms var(--ease-out);
+}
+.page-leave-active {
+  transition:
+    opacity 150ms var(--ease-out),
+    transform 220ms var(--ease-out),
+    filter 220ms var(--ease-out);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(14px) scale(0.992);
+  filter: blur(8px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: scale(1.004);
+  filter: blur(3px);
+}
+
+/* 弹层：iOS sheet 弹性 */
+.glass-lg,
+[class*='sheet'],
+[class*='modal'] {
+  backdrop-filter: blur(52px) saturate(200%);
+  -webkit-backdrop-filter: blur(52px) saturate(200%);
+}
+
+/* ------------------------------------------------------------
+   手机端降载：模糊半径小一档，关掉连续动画
+   ------------------------------------------------------------ */
+@media (max-width: 1023px) {
+  :root {
+    --lg-blur: 24px;
+    --lg-blur-chrome: 34px;
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --lg-blur: 20px;
+    --lg-blur-chrome: 28px;
+  }
+  .app-ambient::before {
+    width: 96vw;
+    height: 96vw;
+    left: -34vw;
+    top: -18vw;
+    filter: blur(22px);
+  }
+  .app-ambient::after {
+    width: 82vw;
+    height: 82vw;
+    right: -30vw;
+    filter: blur(24px);
+  }
+  .glass::after {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-ambient::before,
+  .app-ambient::after {
+    animation: none !important;
+  }
+  .page-enter-from,
+  .page-leave-to {
+    filter: none;
+    transform: none;
+  }
+  .glass-hover:hover {
+    transform: none;
+  }
+}
+
+/* 系统「降低透明度」：去掉毛玻璃，退回实底（iOS 同款无障碍行为） */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong,
+  .tabbar,
+  .seg-track {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .glass {
+    background-image: linear-gradient(180deg, #ffffff, #fbfbfd);
+  }
+  :root[data-theme='dark'] .glass {
+    background-image: linear-gradient(180deg, #1f1f22, #17171a);
+  }
+  .app-ambient::before,
+  .app-ambient::after {
+    display: none;
+  }
+}

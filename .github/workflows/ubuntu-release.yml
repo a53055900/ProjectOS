@@ -1,0 +1,41 @@
+name: Ubuntu release verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install native build prerequisites
+        run: sudo apt-get update && sudo apt-get install -y python3 make g++
+      - name: Cache npm
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            node_modules
+            server/node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json', 'server/package-lock.json') }}
+          restore-keys: ${{ runner.os }}-node-
+      - name: Install frontend dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Lint (0 error gate)
+        run: npx eslint . --max-warnings=9999 --quiet
+      - name: Verify frontend
+        run: npm test -- --run && npm run typecheck && npm run build
+      - name: Install server dependencies
+        run: cd server && npm ci --no-audit --no-fund
+      - name: Verify server
+        run: cd server && npm test -- --run && npm run build
+      - name: Verify native SQLite binding
+        run: cd server && node -e "const Database=require('better-sqlite3'); const db=new Database(':memory:'); db.prepare('select 1 as ok').get().ok === 1 || process.exit(1); db.close()"
+      - name: Start production bundle and smoke-test
+        run: bash scripts/smoke-server.sh

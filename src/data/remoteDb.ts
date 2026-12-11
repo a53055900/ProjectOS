@@ -1,0 +1,63 @@
+import { createRemoteDataSource } from './remote'
+import { tableResource } from './table-map'
+import type { BaseEntity } from '@/models'
+
+type Row = BaseEntity & Record<string, unknown>
+type Predicate<T> = (row: T) => boolean
+
+class RemoteQuery<T extends Row> {
+  constructor(private readonly table: RemoteTable<T>, private readonly field: string, private readonly filters: Record<string, unknown>, private readonly predicate: Predicate<T>) {}
+  equals(value: unknown) { return new RemoteQuery(this.table, this.field, { ...this.filters, [this.field]: value }, (row) => this.predicate(row) && row[this.field] === value) }
+  anyOf(values: unknown[]) { return new RemoteQuery(this.table, this.field, { ...this.filters, [`${this.field}.in`]: values.join(',') }, (row) => this.predicate(row) && values.includes(row[this.field])) }
+  toArray() { return this.table.toArray(this.predicate, this.filters) }
+  async first() { return (await this.toArray())[0] }
+}
+
+export class RemoteTable<T extends Row> {
+  private readonly source
+  constructor(readonly name: string, prefix: string) {
+    this.source = createRemoteDataSource<T>(tableResource(name), prefix)
+  }
+  where(field: string) { return new RemoteQuery(this, field, {}, () => true) }
+  filter(predicate: Predicate<T>) { return new RemoteQuery(this, '', {}, predicate) }
+  orderBy(_field: string) { return new RemoteQuery(this, '', {}, () => true) }
+  async toArray(predicate?: Predicate<T>, filter?: Record<string, unknown>) {
+    const rows: T[] = []
+    let cursor: string | undefined
+    do {
+      const page = await this.source.list({ limit: 1000, cursor, filter })
+      rows.push(...page.items)
+      cursor = page.nextCursor
+    } while (cursor)
+    return predicate ? rows.filter(predicate) : rows
+  }
+  get(id: string) { return this.source.get(id) }
+  async put(row: T) {
+    const existing = await this.source.get(String(row.id))
+    return existing ? this.source.update(String(row.id), row) : this.source.create(row)
+  }
+  bulkAdd(rows: T[]) { return this.source.bulkCreate(rows) }
+  add(row: T) { return this.source.create(row) }
+  update(id: string, patch: Partial<T>) { return this.source.update(id, patch) }
+  delete(id: string) { return this.source.remove(id) }
+  async bulkPut(rows: T[]) {
+    const BATCH = 500
+    const saved: T[] = []
+    for (let index = 0; index < rows.length; index += BATCH) {
+      saved.push(...await this.source.bulkCreate(rows.slice(index, index + BATCH) as never[]))
+    }
+    return saved
+  }
+  bulkDelete(ids: string[]) { return this.source.bulkRemove(ids) }
+  clear() { return this.source.clear() }
+  count() { return this.source.count() }
+  async toCollection() { return { primaryKeys: async () => (await this.toArray()).map((row) => row.id) } }
+}
+
+export function createRemoteDatabase() {
+  const table = (name: string) => new RemoteTable(name, name.slice(0, 3))
+  const names = ['projects','employees','tasks','reports','materials','stockTx','stockDocs','devices','tools','toolLoans','contacts','issues','changes','docs','photos','blobs','acceptances','tickets','costs','settlements','settings','bomItems','workQty','progressLogs','customers','contracts','payments','orders','orderItems','workRecords','risks','auditLogs','templates','surveys','delays','checkins']
+  const db = { name: 'server', transaction: async (_mode: string, _tables: unknown[], fn: () => Promise<void>) => fn(), table } as Record<string, unknown>
+  for (const name of names) db[name] = table(name)
+  return db as any
+}

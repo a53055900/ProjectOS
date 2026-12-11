@@ -1,0 +1,962 @@
+@import 'tailwindcss';
+
+/* ============================================================
+   工程项目中台 · Design Tokens
+   iOS 26 / Liquid Glass 视觉语言 · 双主题（浅色默认 / 跟随系统 / 深色）
+   浅色值在 @theme 中作为默认；[data-theme="dark"] 覆盖为深色。
+   ============================================================ */
+
+@theme {
+  /* ---- 字体 ---- */
+  /* 中文优先：先命中苹方 / 鸿蒙 / 小米 / 思源，再退回系统；不再让 Arial 抢中文回退位 */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans',
+    'Noto Sans SC', 'Source Han Sans SC', 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif;
+  --font-display:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans',
+    'Noto Sans SC', 'Source Han Sans SC', 'Microsoft YaHei', sans-serif;
+  --font-number:
+    'SF Pro Display', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'HarmonyOS Sans SC',
+    'Helvetica Neue', Arial, sans-serif;
+
+  /* ---- 圆角 ---- */
+  --radius-xs: 10px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+
+  /* ---- 阴影（深浅通用，浅色下为柔和暗影） ---- */
+  --shadow-glass: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -22px rgba(0, 0, 0, 0.3);
+  --shadow-float: 0 20px 48px -20px rgba(0, 0, 0, 0.24), 0 2px 8px -4px rgba(0, 0, 0, 0.12);
+  --shadow-pill: 0 4px 16px -8px rgba(0, 0, 0, 0.2);
+
+  /* ============================================================
+     颜色 Token（浅色为默认，[data-theme="dark"] 覆盖）
+     ============================================================ */
+  /* ---- 背景层次 ---- */
+  --color-bg-base: #f5f5f7;
+  --color-bg-raise: #ffffff;
+  --color-bg-sunken: rgba(0, 0, 0, 0.04);
+
+  /* ---- 文本 ---- */
+  --color-ink-1: #1d1d1f;
+  --color-ink-2: #6e6e73;
+  --color-ink-3: #86868b;
+  --color-ink-4: #a1a1a6;
+
+  /* ---- 玻璃 ---- */
+  --color-glass: rgba(255, 255, 255, 0.88);
+  --color-glass-2: rgba(255, 255, 255, 0.94);
+  --color-glass-3: #ffffff;
+  --color-glass-line: rgba(0, 0, 0, 0.07);
+  --color-glass-line-2: rgba(0, 0, 0, 0.14);
+
+  /* ---- 系统强调色（iOS System Colors） ---- */
+  --color-accent: #0071e3;
+  --color-accent-soft: rgba(0, 113, 227, 0.12);
+  --color-ok: #1a8f3c;
+  --color-warn: #e08a00;
+  --color-risk: #e2372d;
+  --color-run: #0a84ff;
+  --color-idle: #8e8e93;
+  --color-violet: #a347e0;
+  --color-teal: #0aa6c2;
+  --color-indigo: #5e5ce6;
+  --color-pink: #e0264f;
+
+  /* ---- 中性叠层（表面着色，深色下为白半透明，浅色下为黑半透明） ---- */
+  --color-nv-1: rgba(120, 120, 128, 0.06);
+  --color-nv-2: rgba(120, 120, 128, 0.09);
+  --color-nv-3: rgba(120, 120, 128, 0.12);
+  --color-nv-4: rgba(120, 120, 128, 0.16);
+  --color-nv-5: rgba(120, 120, 128, 0.22);
+  --color-nv-line: rgba(0, 0, 0, 0.08);
+}
+
+/* ============================================================
+   深色主题覆盖（仅颜色 Token + 组件变量）
+   使用 :root[data-theme='dark'] 提高特异性，确保覆盖 @theme 注入的 :root
+   ============================================================ */
+:root[data-theme='dark'] {
+  --color-bg-base: #000000;
+  --color-bg-raise: #1c1c1e;
+  --color-bg-sunken: rgba(255, 255, 255, 0);
+  --color-ink-1: #f5f5f7;
+  --color-ink-2: #a1a1a6;
+  --color-ink-3: #98989d;
+  --color-ink-4: #7c7c81;
+  --color-glass: rgba(28, 28, 30, 0.92);
+  --color-glass-2: rgba(44, 44, 46, 0.94);
+  --color-glass-3: #2c2c2e;
+  --color-glass-line: rgba(255, 255, 255, 0.1);
+  --color-glass-line-2: rgba(255, 255, 255, 0.18);
+  --color-accent: #0a84ff;
+  --color-accent-soft: rgba(10, 132, 255, 0.16);
+  --color-ok: #30d158;
+  --color-warn: #ff9f0a;
+  --color-risk: #ff453a;
+  --color-run: #0a84ff;
+  --color-idle: #8e8e93;
+  --color-violet: #bf5af2;
+  --color-teal: #40c8e0;
+  --color-indigo: #5e5ce6;
+  --color-pink: #ff375f;
+  --color-nv-1: rgba(120, 120, 128, 0.16);
+  --color-nv-2: rgba(120, 120, 128, 0.2);
+  --color-nv-3: rgba(120, 120, 128, 0.24);
+  --color-nv-4: rgba(120, 120, 128, 0.3);
+  --color-nv-5: rgba(120, 120, 128, 0.4);
+  --color-nv-line: rgba(255, 255, 255, 0.1);
+}
+
+/* ============================================================
+   组件级变量（玻璃表面 / 环境光 / 滚动条 / 下拉）—— 深浅分别定义
+   ============================================================ */
+:root {
+  color-scheme: light;
+  --app-blur: 28px;
+  --sidebar-w: 236px;
+  --tabbar-h: 72px;
+  --detail-w: 380px;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+
+  --glass-bg: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(0, 0, 0, 0.06);
+  --glass-edge: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -22px rgba(0, 0, 0, 0.3);
+  --glass-strong-bg: rgba(255, 255, 255, 0.97);
+  --ambient-bg:
+    radial-gradient(1200px 620px at 50% -12%, rgba(0, 113, 227, 0.08), transparent 66%),
+    linear-gradient(180deg, #fbfbfd 0%, #f5f5f7 42%, #f2f2f4 100%);
+  --scroll-thumb: rgba(0, 0, 0, 0.2);
+  --scroll-track: transparent;
+  --skeleton-shimmer: rgba(255, 255, 255, 0.6);
+  --dropdown-bg: #ffffff;
+  --dropdown-fg: #14161c;
+  --arrow: rgba(120, 124, 134, 0.9);
+  --critical: #e2372d;
+
+  /* ---- 图表（ECharts）配色，随主题切换 ---- */
+  --chart-text: rgba(60, 64, 74, 0.62);
+  --chart-text-dim: rgba(60, 64, 74, 0.4);
+  --chart-legend: rgba(60, 64, 74, 0.55);
+  --chart-line: rgba(0, 0, 0, 0.08);
+  --chart-tip-bg: rgba(255, 255, 255, 0.92);
+  --chart-tip-text: rgba(20, 22, 28, 0.92);
+  --chart-tip-border: rgba(0, 0, 0, 0.1);
+  --chart-mask: rgba(243, 244, 248, 0.4);
+  --chart-pie-border: rgba(255, 255, 255, 0.9);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --glass-bg: rgba(28, 28, 30, 0.92);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px -22px rgba(0, 0, 0, 0.9);
+  --glass-strong-bg: rgba(38, 38, 40, 0.97);
+  --ambient-bg:
+    radial-gradient(1200px 620px at 50% -12%, rgba(10, 132, 255, 0.1), transparent 66%),
+    linear-gradient(180deg, #0a0a0b 0%, #000000 46%, #000000 100%);
+  --scroll-thumb: rgba(255, 255, 255, 0.14);
+  --scroll-track: transparent;
+  --skeleton-shimmer: rgba(255, 255, 255, 0.07);
+  --dropdown-bg: #15171c;
+  --dropdown-fg: #ffffff;
+  --arrow: rgba(174, 178, 188, 0.9);
+  --critical: #ff453a;
+
+  /* ---- 图表（ECharts）配色 ---- */
+  --chart-text: rgba(236, 240, 247, 0.62);
+  --chart-text-dim: rgba(236, 240, 247, 0.4);
+  --chart-legend: rgba(236, 240, 247, 0.55);
+  --chart-line: rgba(255, 255, 255, 0.08);
+  --chart-tip-bg: rgba(18, 20, 25, 0.86);
+  --chart-tip-text: rgba(255, 255, 255, 0.92);
+  --chart-tip-border: rgba(255, 255, 255, 0.12);
+  --chart-mask: rgba(8, 9, 11, 0.4);
+  --chart-pie-border: rgba(8, 9, 11, 0.9);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-bg-base);
+  color: var(--color-ink-1);
+  font-size: 14px;
+  line-height: 1.55;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+/* 中文不轻易断在词中间，但超长英文/URL 也不撑破容器 */
+#app {
+  overflow-wrap: break-word;
+}
+
+/* 手机端基础字号上调一档，11px 以下的说明文字统一抬到 11px */
+@media (max-width: 640px) {
+  body {
+    font-size: 15px;
+  }
+  [class*='text-[10px]'],
+  [class*='text-[10.5px]'],
+  [class*='text-[11px]'] {
+    font-size: 11.5px !important;
+    line-height: 1.45;
+  }
+
+  /* 指标卡：手机上压成紧凑两行，省掉说明行，一屏能看到更多内容 */
+  [data-stat-card] > * {
+    padding: 12px 13px !important;
+    border-radius: 18px !important;
+  }
+  [data-stat-card] .t-display {
+    font-size: 25px !important;
+    line-height: 1.1 !important;
+  }
+  [data-stat-card] .stat-hint {
+    display: none;
+  }
+  [data-stat-card] .mt-2\.5 {
+    margin-top: 6px !important;
+  }
+}
+
+/* 宽表格：末列（多为操作）吸右，横向滚动时不至于把按钮切一半 */
+@media (min-width: 641px) {
+  [data-glass-table] thead th:last-child,
+  [data-glass-table] tbody td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+  }
+  [data-glass-table] thead th:last-child {
+    background: var(--color-nv-1, rgba(0, 0, 0, 0.03));
+    box-shadow: -8px 0 12px -10px rgba(0, 0, 0, 0.35);
+  }
+  [data-glass-table] tbody td:last-child {
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px) saturate(160%);
+    box-shadow: -8px 0 12px -10px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* 环境光背景层：多层极弱渐变 */
+.app-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--ambient-bg);
+}
+
+.app-noise {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ============================================================
+   Liquid Glass 表面
+   ============================================================ */
+.glass {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--app-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--app-blur)) saturate(180%);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* 玻璃顶部高光 —— Liquid Glass 的关键：边缘折射感 */
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 0.5px;
+  background: linear-gradient(
+    160deg,
+    var(--glass-edge),
+    rgba(255, 255, 255, 0) 38%,
+    rgba(255, 255, 255, 0.08)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.glass-strong {
+  background: var(--glass-strong-bg);
+}
+
+.glass-hover {
+  transition:
+    transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 0.24s ease,
+    box-shadow 0.24s ease,
+    background-color 0.24s ease;
+}
+.glass-hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-glass-line-2);
+  box-shadow: var(--shadow-float);
+}
+.glass-press:active {
+  transform: scale(0.975);
+}
+
+/* 分段控件：Apple UISegmentedControl —— 灰底轨道 + 白色滑块 */
+.seg-track {
+  background: var(--color-nv-3);
+  border: 0.5px solid rgba(0, 0, 0, 0.04);
+}
+:root[data-theme='dark'] .seg-track {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+.seg-thumb {
+  background: var(--color-bg-raise);
+  box-shadow:
+    0 3px 8px -2px rgba(0, 0, 0, 0.12),
+    0 1px 1px rgba(0, 0, 0, 0.04);
+}
+:root[data-theme='dark'] .seg-thumb {
+  background: #636366;
+  box-shadow: 0 3px 10px -2px rgba(0, 0, 0, 0.55);
+}
+
+/* ============================================================
+   文本工具
+   ============================================================ */
+.t-num {
+  font-family: var(--font-number);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.t-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+.t-1 {
+  color: var(--color-ink-1);
+}
+.t-2 {
+  color: var(--color-ink-2);
+}
+.t-3 {
+  color: var(--color-ink-3);
+}
+
+.hairline-t {
+  border-top: 0.5px solid var(--color-glass-line);
+}
+.hairline-b {
+  border-bottom: 0.5px solid var(--color-glass-line);
+}
+
+/* ============================================================
+   滚动条（桌面细窄，移动端隐藏）
+   ============================================================ */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 99px;
+}
+.scroll-thin::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb);
+  filter: brightness(0.9);
+}
+/* 底部导航：不透明底 + 上方渐隐，滚动内容不会从导航里透出来 */
+.tabbar-dock::before {
+  content: '';
+  position: absolute;
+  inset: -18px 0 0;
+  background: linear-gradient(to top, var(--color-bg-base) 68%, transparent);
+  pointer-events: none;
+  z-index: -1;
+}
+.tabbar {
+  background: color-mix(in srgb, var(--color-bg-raise) 92%, transparent);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.42), 0 1px 0 0 rgba(255, 255, 255, 0.5) inset;
+}
+:root[data-theme='dark'] .tabbar {
+  background: color-mix(in srgb, #14161b 92%, transparent);
+  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.9), 0 1px 0 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+.fade-x {
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+}
+.fade-x-both {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ============================================================
+   动画：克制、表现层次与状态变化
+   ============================================================ */
+@keyframes glass-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(226, 55, 45, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(226, 55, 45, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(226, 55, 45, 0);
+  }
+}
+
+.anim-in {
+  animation: glass-in 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.anim-fade {
+  animation: fade-in 0.28s ease both;
+}
+.anim-pop {
+  animation: pop-in 0.26s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.anim-sheet {
+  animation: sheet-up 0.38s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* 进度条发光 */
+.glow-bar {
+  position: relative;
+}
+.glow-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  filter: blur(6px);
+  opacity: 0.55;
+}
+
+/* 焦点环 */
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(10, 132, 255, 0.32),
+    0 0 0 0.5px rgba(10, 132, 255, 0.6);
+}
+
+/* Vue 过渡 */
+.v-fade-enter-active,
+.v-fade-leave-active {
+  transition: opacity 0.22s ease;
+}
+.v-fade-enter-from,
+.v-fade-leave-to {
+  opacity: 0;
+}
+.v-rise-enter-active {
+  transition: all 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.v-rise-leave-active {
+  transition: all 0.2s ease;
+}
+.v-rise-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.v-rise-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* Shared interaction primitives: dense desktop workspaces with touch-safe mobile controls. */
+.touch-target {
+  min-width: var(--lg-tap, 44px);
+  min-height: var(--lg-tap, 44px);
+}
+@media (min-width: 641px) {
+  /* Dense desktop tables keep their compact visual rhythm; touch sizing applies to touch layouts. */
+  .touch-target {
+    min-width: 0;
+    min-height: 0;
+  }
+}
+.page-surface {
+  width: 100%;
+  max-width: 1680px;
+  margin-inline: auto;
+  padding-inline: clamp(12px, 2vw, 28px);
+  padding-bottom: calc(24px + var(--sab));
+}
+.focus-within-ring:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+.lg-stagger > * {
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   打印样式（P2-2）：给甲方/监理签字版
+   隐藏侧栏/工具条/动效/背景渐变，单色 + 留白 + 紧凑字号
+   ============================================================ */
+@media print {
+  :root {
+    --color-bg: #ffffff;
+    --color-ink-1: #000000;
+    --color-ink-2: #333333;
+    --color-ink-3: #555555;
+  }
+  [data-theme='dark'] {
+    --color-bg: #ffffff;
+    --color-ink-1: #000000;
+    --color-ink-2: #333333;
+    --color-ink-3: #555555;
+  }
+  /* 隐藏 UI 装饰：侧栏/工具栏/快捷新增/搜索/浮动按钮 */
+  .no-print,
+  aside,
+  nav.app-sidebar,
+  .app-sidebar,
+  .mobile-tab-bar,
+  .glass-toast-host,
+  [class*='QuickAdd'],
+  [class*='sidebar'] {
+    display: none !important;
+  }
+  /* 关掉玻璃毛玻璃/径向渐变背景 */
+  body,
+  .app-bg,
+  .glass-card,
+  [class*='glass-'] {
+    background: #fff !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid #d0d0d0 !important;
+    color: #000 !important;
+  }
+  /* 链接打印显示 URL */
+  a[href]:not([href^='#']):not([href^='/']):after {
+    content: ' (' attr(href) ')';
+    font-size: 10px;
+    color: #555;
+  }
+  /* 表格更适合打印 */
+  table {
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+  tr,
+  td,
+  th {
+    page-break-inside: avoid !important;
+    border: 1px solid #bbb !important;
+    padding: 4px 6px !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+  th {
+    background: #efefef !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* 字号 / 间距 */
+  body {
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+  h1, h2, h3, h4 { color: #000 !important; }
+  /* 分页：避免在卡片/段落中间断开 */
+  .glass-card,
+  section,
+  .report-section {
+    page-break-inside: avoid;
+    margin-bottom: 8mm;
+  }
+  /* 页眉页脚 */
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm 18mm 12mm;
+  }
+  @page :first {
+    margin-top: 8mm;
+  }
+  /* 打印时让动画复位 */
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 工具类：在打印视图隐藏 */
+@media print {
+  .print-only { display: block !important; }
+  .print-hidden { display: none !important; }
+}
+.print-only { display: none; }
+
+/* ============================================================
+   Liquid Glass 增强层（架构设计 §7 补齐项）
+   在既有 token 之上新增：L1 原子变量 / 模糊三档 / 对比度修正 /
+   无 backdrop-filter 兜底 / ?perf=lite 降载 / 按压反馈 / 列表交错
+   ============================================================ */
+:root {
+  /* ---- L1 原子（--lg-*）：全站唯一物理事实源 ---- */
+  --lg-blur-sm: 20px; /* 列表行、小卡 */
+  --lg-blur-md: 28px; /* 主表面（默认档） */
+  --lg-blur-lg: 40px; /* 弹层、Sheet */
+  --lg-saturate: 180%;
+  --lg-radius-pill: 999px;
+  --lg-tap: 44px; /* iOS 最小可点击尺寸（UI-16） */
+
+  /* ---- 动效：4 档时长 × 3 档缓动 ---- */
+  --lg-dur-xs: 120ms;
+  --lg-dur-sm: 200ms;
+  --lg-dur-md: 300ms;
+  --lg-dur-lg: 480ms;
+  --lg-ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* iOS 标准 */
+  --lg-ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+  --lg-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lg-stagger: 30ms; /* 列表交错 */
+
+  /* ---- 对比度修正（UI-09，实测：4.37:1 → 5.38:1）----
+     浅色下 ink-2 由 alpha .72 提到 .8；强调色换 #0060df（3.65:1 → 5.62:1）
+     深色主题不受影响（各自在 data-theme 块里覆盖）。 */
+  --color-ink-2: rgba(60, 64, 74, 0.8);
+  --color-accent: #0060df;
+  --color-accent-soft: rgba(0, 96, 223, 0.12);
+  --color-run: #0060df;
+}
+
+:root[data-theme='dark'] {
+  /* 深色下保持原 iOS 系统蓝，深底上对比足够 */
+  --color-accent: #0a84ff;
+  --color-accent-soft: rgba(10, 132, 255, 0.16);
+  --color-run: #0a84ff;
+}
+
+/* ---- 弹层用大模糊档（UI-03 模糊分层） ---- */
+.glass-lg,
+[class*='sheet'],
+[class*='modal'] {
+  backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-saturate));
+  -webkit-backdrop-filter: blur(var(--lg-blur-lg)) saturate(var(--lg-saturate));
+}
+
+/* ---- 无 backdrop-filter 兜底：不支持的浏览器退化为实底表面 ---- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong {
+    background: var(--color-bg-raise);
+    background-image: none;
+  }
+  .glass::before {
+    display: none;
+  }
+}
+
+/* ---- ?perf=lite 降载档：关模糊 / 关噪点 / 关环境光动画 ---- */
+:root[data-perf='lite'] .glass,
+:root[data-perf='lite'] .glass-strong {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--color-bg-raise);
+  background-image: none;
+}
+:root[data-perf='lite'] .app-noise,
+:root[data-perf='lite'] .app-ambient {
+  display: none;
+}
+:root[data-perf='lite'] .glass::before {
+  display: none;
+}
+
+/* ---- 按压反馈：200ms 内缩至 0.95（替代悬浮缩放，触屏/鼠标一致） ---- */
+.glass-press {
+  transition: transform var(--lg-dur-sm) var(--lg-ease-out);
+}
+.glass-press:active {
+  transform: scale(0.95);
+}
+
+/* ---- 列表交错：30ms 逐项入场，max 12 项封顶避免长列表等待 ---- */
+.lg-stagger > * {
+  animation: glass-in var(--lg-dur-md) var(--lg-ease-out) both;
+}
+.lg-stagger > *:nth-child(1) { animation-delay: calc(var(--lg-stagger) * 0); }
+.lg-stagger > *:nth-child(2) { animation-delay: calc(var(--lg-stagger) * 1); }
+.lg-stagger > *:nth-child(3) { animation-delay: calc(var(--lg-stagger) * 2); }
+.lg-stagger > *:nth-child(4) { animation-delay: calc(var(--lg-stagger) * 3); }
+.lg-stagger > *:nth-child(5) { animation-delay: calc(var(--lg-stagger) * 4); }
+.lg-stagger > *:nth-child(6) { animation-delay: calc(var(--lg-stagger) * 5); }
+.lg-stagger > *:nth-child(7) { animation-delay: calc(var(--lg-stagger) * 6); }
+.lg-stagger > *:nth-child(8) { animation-delay: calc(var(--lg-stagger) * 7); }
+.lg-stagger > *:nth-child(n + 9) { animation-delay: calc(var(--lg-stagger) * 8); }
+
+/* ---- 键盘可达性：统一玻璃风焦点环 ---- */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: var(--lg-radius-pill);
+}
+
+/* ---- 触控目标最小尺寸兜底（移动端 tab bar / 工具钮） ---- */
+.lg-tap {
+  min-width: var(--lg-tap);
+  min-height: var(--lg-tap);
+}
+
+/* ============================================================
+   断网横幅（架构 §5.4 · DATA-06）
+   ============================================================ */
+.lg-offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--color-ink-2);
+  margin: 0 0 4px;
+}
+.lg-offline-banner__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-warn);
+  flex: none;
+  animation: pulse-ring 1.6s ease-out infinite;
+}
+.lg-offline-banner__text {
+  min-width: 0;
+  flex: 1;
+}
+.lg-offline-banner__pending {
+  flex: none;
+  font-family: var(--font-number);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-3);
+}
+
+/* 迁移自动提示（架构 §6 P0） */
+.lg-migration-prompt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  margin: 0 0 4px;
+}
+
+/* iOS 26 visual refresh: luminous glass, softer depth, and tactile motion. */
+:root {
+  --lg-corner: 24px;
+  --lg-shadow-soft: 0 18px 50px -28px rgba(31, 48, 88, 0.42);
+  --lg-specular: rgba(255, 255, 255, 0.82);
+}
+:root[data-theme='dark'] {
+  --lg-shadow-soft: 0 24px 70px -30px rgba(0, 0, 0, 0.85);
+  --lg-specular: rgba(255, 255, 255, 0.18);
+}
+.app-ambient {
+  background-size: 140% 140%;
+  animation: ambient-drift 28s ease-in-out infinite alternate;
+  transform: translateZ(0);
+}
+.glass {
+  backdrop-filter: blur(var(--app-blur)) saturate(185%);
+  -webkit-backdrop-filter: blur(var(--app-blur)) saturate(185%);
+  box-shadow: var(--glass-shadow), var(--lg-shadow-soft);
+  isolation: isolate;
+  transition: box-shadow var(--lg-dur-md) var(--lg-ease-out), border-color var(--lg-dur-md) ease, background var(--lg-dur-md) ease;
+}
+.glass::before {
+  background: linear-gradient(160deg, var(--lg-specular), rgba(255,255,255,.02) 34%, rgba(255,255,255,.06) 72%, rgba(255,255,255,.02));
+  opacity: .45;
+}
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(90% 70% at 12% 0%, rgba(255,255,255,.1), transparent 58%);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.glass-hover:hover {
+  transform: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 18px 40px -26px rgba(0, 0, 0, 0.34);
+}
+.glass-press:active { transform: scale(.965); }
+button:not(:disabled), a { transition-timing-function: var(--lg-ease-out); }
+@keyframes ambient-drift {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 36% 18%; }
+  100% { background-position: 100% 48%; }
+}
+.v-fade-enter-active, .v-fade-leave-active {
+  transition: opacity .24s ease, transform .34s var(--lg-ease-out), filter .34s ease;
+}
+.v-fade-enter-from, .v-fade-leave-to {
+  opacity: 0;
+  transform: translateY(7px) scale(.995);
+  filter: blur(2px);
+}
+@media (max-width: 1023px) {
+  :root { --app-blur: 22px; --lg-corner: 20px; }
+  .app-ambient { animation-duration: 36s; }
+}
+@media (max-width: 640px) {
+  :root { --app-blur: 18px; --lg-corner: 18px; }
+  .glass::before { opacity: .56; }
+  .glass::after { opacity: .38; }
+  .glass-hover:hover { transform: none; }
+  .page-surface { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-ambient { animation: none !important; }
+}
+
+/* ---------------- 无障碍（WCAG 2.2 AA） ---------------- */
+/* 跳到主内容：平时移出视口，键盘聚焦时出现在左上角 */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 999;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--surface-1, #fff);
+  color: var(--ink-1, #111);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  transition: top 0.18s ease;
+}
+.skip-link:focus-visible,
+.skip-link:focus {
+  top: 12px;
+  outline: 2px solid rgba(10, 132, 255, 0.65);
+  outline-offset: 2px;
+}
+
+/* 没显式加 .focus-ring 的控件也给键盘焦点一个清晰轮廓 */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not(.focus-ring) {
+  outline: 2px solid rgba(10, 132, 255, 0.6);
+  outline-offset: 2px;
+}
+
+/* 表格行用键盘聚焦时的高亮（tr 不能加 outline 圆角，用背景 + 内阴影） */
+tbody tr:focus-visible {
+  outline: 2px solid rgba(10, 132, 255, 0.5);
+  outline-offset: -2px;
+}
+
+/* 尊重系统「减少动态效果」 */
+@media (prefers-reduced-motion: reduce) {
+  .anim-pop,
+  .lg-stagger > * {
+    animation: none !important;
+  }
+}

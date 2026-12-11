@@ -1,0 +1,58 @@
+import { createApp, defineComponent, h } from 'vue'
+import ConnectionGate from './components/auth/ConnectionGate.vue'
+import { logoutFromServer } from './data/serverSession'
+import './styles/index.css'
+import './styles/motion.css'
+import './styles/ios26.css'
+
+const Root = defineComponent({
+  setup() {
+    let running = false
+    /* 会话失效（任意业务请求 401）：一次性收敛到登录页，绝不整页 reload。
+       原先用 location.reload()，而 nginx 只按「cookie 是否存在」放行，
+       8 小时后服务端会话已过期但 cookie 还在 → 重载后依旧 401 → 再重载，
+       手机上就表现为「页面一直在刷新」。 */
+    window.addEventListener('projectos:auth-expired', () => {
+      const KEY = 'projectos.authExpiredAt'
+      let last = 0
+      try { last = Number(sessionStorage.getItem(KEY) || 0) } catch { /* 隐私模式 */ }
+      if (Date.now() - last < 10000) return
+      try { sessionStorage.setItem(KEY, String(Date.now())) } catch { /* 隐私模式 */ }
+      let jumped = false
+      const go = (): void => {
+        if (jumped) return
+        jumped = true
+        try {
+          sessionStorage.removeItem('projectos.server.session')
+          sessionStorage.removeItem('projectos.server.csrf')
+          sessionStorage.removeItem('projectos.server.workspace')
+        } catch { /* 隐私模式 */ }
+        location.replace('/login.html?next=' + encodeURIComponent(location.pathname + location.hash))
+      }
+      /* 先让服务端把 HttpOnly cookie 清掉，nginx 的登录闸门才会放行登录页 */
+      void logoutFromServer().catch(() => undefined).finally(go)
+      window.setTimeout(go, 900)
+    })
+    async function start(): Promise<void> {
+      if (running) return
+      running = true
+      const module = await import('./startApplication')
+      void module
+    }
+    return () => h(ConnectionGate, { onReady: start })
+  },
+})
+
+if (new URLSearchParams(location.search).get('perf') === 'lite') document.documentElement.dataset.perf = 'lite'
+createApp(Root).mount('#app')
+
+/* 离线壳：注册 Service Worker，断网时仍能打开应用外壳（数据仍走索引库/离线队列） */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('./sw.js')
+      // 手机端常驻标签页会长期用旧外壳：注册完主动查一次更新，拿到新版立即接管
+      .then((reg) => reg.update().catch(() => undefined))
+      .catch(() => undefined)
+  })
+}

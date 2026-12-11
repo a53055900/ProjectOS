@@ -1,0 +1,219 @@
+/**
+ * RemoteDataSource（架构设计 5.2）
+ *
+ * HTTP 实现：注入 Idempotency-Key、解析 RFC 7807 错误包络、把 409 转成
+ * 可识别的 VersionConflictError；5xx 与网络错误交给 connection.ts 驱动降级。
+ */
+import type { BaseEntity } from '@/models'
+import { uid } from '@/utils'
+import { fetchWithRetry, markNetworkFailure, markOnline, markServerFailure } from './connection'
+import { RemoteError, VersionConflictError, type DataSource, type ListResult, type Query } from './types'
+
+/** 基础路径：部署时由 nginx 反代 /api/v1/ 到 127.0.0.1:18083（见 deploy.sh） */
+export const API_BASE = (import.meta as { env?: Record<string, string> }).env?.VITE_API_BASE ?? '/api/v1'
+
+let csrfToken: string | null = null
+let activeWorkspaceId: string | null = null
+
+export function setRemoteSession(token: string | null): void {
+  csrfToken = token
+}
+
+export function setRemoteWorkspace(id: string | null): void {
+  activeWorkspaceId = id
+}
+
+export async function uploadRemoteBlob(file: File | Blob, name = 'upload.bin'): Promise<{ id: string; name: string; mime: string; size: number }> {
+  const form = new FormData()
+  form.append('file', file, name)
+  const headers: Record<string, string> = {}
+  if (activeWorkspaceId) headers['X-ProjectOS-Workspace'] = activeWorkspaceId
+  if (csrfToken) headers['X-ProjectOS-CSRF'] = csrfToken
+  const res = await fetchWithRetry(`${API_BASE}/blobs/upload`, { method: 'POST', body: form, headers, credentials: 'same-origin' })
+  if (!res.ok) throw new RemoteError(res.status, 'UPLOAD_FAILED', '文件上传失败')
+  return await res.json() as { id: string; name: string; mime: string; size: number }
+}
+
+export function remoteBlobUrl(id: string): string { return `${API_BASE}/blobs/${encodeURIComponent(id)}` }
+
+/** Headers required when loading a protected blob from an image/file preview. */
+export function remoteBlobHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {}
+  if (activeWorkspaceId) headers['X-ProjectOS-Workspace'] = activeWorkspaceId
+  if (csrfToken) headers['X-ProjectOS-CSRF'] = csrfToken
+  return headers
+}
+
+function buildQuery(query: Query = {}): string {
+  const p = new URLSearchParams()
+  if (query.cursor) p.set('cursor', query.cursor)
+  if (query.limit) p.set('limit', String(query.limit))
+  if (query.sort) p.set('sort', query.sort)
+  if (query.filter) {
+    for (const [k, v] of Object.entries(query.filter)) {
+      if (v === undefined || v === null) continue
+      if (typeof v === 'object' && ('gte' in v || 'lte' in v || 'in' in v || 'contains' in v)) {
+        const c = v as { gte?: unknown; lte?: unknown; in?: unknown[]; contains?: string }
+        if (c.gte !== undefined) p.set(`${k}.gte`, String(c.gte))
+        if (c.lte !== undefined) p.set(`${k}.lte`, String(c.lte))
+        if (c.in !== undefined) p.set(`${k}.in`, c.in.join(','))
+        if (c.contains !== undefined) p.set(`${k}.contains`, c.contains)
+      } else {
+        p.set(k, String(v))
+      }
+    }
+  }
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers: Record<string, string> = {
+    // 无请求体时不设置 content-type：Fastify 对「JSON content-type + 空 body」的
+    // 请求返回 400（FST_ERR_CTP_EMPTY_JSON_BODY），DELETE 等无体请求因此被拒
+    ...(init.body !== undefined ? { 'Content-Type': 'application/json; charset=utf-8' } : {}),
+    ...((init.headers as Record<string, string>) ?? {}),
+  }
+  if (activeWorkspaceId) headers['X-ProjectOS-Workspace'] = activeWorkspaceId
+  if (csrfToken && init.method && init.method !== 'GET' && init.method !== 'HEAD') headers['X-ProjectOS-CSRF'] = csrfToken
+  // 所有写接口都带幂等键（架构设计 4.1）
+  if (init.method && init.method !== 'GET' && !headers['Idempotency-Key']) {
+    headers['Idempotency-Key'] = uid('idem')
+  }
+  let res: Response
+  try {
+    res = await fetchWithRetry(`${API_BASE}${path}`, { ...init, headers, credentials: 'same-origin' })
+  } catch (e) {
+    markNetworkFailure()
+    throw new RemoteError(0, 'NETWORK', e instanceof Error ? e.message : String(e))
+  }
+
+  if (res.ok) {
+    if (res.status === 204) {
+      markOnline()
+      return undefined as T
+    }
+    // 防御：200 但返回的不是 JSON（如反代误配回退到 index.html）——
+    // 按服务端异常处理，计数进降级状态机，而不是抛裸解析错误
+    try {
+      const parsed = (await res.json()) as T
+      markOnline()
+      return parsed
+    } catch {
+      markServerFailure()
+      throw new RemoteError(res.status, 'BAD_CONTENT_TYPE', '响应不是有效的 JSON（网关配置可能错误）')
+    }
+  }
+
+  // 4xx 不降级（需求 2.5.1：只有 5xx 连续 3 次才降级）
+  if (res.status >= 500) markServerFailure()
+  else markOnline()
+  if (res.status === 401 && typeof window !== 'undefined') {
+    setRemoteSession(null)
+    window.dispatchEvent(new Event('projectos:auth-expired'))
+  }
+
+  let body: { error?: { code: string; message: string; details?: unknown } } = {}
+  try {
+    body = await res.json()
+  } catch {
+    body = {}
+  }
+  const err = body.error ?? { code: 'INTERNAL', message: res.statusText }
+  if (res.status === 409 && err.code === 'VERSION_CONFLICT') {
+    const details = err.details as { serverUpdatedAt?: string } | undefined
+    throw new VersionConflictError(details?.serverUpdatedAt ?? '', err.message)
+  }
+  throw new RemoteError(res.status, err.code, err.message, err.details)
+}
+
+
+/** 403 且不是「还没设密码」——属于模块权限，读路径按空数据处理 */
+function isModuleForbidden(e: unknown): boolean {
+  return e instanceof RemoteError && e.status === 403 && e.code !== 'PASSWORD_SETUP_REQUIRED'
+}
+
+export function createRemoteDataSource<T extends BaseEntity>(
+  resource: string,
+  prefix: string,
+  mode: 'remote' | 'readonly' = 'remote',
+): DataSource<T> {
+  return {
+    mode,
+    async list(query: Query = {}): Promise<ListResult<T>> {
+      try {
+        return await request<ListResult<T>>(`/${resource}${buildQuery(query)}`)
+      } catch (e) {
+        /* 模块级权限不足（员工账号看不到成本/设备等）：当作"没有数据"，
+           不能把 403 抛到页面上——否则一线进来就是一张报错页。 */
+        if (isModuleForbidden(e)) {
+          console.warn('[remote] 无权读取', resource, (e as RemoteError).message)
+          return { items: [], nextCursor: undefined } as ListResult<T>
+        }
+        throw e
+      }
+    },
+    async get(id) {
+      try {
+        return await request<T>(`/${resource}/${encodeURIComponent(id)}`)
+      } catch (e) {
+        // 404 返回 undefined，与 Dexie 语义一致
+        if (e instanceof RemoteError && e.status === 404) return undefined
+        if (isModuleForbidden(e)) return undefined
+        throw e
+      }
+    },
+    async create(data) {
+      const now = new Date().toISOString()
+      const rec = { ...data, id: data.id ?? uid(prefix), createdAt: now, updatedAt: now } as unknown as T
+      return request<T>(`/${resource}`, { method: 'POST', body: JSON.stringify(rec) })
+    },
+    async bulkCreate(rows) {
+      const now = new Date().toISOString()
+      const recs = rows.map((r) => ({
+        ...r,
+        id: r.id ?? uid(prefix),
+        createdAt: now,
+        updatedAt: now,
+      })) as unknown as T[]
+      // 迁移/导入走批量 upsert 通道，单批上限 2000（错误码表 PAYLOAD_TOO_LARGE）
+      const BATCH = 500
+      for (let i = 0; i < recs.length; i += BATCH) {
+        const result = await request<{ succeeded: number; failed?: number; failures?: { index: number; message: string }[] }>(`/${resource}/batch`, {
+          method: 'POST',
+          body: JSON.stringify({ records: recs.slice(i, i + BATCH) }),
+        })
+        if (result.failed) {
+          const first = result.failures?.[0]
+          throw new RemoteError(422, 'BATCH_PARTIAL_FAILURE', first?.message ?? `${result.failed} 条记录未导入`, result.failures)
+        }
+      }
+      return recs
+    },
+    async update(id, patch) {
+      const cur = await this.get(id)
+      return request<T>(`/${resource}/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: cur?.updatedAt ? { 'If-Match': `"${cur.updatedAt}"` } : {},
+        body: JSON.stringify(patch),
+      })
+    },
+    async remove(id) {
+      await request<unknown>(`/${resource}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    },
+    async bulkRemove(ids) {
+      for (const id of ids) await this.remove(id)
+    },
+    async clear() {
+      // 服务端没有「清空表」语义（单用户共享库，误清不可逆），逐条软删
+      const { items } = await this.list({ limit: 1000 })
+      await this.bulkRemove(items.map((i) => i.id))
+    },
+    async count() {
+      const { total } = await this.list({ limit: 1, ...({ count: 1 } as object) } as Query)
+      if (typeof total === 'number') return total
+      const { items } = await this.list({ limit: 1000 })
+      return items.length
+    },
+  }
+}

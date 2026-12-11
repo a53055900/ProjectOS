@@ -1,0 +1,510 @@
+<script setup lang="ts">
+/** 系统设置 + 服务器数据导入导出 */
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import PageHeader from '@/components/common/PageHeader.vue'
+import GlassCard from '@/components/glass/GlassCard.vue'
+import GlassButton from '@/components/glass/GlassButton.vue'
+import GlassInput from '@/components/glass/GlassInput.vue'
+import GlassBadge from '@/components/glass/GlassBadge.vue'
+import GlassModal from '@/components/glass/GlassModal.vue'
+import { useAppStore } from '@/stores/app'
+import { useLookups } from '@/composables/useLookups'
+import { useToast } from '@/composables/useToast'
+import { usePermission } from '@/composables/usePermission'
+import { resolveTheme } from '@/composables/useTheme'
+import { MODULE_LABEL, ROLE_OPTIONS, visibleModules, type Role } from '@/constants/permissions'
+import {
+  exportSnapshot,
+  downloadSnapshot,
+  importSnapshot,
+  exportExcel,
+  importExcel,
+  exportCsv,
+} from '@/services/backupService'
+import { TABLE_NAMES, type TableName } from '@/database/db'
+import { TABLE_LABELS } from '@/constants/fieldLabels'
+import { accessService, type LoginAuditRow } from '@/services/accessService'
+import { auditService } from '@/services/auditService'
+import { getStoredServerSession, logoutFromServer, changeServerPassword } from '@/data/serverSession'
+
+const app = useAppStore()
+const router = useRouter()
+/** 构建版本号：出问题时让用户报这个值，能直接定位线上是哪一次构建 */
+const buildId = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev'
+const { projOptions } = useLookups()
+const { ok, err } = useToast()
+
+/* ---------- 账号与登录 ---------- */
+const serverAccount = getStoredServerSession()
+const accountName = serverAccount?.username || '管理员'
+const accountRole = serverAccount?.role === 'worker' ? '一线员工' : '管理员'
+const logoutOpen = ref(false)
+const loggingOut = ref(false)
+async function doLogout() {
+  loggingOut.value = true
+  try {
+    await logoutFromServer()
+    ok('已退出登录')
+    window.location.replace('/login.html')
+  } catch {
+    window.location.replace('/login.html')
+  } finally {
+    loggingOut.value = false
+  }
+}
+
+/* ---------- 修改密码 ---------- */
+const pwdOpen = ref(false)
+const pwdCurrent = ref('')
+const pwdNew = ref('')
+const pwdConfirm = ref('')
+const pwdBusy = ref(false)
+
+/** 前端先做一遍强度校验，规则与后端 checkPasswordStrength 一致 */
+function pwdHint(p: string): string {
+  if (!p) return ''
+  if (p.length < 10) return `还差 ${10 - p.length} 位（至少 10 位）`
+  if (!/[a-zA-Z]/.test(p) || !/\d/.test(p)) return '需同时包含字母和数字'
+  return ''
+}
+
+function openPwd() {
+  pwdCurrent.value = ''
+  pwdNew.value = ''
+  pwdConfirm.value = ''
+  pwdOpen.value = true
+}
+
+async function submitPwd() {
+  if (!pwdCurrent.value) return err('请输入当前密码')
+  const hint = pwdHint(pwdNew.value)
+  if (hint) return err(hint)
+  if (pwdNew.value !== pwdConfirm.value) return err('两次输入的新密码不一致')
+  pwdBusy.value = true
+  try {
+    await changeServerPassword(pwdCurrent.value, pwdNew.value)
+    pwdOpen.value = false
+    ok('密码已修改', '请用新密码重新登录')
+    setTimeout(() => window.location.replace('/login.html'), 800)
+  } catch (e) {
+    err(e instanceof Error ? e.message : '修改密码失败')
+  } finally {
+    pwdBusy.value = false
+  }
+}
+
+const cur = ref<string>(app.settings.currentProjectId)
+watch(cur, (v) => void app.setCurrentProject(v))
+
+/* RBAC：角色 + 操作人 */
+const { role, setRole } = usePermission()
+const operator = ref(app.settings.operatorName ?? '')
+watch(operator, (v) => void app.setOperatorName(v))
+
+function onRoleChange(v?: string | number) {
+  void setRole(String(v ?? 'owner') as Role)
+}
+
+const totalModules = Object.keys(MODULE_LABEL).length
+const visibleCount = computed(() => visibleModules(role.value).length)
+
+const csvName = ref<TableName>('projects')
+const csvOpts = TABLE_NAMES.map((n) => ({ value: n, label: TABLE_LABELS[n] ?? n }))
+
+const jsonInput = ref<HTMLInputElement | null>(null)
+const excelInput = ref<HTMLInputElement | null>(null)
+
+const projOpts = computed(() => [{ value: '', label: '未选择项目' }, ...projOptions()])
+
+const themeOptions = [
+  { value: 'system', label: '跟随系统' },
+  { value: 'dark', label: '深色' },
+  { value: 'light', label: '浅色' },
+] as const
+const effectiveTheme = computed(() => resolveTheme(app.settings.theme))
+
+/**
+ * 主题切换：从被点的按钮位置扩散一圈，整屏平滑过渡到新主题。
+ * 浏览器不支持 View Transition 时退回普通切换。
+ */
+function switchTheme(mode: (typeof themeOptions)[number]['value'], e: MouseEvent) {
+  const el = e.currentTarget as HTMLElement | null
+  const r = el?.getBoundingClientRect()
+  const x = r ? r.left + r.width / 2 : window.innerWidth / 2
+  const y = r ? r.top + r.height / 2 : window.innerHeight / 2
+  const root = document.documentElement
+  root.style.setProperty('--pulse-x', `${x}px`)
+  root.style.setProperty('--pulse-y', `${y}px`)
+
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }
+  if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    app.setTheme(mode)
+    return
+  }
+  doc.startViewTransition(() => app.setTheme(mode))
+  window.setTimeout(() => {
+    root.animate?.(
+      [{ opacity: 0.35 }, { opacity: 1 }],
+      { duration: 420, easing: 'cubic-bezier(0.32,0.72,0,1)' },
+    )
+  }, 0)
+}
+
+async function doExportJson() {
+  const snap = await exportSnapshot(true)
+  downloadSnapshot(snap)
+  ok('已导出 JSON 备份')
+}
+function onImportJson(e: Event) {
+  const f = (e.target as HTMLInputElement).files?.[0]
+  if (!f) return
+  ;(async () => {
+    try {
+      const r = await importSnapshot(f, 'merge')
+      await app.reloadProjects()
+      ok(`导入成功：${r.tables} 张表`)
+    } catch (ex) {
+      err('导入失败：' + (ex as Error).message)
+    }
+  })()
+  ;(e.target as HTMLInputElement).value = ''
+}
+
+async function doExportExcel() {
+  await exportExcel()
+  ok('已导出 Excel')
+}
+function onImportExcel(e: Event) {
+  const f = (e.target as HTMLInputElement).files?.[0]
+  if (!f) return
+  ;(async () => {
+    try {
+      const done = await importExcel(f, 'merge')
+      ok(`Excel 导入成功：${done.join(', ') || '无'}`)
+    } catch (ex) {
+      err('导入失败：' + (ex as Error).message)
+    }
+  })()
+  ;(e.target as HTMLInputElement).value = ''
+}
+
+async function doExportCsv() {
+  await exportCsv(csvName.value)
+  ok(`已导出 ${TABLE_LABELS[csvName.value] ?? csvName.value}.csv`)
+}
+
+
+onMounted(() => {
+  cur.value = app.settings.currentProjectId
+  void loadAudit()
+})
+
+/* 登录安全：最近登录记录（仅管理员可读，失败静默） */
+const audit = ref<LoginAuditRow[]>([])
+const auditNote = ref('读取中…')
+
+async function loadAudit() {
+  try {
+    audit.value = await accessService.loginAudit()
+    auditNote.value = audit.value.length ? '' : '暂无登录记录'
+  } catch {
+    audit.value = []
+    auditNote.value = '仅管理员可查看登录记录'
+  }
+}
+
+/* 登录审计与业务操作日志导出（P0-E2 / E3） */
+function toCsv(rows: (string | number)[][], name: string) {
+  const csv = '\ufeff' + rows.map((r) => r.map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 3000)
+}
+
+function exportLoginAudit() {
+  if (!audit.value.length) return err('没有可导出的登录记录')
+  toCsv(
+    [['时间', '账号', 'IP', '结果'], ...audit.value.map((r) => [new Date(r.at).toLocaleString('zh-CN'), r.username, r.ip, r.ok ? '成功' : '失败'])],
+    `登录审计-${new Date().toISOString().slice(0, 10)}.csv`,
+  )
+  ok('登录审计已导出')
+}
+
+async function exportOpsLog() {
+  try {
+    const rows = await auditService.recent(5000)
+    if (!rows.length) return err('还没有操作日志')
+    toCsv(
+      [
+        ['时间', '对象', '对象ID', '动作', '操作人', '变更前', '变更后'],
+        ...rows.map((r) => [
+          new Date(r.at).toLocaleString('zh-CN'),
+          r.entity,
+          r.entityId,
+          r.action,
+          r.operatorName ?? r.operatorId ?? '',
+          r.before ?? '',
+          r.after ?? '',
+        ]),
+      ],
+      `操作日志-${new Date().toISOString().slice(0, 10)}.csv`,
+    )
+    ok(`已导出 ${rows.length} 条操作日志`)
+  } catch (e) {
+    err('导出失败：' + (e as Error).message)
+  }
+}
+
+function fmtAt(ms: number) {
+  const d = new Date(ms)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+</script>
+
+<template>
+  <div class="page-surface anim-in">
+    <PageHeader title="系统设置" subtitle="组织 · 主题 · 服务器数据" />
+
+    <!-- 账号与登录 -->
+    <GlassCard title="账号与登录" subtitle="当前登录身份；换人或退出都从这里走" class="mb-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="grid h-10 w-10 place-items-center rounded-full bg-accent/15 text-[14px] font-semibold text-accent">
+          {{ accountName.slice(0, 1).toUpperCase() }}
+        </span>
+        <div class="min-w-0 flex-1 leading-tight">
+          <p class="text-[14px] font-medium text-ink-1">{{ accountName }}</p>
+          <p class="mt-0.5 text-[11.5px] text-ink-3">{{ accountRole }} · 登录状态有效 8 小时</p>
+        </div>
+        <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center sm:gap-3">
+          <GlassButton variant="secondary" size="sm" block @click="openPwd">修改密码</GlassButton>
+          <GlassButton variant="secondary" size="sm" block @click="router.push('/profile')">个人信息</GlassButton>
+          <GlassButton variant="ghost" size="sm" block @click="logoutOpen = true">退出登录</GlassButton>
+        </div>
+      </div>
+    </GlassCard>
+
+    <!-- 基本信息 -->
+    <GlassCard title="基本信息" class="mb-3">
+      <dl class="divide-y divide-glass-line rounded-[16px] bg-nv-1 px-3.5">
+        <div class="flex items-center justify-between gap-4 py-3">
+          <dt class="shrink-0 text-[12.5px] text-ink-3">当前组织</dt>
+          <dd class="truncate text-right text-[13.5px] font-medium text-ink-1">{{ app.settings.orgName }}</dd>
+        </div>
+        <div class="flex items-center justify-between gap-4 py-3">
+          <dt class="shrink-0 text-[12.5px] text-ink-3">界面主题</dt>
+          <dd>
+            <GlassBadge :label="effectiveTheme === 'dark' ? '深色 Dark' : '浅色 Light'" :tone="effectiveTheme === 'dark' ? 'idle' : 'accent'" />
+          </dd>
+        </div>
+        <div class="flex items-center justify-between gap-4 py-3">
+          <dt class="shrink-0 text-[12.5px] text-ink-3">当前项目</dt>
+          <dd class="truncate text-right text-[13.5px] font-medium text-ink-1">{{ app.currentProject?.name ?? '未选择' }}</dd>
+        </div>
+        <div class="py-3">
+          <dt class="mb-2 text-[12.5px] text-ink-3">切换当前项目</dt>
+          <dd><GlassInput v-model="cur" :options="projOpts" size="sm" /></dd>
+        </div>
+      </dl>
+    </GlassCard>
+
+    <!-- 身份与权限 -->
+    <GlassCard
+      title="身份与权限"
+      subtitle="客户端角色权限（RBAC）：切换角色即可预览不同岗位看到的菜单与操作"
+      class="mb-3"
+    >
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="rounded-[16px] bg-nv-1 p-3.5">
+          <GlassInput :model-value="role" label="当前角色" :options="ROLE_OPTIONS" @update:model-value="onRoleChange" />
+        </div>
+        <div class="rounded-[16px] bg-nv-1 p-3.5">
+          <p class="text-[11.5px] text-ink-3">操作人姓名</p>
+          <div class="mt-1.5">
+            <GlassInput v-model="operator" placeholder="导出备注 / 审计用" />
+          </div>
+        </div>
+        <div class="rounded-[16px] bg-nv-1 p-3.5">
+          <p class="text-[11.5px] text-ink-3">当前角色可访问模块</p>
+          <p class="mt-1.5 text-[14px] font-medium text-ink-1">
+            {{ visibleCount }} <span class="text-[12px] font-normal text-ink-4">/ {{ totalModules }} 个</span>
+          </p>
+        </div>
+      </div>
+      <p class="mt-3 text-[12px] leading-relaxed text-ink-4">
+        权限矩阵单源定义于 <code class="rounded bg-nv-2 px-1 py-0.5 text-ink-3">constants/permissions.ts</code>：
+        侧边栏菜单、路由守卫、快捷新增、页面操作按钮全部派生自它。缺省角色为「老板」，不影响原有使用习惯。
+      </p>
+    </GlassCard>
+
+    <!-- 外观主题 -->
+    <!-- 登录安全 -->
+    <GlassCard title="登录安全" subtitle="最近的登录记录（成功与失败都会留痕，保留 30 天）" class="mb-3">
+      <div class="rounded-[14px] border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-700 dark:text-amber-300">
+        管理员口令请勿长期使用初始值；如需更换，在服务器执行
+        <code class="mx-1 rounded bg-black/10 px-1">/opt/projectos/ops/set-admin-password.sh</code>
+        即可（脚本会提示输入新口令并自动重启服务）。
+      </div>
+      <div class="mt-2 flex flex-wrap gap-1.5">
+        <GlassButton variant="ghost" size="sm" @click="exportLoginAudit">导出登录审计</GlassButton>
+        <GlassButton variant="ghost" size="sm" @click="exportOpsLog">导出操作日志</GlassButton>
+        <GlassButton variant="ghost" size="sm" @click="loadAudit">刷新</GlassButton>
+      </div>
+      <div v-if="auditNote" class="mt-2 text-[12px] text-ink-4">{{ auditNote }}</div>
+      <div v-else class="mt-2 overflow-hidden rounded-[14px] border border-glass-line-2/60">
+        <table class="w-full text-[12px]">
+          <thead class="bg-nv-2/70 text-ink-3">
+            <tr>
+              <th class="px-2.5 py-1.5 text-left font-medium">时间</th>
+              <th class="px-2.5 py-1.5 text-left font-medium">账号</th>
+              <th class="px-2.5 py-1.5 text-left font-medium">来源 IP</th>
+              <th class="px-2.5 py-1.5 text-left font-medium">结果</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(r, i) in audit" :key="i" class="border-t border-glass-line-2/50">
+              <td class="px-2.5 py-1.5 text-ink-3">{{ fmtAt(r.at) }}</td>
+              <td class="px-2.5 py-1.5 text-ink-1">{{ r.username || '—' }}</td>
+              <td class="px-2.5 py-1.5 text-ink-4">{{ r.ip || '—' }}</td>
+              <td class="px-2.5 py-1.5">
+                <GlassBadge :label="r.ok ? '成功' : '失败'" size="xs" :tone="r.ok ? 'ok' : 'risk'" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </GlassCard>
+
+    <!-- 外观主题 -->
+    <GlassCard title="外观主题" subtitle="跟随系统配色 / 固定深色 / 固定浅色" class="mb-3">
+      <div class="grid grid-cols-3 gap-2">
+        <button
+          v-for="o in themeOptions"
+          :key="o.value"
+          type="button"
+          class="overflow-hidden rounded-[14px] border px-3 text-left text-[13px] transition-all duration-[380ms] ease-[cubic-bezier(0.22,1.18,0.36,1)]"
+          :class="
+            app.settings.theme === o.value
+              ? 'border-accent/60 bg-accent/14 py-2.5 text-accent'
+              : 'border-glass-line bg-nv-2 py-2.5 text-ink-2 hover:text-ink-1'
+          "
+          @click="switchTheme(o.value, $event)"
+        >
+          <span class="flex items-center justify-between gap-2">
+            <span>{{ o.label }}</span>
+            <span
+              class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-accent/20 transition-all duration-300"
+              :style="{
+                opacity: app.settings.theme === o.value ? 1 : 0,
+                transform: app.settings.theme === o.value ? 'scale(1)' : 'scale(0.4)',
+              }"
+            >
+              <svg class="h-2.5 w-2.5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
+                <path d="m5 13 4 4L19 7" />
+              </svg>
+            </span>
+          </span>
+          <span
+            class="block text-[11px] leading-snug text-ink-4 transition-all duration-300"
+            :style="{
+              maxHeight: app.settings.theme === o.value ? '34px' : '0px',
+              opacity: app.settings.theme === o.value ? 1 : 0,
+              marginTop: app.settings.theme === o.value ? '4px' : '0px',
+            }"
+          >
+            {{ o.value === 'system' ? '跟随设备深色/浅色自动切换' : o.value === 'dark' ? '固定深色，夜间更省眼' : '固定浅色，白天更清晰' }}
+          </span>
+        </button>
+      </div>
+      <p class="mt-3 text-[12px] text-ink-4">
+        当前生效：<span class="text-ink-2">{{ effectiveTheme === 'dark' ? '深色' : '浅色' }}</span>
+        <span class="text-ink-4">（{{ app.settings.theme === 'system' ? '跟随系统' : app.settings.theme === 'dark' ? '已固定深色' : '已固定浅色' }}）</span>
+      </p>
+    </GlassCard>
+
+    <!-- 服务器数据导入与导出 -->
+    <GlassCard title="服务器数据导入与导出" subtitle="所有记录和附件均通过当前服务器工作区读写" class="mb-3">
+      <div class="grid gap-2.5 sm:grid-cols-2">
+        <GlassButton variant="secondary" block @click="doExportJson">
+          <span class="text-[13px]">导出 JSON 备份</span>
+        </GlassButton>
+        <GlassButton variant="secondary" block @click="jsonInput?.click()">
+          <span class="text-[13px]">导入 JSON 备份</span>
+        </GlassButton>
+
+        <GlassButton variant="secondary" block @click="doExportExcel">
+          <span class="text-[13px]">导出 Excel</span>
+        </GlassButton>
+        <GlassButton variant="secondary" block @click="excelInput?.click()">
+          <span class="text-[13px]">导入 Excel</span>
+        </GlassButton>
+
+        <input ref="jsonInput" type="file" accept="application/json,.json" class="hidden" @change="onImportJson" />
+        <input ref="excelInput" type="file" accept=".xlsx,.xls" class="hidden" @change="onImportExcel" />
+
+        <div class="flex items-end gap-2 rounded-[16px] bg-nv-1 p-2.5">
+          <GlassInput v-model="csvName" label="导出表" :options="csvOpts" class="flex-1" />
+          <GlassButton variant="secondary" size="sm" @click="doExportCsv">CSV</GlassButton>
+        </div>
+
+      </div>
+    </GlassCard>
+
+    <p class="px-1 text-center text-[12px] text-ink-4">
+      服务器是业务数据唯一来源；浏览器不保存业务数据。
+      <span class="ml-1 select-all text-ink-4/70">构建 {{ buildId }}</span>
+    </p>
+    <GlassModal
+      :open="pwdOpen"
+      title="修改密码"
+      subtitle="修改成功后需要重新登录；建议使用 10 位以上、字母加数字的组合"
+      width="420px"
+      @close="pwdOpen = false"
+    >
+      <div class="space-y-3">
+        <div>
+          <p class="mb-1.5 text-[12px] text-ink-3">当前密码</p>
+          <GlassInput v-model="pwdCurrent" type="password" placeholder="请输入当前密码" autocomplete="current-password" />
+        </div>
+        <div>
+          <p class="mb-1.5 text-[12px] text-ink-3">新密码</p>
+          <GlassInput v-model="pwdNew" type="password" placeholder="至少 10 位，含字母和数字" autocomplete="new-password" />
+          <p v-if="pwdHint(pwdNew)" class="mt-1 text-[11.5px] text-warn">{{ pwdHint(pwdNew) }}</p>
+        </div>
+        <div>
+          <p class="mb-1.5 text-[12px] text-ink-3">确认新密码</p>
+          <GlassInput v-model="pwdConfirm" type="password" placeholder="再输入一次新密码" autocomplete="new-password" />
+          <p v-if="pwdConfirm && pwdConfirm !== pwdNew" class="mt-1 text-[11.5px] text-risk">两次输入不一致</p>
+        </div>
+      </div>
+      <template #footer>
+        <GlassButton variant="ghost" :disabled="pwdBusy" @click="pwdOpen = false">取消</GlassButton>
+        <GlassButton variant="primary" :disabled="pwdBusy" @click="submitPwd">
+          {{ pwdBusy ? '正在提交…' : '确认修改' }}
+        </GlassButton>
+      </template>
+    </GlassModal>
+
+    <GlassModal
+      :open="logoutOpen"
+      title="退出登录"
+      subtitle="退出后需要重新输入账号和密码；换人使用也走这里。"
+      width="420px"
+      @close="logoutOpen = false"
+    >
+      <p class="text-[13px] text-ink-2">
+        当前账号：<b class="text-ink-1">{{ accountName }}</b>（{{ accountRole }}）
+      </p>
+      <template #footer>
+        <GlassButton variant="ghost" :disabled="loggingOut" @click="logoutOpen = false">取消</GlassButton>
+        <GlassButton variant="primary" :disabled="loggingOut" @click="doLogout">
+          {{ loggingOut ? '正在退出…' : '退出登录' }}
+        </GlassButton>
+      </template>
+    </GlassModal>
+  </div>
+</template>

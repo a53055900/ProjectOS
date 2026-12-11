@@ -1,0 +1,83 @@
+/**
+ * 降级状态机（架构设计 5.6，对齐需求 2.5.1 的触发条件）
+ *
+ * online → degraded → offline 三态：
+ *   网络错误 / 5s 超时        → 立即 offline
+ *   5xx                      → 连续 3 次才 offline（偶发失败不算）
+ *   4xx（400/404/422）        → 只报错，不降级
+ *   间歇断网                 → 退避重试 2 次（0.5s / 1.5s），仍失败才降级
+ *
+ * degraded 不切 UI，只有 offline 才显示顶部提示条。
+ */
+import { ref, computed } from 'vue'
+import type { ConnectionState } from './types'
+
+const TIMEOUT_MS = 5000
+const MAX_CONSECUTIVE_5XX = 3
+const RETRY_BACKOFF_MS = [500, 1500]
+
+export const connectionState = ref<ConnectionState>('online')
+export const lastErrorAt = ref<number>(0)
+
+const consecutive5xx = { n: 0 }
+
+/** 任何 2xx 都清零并恢复在线 */
+export function markOnline(): void {
+  consecutive5xx.n = 0
+  if (connectionState.value !== 'online') {
+    connectionState.value = 'online'
+    lastErrorAt.value = Date.now()
+  }
+}
+
+/** 网络层失败（fetch 抛错 / 超时）——立即离线 */
+export function markNetworkFailure(): void {
+  connectionState.value = 'offline'
+  lastErrorAt.value = Date.now()
+}
+
+/** 5xx 计数；连续 3 次才降级 */
+export function markServerFailure(): void {
+  consecutive5xx.n += 1
+  if (consecutive5xx.n >= MAX_CONSECUTIVE_5XX) {
+    connectionState.value = 'offline'
+    lastErrorAt.value = Date.now()
+  } else {
+    connectionState.value = 'degraded'
+  }
+}
+
+export const isOffline = computed(() => connectionState.value === 'offline')
+export const isDegraded = computed(() => connectionState.value === 'degraded')
+
+/**
+ * 带超时与指数退避的 fetch 包装。
+ * 超时用 AbortController 实现，不能依赖 fetch 自身的无超时行为。
+ */
+export async function fetchWithRetry(input: string, init: RequestInit = {}): Promise<Response> {
+  let lastErr: unknown
+  for (let attempt = 0; attempt <= RETRY_BACKOFF_MS.length; attempt++) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+    try {
+      const res = await fetch(input, { ...init, signal: controller.signal })
+      clearTimeout(timer)
+      return res
+    } catch (e) {
+      clearTimeout(timer)
+      lastErr = e
+      // 退避重试 2 次；离线中不重试（无意义的等待）
+      if (connectionState.value === 'offline') break
+      if (attempt < RETRY_BACKOFF_MS.length) {
+        await new Promise((r) => setTimeout(r, RETRY_BACKOFF_MS[attempt]))
+      }
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr))
+}
+
+/* 浏览器原生联网状态：断网立刻置 offline，恢复时标记在线（随后首个请求会再校准） */
+if (typeof window !== 'undefined') {
+  window.addEventListener('offline', () => markNetworkFailure())
+  window.addEventListener('online', () => markOnline())
+}

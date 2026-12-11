@@ -1,0 +1,188 @@
+/**
+ * 出入库单据列表面板
+ *
+ * 从 MaterialsView 抽出：搜索（单号/采购单/领用人/用途）+ 类型筛选 + 列表/卡片双形态。
+ * 作废采用「二次确认」（点一次变红字确认，再点执行），避免误触；作废不删数据，只生成反向流水。
+ */
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import GlassCard from '@/components/glass/GlassCard.vue'
+import GlassInput from '@/components/glass/GlassInput.vue'
+import GlassButton from '@/components/glass/GlassButton.vue'
+import GlassSegmented from '@/components/glass/GlassSegmented.vue'
+import CrudTable from '@/components/crud/CrudTable.vue'
+import { ArrowDownToLine, ArrowUpFromLine, Search } from '@lucide/vue'
+import { useToast } from '@/composables/useToast'
+import type { StockDoc, StockDocKind } from '@/models'
+
+const props = defineProps<{
+  docs: StockDoc[]
+  loading?: boolean
+  canEdit: boolean
+  /** 项目名解析（父级持有项目字典） */
+  projectNameOf: (id?: string) => string
+}>()
+
+const emit = defineEmits<{
+  view: [doc: StockDoc]
+  'create-in': []
+  'create-out': []
+  void: [doc: StockDoc]
+}>()
+
+const toast = useToast()
+
+const docKeyword = ref('')
+const docKindFilter = ref<'all' | StockDocKind>('all')
+const pendingVoid = ref('')
+
+/**
+ * 列宽收敛到 6 列：日期并进单据号、来源并进对象列，
+ * 桌面端 1366 宽也不需要横向滚动（之前 8 列会把操作列挤出可视区）。
+ */
+const docColumns = [
+  { key: 'code', label: '单据号', width: '186px' },
+  { key: 'kind', label: '类型', width: '76px' },
+  { key: 'target', label: '来源 / 项目 · 领用人' },
+  { key: 'qty', label: '数量', align: 'right' as const, width: '80px' },
+  { key: 'amount', label: '金额', align: 'right' as const, width: '110px' },
+  { key: 'act', label: '操作', align: 'right' as const, width: '146px' },
+]
+
+const docRows = computed(() => {
+  const kw = docKeyword.value.trim().toLowerCase()
+  return props.docs.filter((d) => {
+    if (docKindFilter.value !== 'all' && d.kind !== docKindFilter.value) return false
+    if (!kw) return true
+    const hay = [d.code, d.sourceCode, d.supplierName, d.employeeName, d.purpose, d.operator].filter(Boolean).join(' ').toLowerCase()
+    return hay.includes(kw)
+  })
+})
+
+function docSourceLabel(d: StockDoc) {
+  if (d.sourceType === 'purchase') return `采购单 ${d.sourceCode || '—'}`
+  if (d.sourceType === 'legacy') return '历史手工流水'
+  return d.kind === 'in' ? '手工入库' : d.txType === 'issue' ? '领用出库' : d.txType === 'return' ? '返库' : '手工出库'
+}
+function docQty(d: StockDoc) {
+  return d.lines.reduce((a, l) => a + (l.quantity || 0), 0)
+}
+function docTarget(d: StockDoc) {
+  const proj = d.projectId ? props.projectNameOf(d.projectId) : ''
+  if (d.employeeName && proj) return `${d.employeeName} · ${proj}`
+  return d.employeeName || proj || '—'
+}
+
+function askVoid(d: StockDoc) {
+  if (d.voidedAt) {
+    toast.info('该单据已作废', `${d.code} · ${d.voidReason || ''}`)
+    return
+  }
+  if (pendingVoid.value !== d.id) {
+    pendingVoid.value = d.id
+    return
+  }
+  pendingVoid.value = ''
+  emit('void', d)
+}
+</script>
+
+<template>
+  <div>
+    <GlassCard padding="sm" class="mb-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="min-w-[200px] flex-1">
+          <GlassInput v-model="docKeyword" size="sm" type="search" placeholder="搜索单据号 / 采购单 / 领用人 / 用途">
+            <template #icon><Search class="h-4 w-4" /></template>
+          </GlassInput>
+        </div>
+        <GlassSegmented
+          v-model="docKindFilter"
+          :options="[{ value: 'all', label: '全部' }, { value: 'in', label: '入库单' }, { value: 'out', label: '出库单' }]"
+          size="sm"
+        />
+        <div class="ml-auto flex items-center gap-2">
+          <span class="text-[11.5px] text-ink-3">共 {{ docRows.length }} 张</span>
+          <GlassButton v-if="canEdit" size="sm" variant="primary" @click="emit('create-in')">
+            <ArrowDownToLine class="h-3.5 w-3.5" />入库单
+          </GlassButton>
+          <GlassButton v-if="canEdit" size="sm" @click="emit('create-out')">
+            <ArrowUpFromLine class="h-3.5 w-3.5" />出库单
+          </GlassButton>
+        </div>
+      </div>
+    </GlassCard>
+
+    <CrudTable
+      :columns="docColumns"
+      :rows="docRows"
+      :loading="loading"
+      :row-key="(r) => r.id"
+      empty-text="暂无单据，点右上角新建入库单 / 出库单"
+    >
+      <template #row="{ row }">
+        <td class="whitespace-nowrap px-4 py-3">
+          <button
+            type="button"
+            class="text-[12.5px] font-medium whitespace-nowrap text-accent hover:opacity-70"
+            @click.stop="emit('view', row)"
+          >{{ row.code }}</button>
+          <p class="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-4">
+            <span>{{ row.date }}</span>
+            <span v-if="row.voidedAt" class="rounded-full bg-nv-4 px-1.5 py-0.5 text-[10.5px] text-ink-3">已作废</span>
+          </p>
+        </td>
+        <td class="px-4 py-3">
+          <span class="rounded-full px-2 py-0.5 text-[11.5px] font-medium" :class="row.kind === 'in' ? 'bg-ok/12 text-ok' : 'bg-risk/12 text-risk'">
+            {{ row.kind === 'in' ? '入库' : '出库' }}
+          </span>
+        </td>
+        <td class="px-4 py-3">
+          <p class="max-w-[240px] truncate text-[12.5px] text-ink-2">{{ docTarget(row) }}</p>
+          <p class="max-w-[240px] truncate text-[11px] text-ink-4">{{ docSourceLabel(row) }}</p>
+        </td>
+        <td class="whitespace-nowrap px-4 py-3 text-right font-semibold" :class="row.voidedAt ? 'text-ink-4 line-through' : row.kind === 'in' ? 'text-ok' : 'text-risk'">
+          {{ row.kind === 'in' ? '+' : '-' }}{{ docQty(row) }}
+        </td>
+        <td class="whitespace-nowrap px-4 py-3 text-right text-ink-2">¥{{ row.amount.toLocaleString() }}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-right">
+          <div class="flex items-center justify-end gap-1">
+            <GlassButton size="xs" variant="ghost" @click.stop="emit('view', row)">查看</GlassButton>
+            <GlassButton
+              v-if="canEdit && !row.voidedAt"
+              size="xs"
+              :variant="pendingVoid === row.id ? 'danger' : 'ghost'"
+              class="whitespace-nowrap"
+              @click.stop="askVoid(row)"
+            >
+              {{ pendingVoid === row.id ? '确认作废' : '作废' }}
+            </GlassButton>
+          </div>
+        </td>
+      </template>
+
+      <template #card="{ row }">
+        <div class="rounded-[16px] border border-glass-line bg-nv-2/60 p-3.5" @click.stop="emit('view', row)">
+          <div class="flex items-center gap-2">
+            <span class="text-[13px] font-semibold text-accent">{{ row.code }}</span>
+            <span
+              class="rounded-full px-2 py-0.5 text-[11px] font-medium"
+              :class="row.kind === 'in' ? 'bg-ok/12 text-ok' : 'bg-risk/12 text-risk'"
+            >
+              {{ row.kind === 'in' ? '入库' : '出库' }}
+            </span>
+            <span v-if="row.voidedAt" class="rounded-full bg-nv-4 px-1.5 py-0.5 text-[10.5px] text-ink-3">已作废</span>
+            <span class="ml-auto text-[13px] font-semibold" :class="row.voidedAt ? 'text-ink-4 line-through' : row.kind === 'in' ? 'text-ok' : 'text-risk'">
+              {{ row.kind === 'in' ? '+' : '-' }}{{ docQty(row) }}
+            </span>
+          </div>
+          <p class="mt-1.5 truncate text-[12px] text-ink-3">{{ row.date }} · {{ docSourceLabel(row) }}</p>
+          <p class="mt-1 flex items-center gap-2 text-[12px] text-ink-2">
+            <span class="min-w-0 flex-1 truncate">{{ docTarget(row) }}</span>
+            <span class="shrink-0">¥{{ row.amount.toLocaleString() }}</span>
+          </p>
+        </div>
+      </template>
+    </CrudTable>
+  </div>
+</template>

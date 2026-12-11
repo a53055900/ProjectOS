@@ -1,0 +1,428 @@
+<script setup lang="ts">
+/** 合同回款全局视图：合同台账 + 回款计划 + 客户维度汇总 + 多维筛选 + Excel 导出 */
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import PageHeader from '@/components/common/PageHeader.vue'
+import GlassCard from '@/components/glass/GlassCard.vue'
+import GlassBadge from '@/components/glass/GlassBadge.vue'
+import GlassButton from '@/components/glass/GlassButton.vue'
+import GlassEmpty from '@/components/glass/GlassEmpty.vue'
+import GlassSkeleton from '@/components/glass/GlassSkeleton.vue'
+import GlassStat from '@/components/glass/GlassStat.vue'
+import GlassInput from '@/components/glass/GlassInput.vue'
+import GlassSegmented from '@/components/glass/GlassSegmented.vue'
+import GlassSheet from '@/components/glass/GlassSheet.vue'
+import { contractService, paymentService } from '@/services/contractService'
+import { customerService } from '@/services/customerService'
+import { useLookups } from '@/composables/useLookups'
+import { useToast } from '@/composables/useToast'
+import { useReportFilter } from '@/composables/useReportFilter'
+import { usePermission } from '@/composables/usePermission'
+import { useAppStore } from '@/stores/app'
+import { CONTRACT_STATUS, PAYMENT_KIND, labelOf } from '@/constants'
+import { TODAY, money, n2 } from '@/utils'
+import { exportToExcel } from '@/utils/exporters'
+import type { Contract, Payment } from '@/models'
+import { Download, RefreshCw, RotateCcw, Search, TriangleAlert, Wallet } from '@lucide/vue'
+
+const router = useRouter()
+const app = useAppStore()
+const { projName, projOptions } = useLookups()
+const toast = useToast()
+const { canEdit } = usePermission()
+
+const contracts = ref<Contract[]>([])
+const payments = ref<Payment[]>([])
+const loading = ref(true)
+const sel = ref('')
+
+const CONTRACT_STATUS_DICT = Object.fromEntries(CONTRACT_STATUS.map((s) => [s.value, s.label]))
+
+/* ----------------------------- 多维筛选 + 导出 ----------------------------- */
+const report = useReportFilter<Contract>({
+  title: '合同台账',
+  source: () => contracts.value,
+  keyword: (row, kw) =>
+    [row.name, row.code, row.customerName].some((v) => (v ?? '').toLowerCase().includes(kw)),
+  predicates: [
+    { key: 'status', field: 'status', label: '合同状态', dict: CONTRACT_STATUS_DICT },
+    { key: 'customerName', field: 'customerName', label: '客户名称', type: 'text' },
+    { key: 'projectId', field: 'projectId', label: '所属项目' },
+    { key: 'signDate', field: 'signDate', type: 'dateRange', label: '签订日期' },
+  ],
+})
+
+async function load() {
+  loading.value = true
+  const [c, p] = await Promise.all([contractService.list(), paymentService.list()])
+  contracts.value = c.sort((a, b) => b.signDate.localeCompare(a.signDate))
+  payments.value = p.sort((a, b) => a.planDate.localeCompare(b.planDate))
+  loading.value = false
+}
+onMounted(load)
+
+/** 筛选后展示的合同：与项目下拉叠加 */
+const shown = computed(() => {
+  const list = report.filtered.value
+  return sel.value ? list.filter((c) => c.projectId === sel.value) : list
+})
+
+const ownPayments = computed(() => {
+  const ids = new Set(shown.value.map((c) => c.id))
+  return payments.value.filter((p) => ids.has(p.contractId))
+})
+
+const totalAmount = computed(() => n2(shown.value.reduce((a, c) => a + c.amount, 0)))
+const totalReceived = computed(() => n2(ownPayments.value.reduce((a, p) => a + p.received, 0)))
+const totalPlan = computed(() => n2(ownPayments.value.reduce((a, p) => a + p.amount, 0)))
+const overdue = computed(() =>
+  ownPayments.value.filter((p) => p.received < p.amount && p.planDate < new Date().toISOString().slice(0, 10)),
+)
+
+async function syncCustomers() {
+  const n = await customerService.syncFromProjects()
+  toast.ok(n ? `已同步 ${n} 个客户` : '客户已全部同步')
+}
+
+/* ----------------------------- 登记回款（支持部分收款） ----------------------------- */
+const payOpen = ref(false)
+const paying = ref<Payment | null>(null)
+const payForm = ref({ amount: 0, date: TODAY(), remark: '' })
+const payErr = ref('')
+
+function openReceive(p: Payment) {
+  paying.value = p
+  payForm.value = { amount: n2(p.amount - p.received), date: TODAY(), remark: '' }
+  payErr.value = ''
+  payOpen.value = true
+}
+
+async function submitReceive() {
+  const p = paying.value
+  if (!p) return
+  const rest = n2(p.amount - p.received)
+  const amt = n2(Number(payForm.value.amount) || 0)
+  if (amt <= 0) return (payErr.value = '回款金额要大于 0')
+  if (amt > rest + 0.001) return (payErr.value = `本次最多可收 ${money(rest)}`)
+  await paymentService.receive(p.id, amt, payForm.value.date || TODAY())
+  toast.ok('已登记回款', `${money(amt)}${amt < rest ? `，还剩 ${money(n2(rest - amt))} 未收` : '，该笔已结清'}`)
+  payOpen.value = false
+  await load()
+}
+
+/* ----------------------------- 账龄分析 ----------------------------- */
+const AGING = [
+  { key: 'none', label: '未逾期', tone: 'text-ink-2' },
+  { key: 'd30', label: '1–30 天', tone: 'text-warn' },
+  { key: 'd60', label: '31–60 天', tone: 'text-warn' },
+  { key: 'd90', label: '61–90 天', tone: 'text-risk' },
+  { key: 'over', label: '90 天以上', tone: 'text-risk' },
+] as const
+
+function daysPast(planDate: string) {
+  const t = new Date(TODAY()).getTime() - new Date(planDate).getTime()
+  return Math.floor(t / 86400000)
+}
+
+const aging = computed(() => {
+  const buckets: Record<string, { count: number; amount: number }> = {}
+  AGING.forEach((a) => (buckets[a.key] = { count: 0, amount: 0 }))
+  ownPayments.value.forEach((p) => {
+    const rest = n2(p.amount - p.received)
+    if (rest <= 0) return
+    const d = daysPast(p.planDate)
+    const key: string = d <= 0 ? 'none' : d <= 30 ? 'd30' : d <= 60 ? 'd60' : d <= 90 ? 'd90' : 'over'
+    const b = buckets[key]!
+    b.count += 1
+    b.amount = n2(b.amount + rest)
+  })
+  return AGING.map((a) => ({ ...a, ...buckets[a.key] }))
+})
+
+const worstOverdue = computed(() =>
+  overdue.value.length ? Math.max(...overdue.value.map((p) => daysPast(p.planDate))) : 0,
+)
+
+/** 催款清单：逾期未收明细，按逾期天数倒排 */
+const dunning = computed(() =>
+  overdue.value
+    .map((p) => {
+      const c = contracts.value.find((x) => x.id === p.contractId)
+      return {
+        p,
+        contract: c,
+        days: daysPast(p.planDate),
+        rest: n2(p.amount - p.received),
+      }
+    })
+    .sort((a, b) => b.days - a.days),
+)
+
+function exportDunning() {
+  if (!dunning.value.length) {
+    toast.warn('当前没有逾期未收的款项')
+    return
+  }
+  const rows = dunning.value.map((r) => ({
+    客户: r.contract?.customerName ?? '',
+    项目: projName(r.p.projectId),
+    合同: r.contract?.name ?? '',
+    合同编号: r.contract?.code ?? '',
+    款项: labelOf(PAYMENT_KIND, r.p.kind),
+    计划收款日: r.p.planDate,
+    '逾期天数': r.days,
+    应收: r.p.amount,
+    已收: r.p.received,
+    未收: r.rest,
+    '催款建议': r.days > 90 ? '发律师函 / 上门对账' : r.days > 60 ? '负责人上门催收' : r.days > 30 ? '电话 + 书面催告' : '电话提醒',
+  }))
+  exportToExcel(`催款清单-${TODAY()}`, [
+    { name: '逾期未收', rows },
+    {
+      name: '汇总',
+      rows: [
+        {
+          逾期笔数: rows.length,
+          未收合计: n2(dunning.value.reduce((a, r) => a + r.rest, 0)),
+          最长逾期天数: worstOverdue.value,
+          生成时间: TODAY(),
+        },
+      ],
+    },
+  ])
+  toast.ok('已导出催款清单', `${rows.length} 笔`)
+}
+
+const STATUS_OPTS = [{ value: '', label: '全部状态' }, ...CONTRACT_STATUS.map((s) => ({ value: s.value, label: s.label }))]
+
+/* ----------------------------- 导出 ----------------------------- */
+function doExport() {
+  if (!shown.value.length) {
+    toast.warn('当前筛选条件下没有合同数据可导出')
+    return
+  }
+  const filename = report.exportToExcel(
+    (c) => ({
+      合同编号: c.code,
+      合同名称: c.name,
+      所属项目: projName(c.projectId),
+      客户: c.customerName,
+      合同金额: c.amount,
+      签订日期: c.signDate,
+      状态: CONTRACT_STATUS_DICT[c.status] ?? c.status,
+      付款方式: c.paymentTerms || '',
+      质保期: c.warrantyMonths ? `${c.warrantyMonths} 个月` : '',
+      备注: c.remark || '',
+    }),
+    {
+      summary: [
+        {
+          项目: `${shown.value.length} / ${contracts.value.length} 份合同`,
+          合同总额: shown.value.reduce((a, c) => a + c.amount, 0),
+          已回款: totalReceived.value,
+          未回款: totalPlan.value - totalReceived.value,
+          逾期笔数: overdue.value.length,
+        },
+      ],
+      remark: `当前项目 ${sel.value ? projName(sel.value) : '全部'} · 导出人 ${app.settings.operatorName || '系统'}`,
+    },
+  )
+  toast.ok('已导出', filename)
+}
+</script>
+
+<template>
+  <div class="page-surface anim-in">
+    <PageHeader title="合同与回款" :subtitle="`合同台账 · 回款计划 · 应收跟踪 · 当前筛选 ${shown.length} 份`">
+      <template #actions>
+        <GlassButton v-if="canEdit('contract')" size="sm" variant="secondary" @click="doExport">
+          <Download class="h-3.5 w-3.5" />导出 Excel
+        </GlassButton>
+        <GlassButton v-if="canEdit('contract')" size="sm" variant="ghost" @click="syncCustomers">
+          <RefreshCw class="h-3.5 w-3.5" />同步客户
+        </GlassButton>
+      </template>
+    </PageHeader>
+
+    <section class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <GlassStat label="合同总额" :value="money(totalAmount, true)" tone="accent" />
+      <GlassStat label="已回款" :value="money(totalReceived, true)" tone="ok" />
+      <GlassStat label="未回款" :value="money(totalPlan - totalReceived, true)" tone="warn" />
+      <GlassStat label="逾期未收" :value="String(overdue.length)" unit="笔" hint="已过计划收款日" tone="risk" />
+    </section>
+
+    <!-- 账龄分布 -->
+    <GlassCard padding="sm" class="mb-3">
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-[12.5px] font-medium text-ink-1">应收账龄</span>
+          <GlassBadge v-if="worstOverdue" :label="`最长逾期 ${worstOverdue} 天`" size="xs" tone="risk" />
+        </div>
+        <GlassButton v-if="canEdit('contract') && dunning.length" size="xs" variant="ghost" @click="exportDunning">
+          <TriangleAlert class="h-3.5 w-3.5" />导出催款清单
+        </GlassButton>
+      </div>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div v-for="a in aging" :key="a.key" class="rounded-xl border border-nv-line px-3 py-2">
+          <p class="text-[11px] text-ink-3">{{ a.label }}</p>
+          <p class="t-num mt-0.5 text-[14px] font-semibold" :class="a.tone">{{ money(a.amount, true) }}</p>
+          <p class="text-[10.5px] text-ink-4">{{ a.count }} 笔</p>
+        </div>
+      </div>
+    </GlassCard>
+
+    <!-- 多维筛选工具条 -->
+    <GlassCard padding="sm" class="mb-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="min-w-[180px] flex-1">
+          <GlassInput
+            v-model="report.filterState.keyword"
+            size="sm"
+            type="search"
+            placeholder="搜索合同 / 编号 / 客户"
+          >
+            <template #icon><Search class="h-4 w-4" /></template>
+          </GlassInput>
+        </div>
+        <GlassSegmented v-model="report.filterState.status" :options="STATUS_OPTS" size="sm" scrollable />
+        <GlassInput
+          v-model="report.filterState.customerName"
+          size="sm"
+          placeholder="客户"
+          class="max-w-[140px]"
+        />
+        <GlassInput
+          v-model="sel"
+          size="sm"
+          :options="[{ value: '', label: '全部项目' }, ...projOptions()]"
+          class="max-w-[160px]"
+        />
+      </div>
+      <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
+        <span class="text-[11.5px] text-ink-3">签订日期</span>
+        <GlassInput
+          :model-value="report.getDateRange('signDate')[0]"
+          type="date"
+          size="sm"
+          class="max-w-[150px]"
+          @update:model-value="(v) => report.setDateRange('signDate', [String(v ?? ''), report.getDateRange('signDate')[1]])"
+        />
+        <span class="text-[11.5px] text-ink-4">至</span>
+        <GlassInput
+          :model-value="report.getDateRange('signDate')[1]"
+          type="date"
+          size="sm"
+          class="max-w-[150px]"
+          @update:model-value="(v) => report.setDateRange('signDate', [report.getDateRange('signDate')[0], String(v ?? '')])"
+        />
+        <GlassButton size="xs" variant="ghost" @click="report.reset">
+          <RotateCcw class="h-3.5 w-3.5" />重置筛选
+        </GlassButton>
+        <span class="ml-auto text-[11.5px] text-ink-3">共 {{ shown.length }} / {{ contracts.length }} 份</span>
+      </div>
+    </GlassCard>
+
+    <GlassSkeleton v-if="loading" :lines="6" />
+
+    <div v-else class="space-y-3">
+      <GlassCard title="合同台账" padding="none" radius="xl">
+        <GlassEmpty v-if="!shown.length" text="暂无合同" hint="可在项目详情「合同」页签中登记" />
+        <div v-else class="scroll-thin overflow-x-auto">
+          <table class="w-full min-w-[760px] text-[12.5px]">
+            <thead>
+              <tr class="border-b border-glass-line text-left text-[11.5px] text-ink-3">
+                <th class="px-4 py-2.5">合同</th>
+                <th class="px-4 py-2.5">项目</th>
+                <th class="px-4 py-2.5">甲方</th>
+                <th class="px-4 py-2.5 text-right">金额</th>
+                <th class="px-4 py-2.5">签订</th>
+                <th class="px-4 py-2.5">状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="c in shown"
+                :key="c.id"
+                class="cursor-pointer border-b border-nv-line last:border-0 hover:bg-nv-1"
+                @click="router.push(`/projects/${c.projectId}?tab=contract`)"
+              >
+                <td class="px-4 py-2.5">
+                  <p class="text-ink-1">{{ c.name }}</p>
+                  <p class="t-num text-[11px] text-ink-4">{{ c.code }}</p>
+                </td>
+                <td class="px-4 py-2.5 text-ink-2">{{ projName(c.projectId) }}</td>
+                <td class="px-4 py-2.5 text-ink-2">{{ c.customerName }}</td>
+                <td class="t-num px-4 py-2.5 text-right font-medium text-ink-1">{{ money(c.amount) }}</td>
+                <td class="t-num px-4 py-2.5 text-ink-3">{{ c.signDate }}</td>
+                <td class="px-4 py-2.5"><GlassBadge :label="labelOf(CONTRACT_STATUS, c.status)" size="xs" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </GlassCard>
+
+      <GlassCard title="回款计划" padding="none" radius="xl">
+        <GlassEmpty v-if="!ownPayments.length" text="暂无回款计划" />
+        <div v-else class="scroll-thin overflow-x-auto">
+          <table class="w-full min-w-[720px] text-[12.5px]">
+            <thead>
+              <tr class="border-b border-glass-line text-left text-[11.5px] text-ink-3">
+                <th class="px-4 py-2.5">项目</th>
+                <th class="px-4 py-2.5">款项</th>
+                <th class="px-4 py-2.5">计划日</th>
+                <th class="px-4 py-2.5 text-right">应收</th>
+                <th class="px-4 py-2.5 text-right">已收</th>
+                <th class="w-[100px] px-4 py-2.5"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in ownPayments" :key="p.id" class="border-b border-nv-line last:border-0 hover:bg-nv-1">
+                <td class="px-4 py-2.5 text-ink-2">{{ projName(p.projectId) }}</td>
+                <td class="px-4 py-2.5"><GlassBadge :label="labelOf(PAYMENT_KIND, p.kind)" size="xs" :dot="false" /></td>
+                <td class="t-num px-4 py-2.5" :class="p.received < p.amount && p.planDate < new Date().toISOString().slice(0, 10) ? 'text-risk' : 'text-ink-3'">
+                  {{ p.planDate }}
+                </td>
+                <td class="t-num px-4 py-2.5 text-right text-ink-1">{{ money(p.amount) }}</td>
+                <td class="t-num px-4 py-2.5 text-right" :class="p.received >= p.amount ? 'text-ok' : 'text-warn'">{{ money(p.received) }}</td>
+                <td class="px-4 py-2.5 text-right">
+                  <GlassButton v-if="canEdit('contract') && p.received < p.amount" size="sm" variant="secondary" @click.stop="openReceive(p)">登记回款</GlassButton>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </GlassCard>
+    </div>
+
+    <!-- 登记回款 -->
+    <GlassSheet :open="payOpen" title="登记回款" :subtitle="paying ? `${projName(paying.projectId)} · 计划日 ${paying.planDate}` : ''" @close="payOpen = false">
+      <div v-if="paying" class="space-y-3 px-5 pb-5">
+        <div class="grid grid-cols-3 gap-2 rounded-xl bg-nv-1 px-3 py-2.5 text-center">
+          <div>
+            <p class="text-[10.5px] text-ink-4">应收</p>
+            <p class="t-num text-[13px] text-ink-1">{{ money(paying.amount) }}</p>
+          </div>
+          <div>
+            <p class="text-[10.5px] text-ink-4">已收</p>
+            <p class="t-num text-[13px] text-ok">{{ money(paying.received) }}</p>
+          </div>
+          <div>
+            <p class="text-[10.5px] text-ink-4">剩余</p>
+            <p class="t-num text-[13px] text-warn">{{ money(n2(paying.amount - paying.received)) }}</p>
+          </div>
+        </div>
+        <GlassInput v-model="payForm.amount" type="number" label="本次回款金额" placeholder="可只收一部分" />
+        <GlassInput v-model="payForm.date" type="date" label="到账日期" />
+        <GlassInput v-model="payForm.remark" label="备注" placeholder="选填，如 转账 / 承兑 / 现金" />
+        <p v-if="payErr" class="text-[12px] text-risk">{{ payErr }}</p>
+        <div class="flex items-center gap-2 pt-1">
+          <GlassButton class="flex-1" @click="submitReceive">
+            <Wallet class="h-4 w-4" />确认登记
+          </GlassButton>
+          <GlassButton variant="ghost" @click="payOpen = false">取消</GlassButton>
+        </div>
+        <p class="text-[11px] text-ink-4">登记后会写进该笔回款计划，并自动重算项目回款进度。</p>
+      </div>
+    </GlassSheet>
+  </div>
+</template>

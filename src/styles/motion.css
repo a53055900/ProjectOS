@@ -1,0 +1,159 @@
+/* ============================================================
+   动效系统：一套曲线、一套时长、一套降级规则
+   - 弹簧：--spring / --spring-soft（用于展开、抽屉、胶囊）
+   - 缓出：--ease-out（用于淡入、位移）
+   - 全应用共享，避免每个组件各写一套 cubic-bezier
+   ============================================================ */
+
+:root {
+  --spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+  --spring-soft: cubic-bezier(0.34, 1.26, 0.64, 1);
+  --spring-strong: cubic-bezier(0.16, 1.32, 0.32, 1);
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-fast: 180ms;
+  --motion-base: 320ms;
+  --motion-slow: 460ms;
+}
+
+/* ---------------- 关键帧 ---------------- */
+@keyframes m-shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-6px); }
+  30% { transform: translateX(5px); }
+  45% { transform: translateX(-4px); }
+  60% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
+
+@keyframes m-spring-up {
+  0% { transform: translateY(100%); }
+  62% { transform: translateY(-1.2%); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes m-drop-in {
+  0% { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes m-reveal-circle {
+  from { clip-path: circle(0% at var(--pulse-x, 50%) var(--pulse-y, 50%)); }
+  to { clip-path: circle(150% at var(--pulse-x, 50%) var(--pulse-y, 50%)); }
+}
+
+@keyframes m-indicator-stretch {
+  0% { transform: scaleX(0.82); }
+  55% { transform: scaleX(1.08); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes m-icon-pop {
+  0% { transform: scale(0.82); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* ---------------- 工具类 ---------------- */
+.m-shake { animation: m-shake 0.42s var(--ease-out) both; }
+.m-drop { animation: m-drop-in 0.24s var(--ease-out) both; }
+.m-spring { transition-timing-function: var(--spring); }
+.m-press { transition: transform var(--motion-fast) var(--ease-out); }
+.m-press:active { transform: scale(0.975); }
+
+/* 内容与骨架交叉淡入：布局不跳动 */
+.m-swap-enter-active,
+.m-swap-leave-active { transition: opacity 220ms var(--ease-out); }
+.m-swap-enter-from,
+.m-swap-leave-to { opacity: 0; }
+.m-swap-leave-active { position: absolute; inset: 0; }
+
+/* 页面切换：桌面淡入，手机横向轻推 */
+.page-enter-active { transition: opacity 240ms var(--ease-out), transform 320ms var(--spring); }
+.page-leave-active { transition: opacity 160ms var(--ease-out); }
+.page-enter-from { opacity: 0; transform: translateX(14px) scale(0.995); }
+.page-leave-to { opacity: 0; }
+
+/* 底部弹窗打开时，背后页面退后一步 */
+body.sheet-open .app-shell {
+  transform: scale(0.92);
+  border-radius: 22px;
+  filter: brightness(0.86) saturate(0.95);
+}
+.app-shell {
+  transition: transform 380ms var(--spring), border-radius 380ms var(--spring), filter 380ms var(--ease-out);
+  transform-origin: 50% 42%;
+}
+
+/* 大标题收缩 */
+.ph-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  transition: background-color 260ms var(--ease-out), backdrop-filter 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out), padding 260ms var(--ease-out);
+}
+.ph-title {
+  transition: font-size 260ms var(--ease-out), transform 260ms var(--ease-out), opacity 200ms var(--ease-out);
+  transform-origin: left center;
+}
+
+/* 卡片放大：目标层用 transform + radius 过渡，不再另写一套曲线 */
+.card-zoom-layer {
+  position: fixed;
+  background-color: color-mix(in srgb, var(--color-bg-base) 97%, transparent);
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.55);
+  z-index: 160;
+  overflow: hidden;
+  will-change: transform, border-radius;
+  transition: transform 420ms var(--spring), border-radius 420ms var(--spring), opacity 220ms var(--ease-out);
+}
+
+/* 滑动删除露出底色 */
+.swipe-row { position: relative; overflow: hidden; }
+.swipe-row > .swipe-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  background: linear-gradient(90deg, transparent, rgba(255, 69, 58, 0.22));
+  color: #ff7a72;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 1ms; --motion-base: 1ms; --motion-slow: 1ms; }
+  .m-shake, .m-drop { animation: none !important; }
+  .app-shell { transition: none !important; }
+}
+/* 主题切换：新主题以圆形从点击处扩散覆盖整屏 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: m-reveal-circle 560ms var(--ease-out) both;
+}
+
+/* 下拉刷新 */
+.ptr-indicator {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  border-radius: 999px;
+  background: var(--nv-4, rgba(255, 255, 255, 0.12));
+  color: var(--ink-2, #c7c9d1);
+  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.8);
+}
+
+@keyframes m-spin {
+  to { transform: rotate(360deg); }
+}
