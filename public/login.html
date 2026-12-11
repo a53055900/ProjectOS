@@ -88,8 +88,8 @@ body{
 }
 .brand{display:flex;align-items:center;gap:12px}
 .mark{
-  width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;
-  background:#0071E3;
+  width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;overflow:hidden;
+  background:linear-gradient(145deg,#0A84FF,#2E5CE6);
   box-shadow:0 10px 24px -10px rgba(0,110,255,.7),inset 0 1px 0 rgba(255,255,255,.5);
 }
 .mark svg{width:24px;height:24px}
@@ -365,17 +365,11 @@ body{
   <section class="stage-pane">
     <div class="brand">
       <span class="mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="2.9" fill="#fff"/>
-          <circle cx="12" cy="4.3" r="1.9" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>
-          <circle cx="19.3" cy="17.2" r="1.9" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>
-          <circle cx="4.7" cy="17.2" r="1.9" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>
-          <path d="M12 6.2v2.9M18.2 15.9l-3.9-2.2M5.8 15.9l3.9-2.2" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>
-        </svg>
+        <img src="./brand/logo-mark-white.png" alt="" style="width:30px;height:30px;object-fit:contain" />
       </span>
       <span class="wordmark">
-        <b>弱电项目工作台</b>
-        <small>弱电施工 · 全生命周期</small>
+        <b>天讯未来科技</b>
+        <small>弱电项目工作台 · 施工全生命周期</small>
       </span>
     </div>
 
@@ -447,14 +441,8 @@ body{
   <section class="signin">
     <div class="card" id="card">
       <div class="mobile-brand">
-        <span class="mark" aria-hidden="true" style="width:34px;height:34px;border-radius:11px">
-          <svg viewBox="0 0 24 24" fill="none" style="width:19px;height:19px">
-            <circle cx="12" cy="12" r="2.9" fill="#fff"/>
-            <circle cx="12" cy="4.3" r="1.9" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>
-            <circle cx="19.3" cy="17.2" r="1.9" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>
-            <circle cx="4.7" cy="17.2" r="1.9" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>
-            <path d="M12 6.2v2.9M18.2 15.9l-3.9-2.2M5.8 15.9l3.9-2.2" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>
-          </svg>
+        <span class="mark" aria-hidden="true" style="width:34px;height:34px;border-radius:11px;overflow:hidden">
+          <img src="./brand/logo-mark-white.png" alt="" style="width:22px;height:22px;object-fit:contain" />
         </span>
         <b>弱电项目工作台</b>
       </div>

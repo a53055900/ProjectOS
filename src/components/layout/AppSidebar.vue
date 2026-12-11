@@ -12,7 +12,7 @@ import GlassAvatar from '@/components/glass/GlassAvatar.vue'
 import { useMyAvatar } from '@/composables/useMyAvatar'
 import { getStoredServerSession, logoutFromServer } from '@/data/serverSession'
 import { useToast } from '@/composables/useToast'
-import { ChevronDown, ChevronRight, Hexagon, LogOut, PanelLeftClose, PanelLeftOpen, UserRound } from '@lucide/vue'
+import { ChevronDown, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen, UserRound } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -157,13 +157,13 @@ function switchProject(id?: string | number) {
       <!-- Logo -->
       <div class="flex items-center gap-2.5 px-4 pt-5 pb-3">
         <div
-          class="grid h-9 w-9 shrink-0 place-items-center rounded-[13px] bg-[linear-gradient(145deg,#0A84FF,#5E5CE6)] text-white shadow-[0_8px_20px_-8px_rgba(10,132,255,0.9)]"
+          class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[13px] bg-[linear-gradient(145deg,#0A84FF,#2E5CE6)] shadow-[0_8px_20px_-8px_rgba(10,132,255,0.9)]"
         >
-          <Hexagon class="h-4.5 w-4.5" :stroke-width="2.2" />
+          <img src="/brand/logo-mark-white.png" alt="" class="h-[21px] w-[28px] object-contain" />
         </div>
         <div v-if="!collapsed" class="min-w-0">
           <p class="t-display truncate text-[14px] font-semibold text-ink-1">弱电项目工作台</p>
-          <p class="truncate text-[10.5px] text-ink-4">弱电施工全流程管理</p>
+          <p class="truncate text-[10.5px] text-ink-4">天讯未来科技 · 弱电施工</p>
         </div>
       </div>
 
