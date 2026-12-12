@@ -20,6 +20,7 @@ import { projectService } from '@/services/projectService'
 import { useToast } from '@/composables/useToast'
 import { usePermission } from '@/composables/usePermission'
 import { money, fmtDate, n2 } from '@/utils'
+import { Printer } from '@lucide/vue'
 import {
   SETTLEMENT_STATUS,
   SETTLEMENT_TYPES,
@@ -74,6 +75,22 @@ async function load() {
   }
 }
 onMounted(load)
+
+/* ---------------- 结算书（打印） ---------------- */
+const docOpen = ref(false)
+/** 有结算记录的项目排在前面，空项目不列，避免选到无数据的单据 */
+const docProjects = computed(() =>
+  projects.value
+    .map((p) => ({ ...p, count: list.value.filter((r) => r.projectId === p.id).length }))
+    .filter((p) => p.count > 0)
+    .sort((a, b) => b.count - a.count),
+)
+
+function openDoc(projectId: string) {
+  const url = `${location.origin}${location.pathname}#/print/settlement/${projectId}`
+  window.open(url, '_blank', 'noopener')
+  docOpen.value = false
+}
 
 /* ---------------- 新增 / 编辑 ---------------- */
 const formOpen = ref(false)
@@ -182,6 +199,9 @@ async function remove(row: Settlement) {
   <div class="mx-auto max-w-6xl px-4 py-5">
     <PageHeader title="结算台账" subtitle="送审 — 审定 — 结算三段式 · 未审定部分单独跟踪">
       <template #actions>
+        <GlassButton variant="secondary" size="sm" @click="docOpen = true">
+          <Printer class="h-3.5 w-3.5" />结算书
+        </GlassButton>
         <GlassButton v-if="canEdit('settlement')" variant="primary" size="sm" @click="openCreate">新增结算</GlassButton>
       </template>
     </PageHeader>
@@ -285,6 +305,28 @@ async function remove(row: Settlement) {
       <template #footer>
         <GlassButton variant="ghost" @click="formOpen = false">取消</GlassButton>
         <GlassButton variant="primary" :loading="saving" @click="save">保存</GlassButton>
+      </template>
+    </GlassModal>
+
+    <GlassModal :open="docOpen" title="选择项目生成结算书" subtitle="白底 A4 单据，可直接打印或另存为 PDF" @close="docOpen = false">
+      <div v-if="!docProjects.length" class="py-6 text-center text-[13px] text-ink-3">还没有结算记录，先录入再生成</div>
+      <div v-else class="max-h-[46vh] space-y-1.5 overflow-y-auto pr-1">
+        <button
+          v-for="p in docProjects"
+          :key="p.id"
+          type="button"
+          class="flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors hover:bg-nv-3"
+          @click="openDoc(p.id)"
+        >
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-[13.5px] text-ink-1">{{ p.name }}</span>
+            <span class="block text-[12px] text-ink-3">{{ p.count }} 条结算记录</span>
+          </span>
+          <Printer class="h-4 w-4 shrink-0 text-ink-4" />
+        </button>
+      </div>
+      <template #footer>
+        <GlassButton variant="ghost" @click="docOpen = false">取消</GlassButton>
       </template>
     </GlassModal>
   </div>

@@ -224,6 +224,13 @@ const routes: RouteRecordRaw[] = [
       { path: ':pathMatch(.*)*', redirect: '/' },
     ],
   },
+  {
+    /* 结算书打印页：独立于工作台外壳，白底 A4，便于「打印 → 另存为 PDF」 */
+    path: '/print/settlement/:projectId',
+    name: 'settlement-print',
+    component: () => import('@/views/print/SettlementPrintView.vue'),
+    meta: { title: '结算书', perm: 'settlement' },
+  },
 ]
 
 export const router = createRouter({
