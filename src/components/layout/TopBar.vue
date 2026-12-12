@@ -7,7 +7,6 @@ import { usePermission } from '@/composables/usePermission'
 import { getStoredServerSession } from '@/data/serverSession'
 import { ROLE_OPTIONS, type Role } from '@/constants/permissions'
 import { Bell, Check, ChevronRight, Menu, Plus, Search, UserCog } from '@lucide/vue'
-import { Hexagon } from '@lucide/vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
 import { dashboardService } from '@/services/dashboardService'
@@ -76,10 +75,9 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 
     <!-- 品牌：顶栏左侧固定，不再和页面标题重复 -->
     <RouterLink to="/" class="focus-ring flex shrink-0 items-center gap-2.5 rounded-[14px] pr-1">
-      <span
-        class="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-[linear-gradient(145deg,#0A84FF,#5E5CE6)] text-white shadow-[0_8px_20px_-8px_rgba(10,132,255,0.9)]"
-      >
-        <Hexagon class="h-3.5 w-3.5" :stroke-width="2.4" />
+      <span class="relative h-10 w-14 shrink-0">
+        <img src="/brand/logo-mark-onlight.png" alt="天讯未来科技" class="logo-light absolute inset-0 h-full w-full object-contain" />
+        <img src="/brand/logo-mark.png" alt="" aria-hidden="true" class="logo-dark absolute inset-0 h-full w-full object-contain" />
       </span>
       <span class="hidden min-w-0 leading-tight xl:block">
         <span class="t-display block truncate text-[14px] font-semibold text-ink-1">弱电项目工作台</span>

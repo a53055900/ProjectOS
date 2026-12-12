@@ -175,10 +175,9 @@ function switchProject(id?: string | number) {
     <div class="glass glass-strong flex h-full flex-col overflow-hidden rounded-[26px]">
       <!-- Logo：只在手机抽屉里显示；桌面顶栏已有品牌区 -->
       <div v-if="!isSection" class="flex items-center gap-2.5 px-4 pt-5 pb-3">
-        <div
-          class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[13px] bg-[linear-gradient(145deg,#0A84FF,#2E5CE6)] shadow-[0_8px_20px_-8px_rgba(10,132,255,0.9)]"
-        >
-          <img src="/brand/logo-mark-white.png" alt="" class="h-[21px] w-[28px] object-contain" />
+        <div class="relative h-10 w-14 shrink-0">
+          <img src="/brand/logo-mark-onlight.png" alt="天讯未来科技" class="logo-light absolute inset-0 h-full w-full object-contain" />
+          <img src="/brand/logo-mark.png" alt="" aria-hidden="true" class="logo-dark absolute inset-0 h-full w-full object-contain" />
         </div>
         <div v-if="!collapsed" class="min-w-0">
           <p class="t-display truncate text-[14px] font-semibold text-ink-1">弱电项目工作台</p>

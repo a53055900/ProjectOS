@@ -578,6 +578,11 @@ body {
     min-height: 0;
   }
 }
+/* 品牌标识：浅色主题用蓝色实心版，深色主题用原图的玻璃质感版 */
+.logo-dark { display: none; }
+:root[data-theme='dark'] .logo-light { display: none; }
+:root[data-theme='dark'] .logo-dark { display: block; }
+
 /* 当前页签的高亮胶囊：跟随主题，深色下不再出现白底白字 */
 .tab-pill-active {
   background: var(--glass-strong-bg);

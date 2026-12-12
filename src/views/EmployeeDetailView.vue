@@ -16,7 +16,7 @@ import { EMPLOYEE_STATUS, TASK_STATUS, labelOf } from '@/constants'
 import { fmtDate, money, n2 } from '@/utils'
 import { certState } from '@/utils/cert'
 import type { Employee } from '@/models'
-import { ArrowLeft, Building2, CalendarDays, Mail, Phone, ShieldCheck, Sparkles, TriangleAlert } from '@lucide/vue'
+import { ArrowLeft, Building2, CalendarDays, IdCard, Mail, Phone, ShieldCheck, Sparkles, TriangleAlert } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -74,30 +74,51 @@ watch(id, load)
               />
               <GlassBadge :label="emp.position || '未设置岗位'" tone="accent" size="xs" />
             </div>
-            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-ink-3">
-              <span class="inline-flex items-center gap-1.5"><Building2 class="h-3.5 w-3.5" />{{ emp.department || '—' }}</span>
-              <span class="inline-flex items-center gap-1.5"><Phone class="h-3.5 w-3.5" />{{ emp.phone || '—' }}</span>
-              <span class="inline-flex items-center gap-1.5"><CalendarDays class="h-3.5 w-3.5" />入职 {{ fmtDate(emp.hireDate) }}</span>
-              <span class="inline-flex items-center gap-1.5"><Sparkles class="h-3.5 w-3.5" />{{ emp.skill || '—' }}</span>
-              <span v-if="emp.certName || emp.certExpiry" class="inline-flex items-center gap-1.5">
-                <ShieldCheck class="h-3.5 w-3.5" />{{ emp.certName || '证书' }}
+            <!-- 档案信息：手机上一行一条，平板以上横向排布；每行内部允许换行，避免长内容把文字挤成一列 -->
+            <div class="mt-2 grid gap-1.5 text-[12.5px] leading-5 text-ink-3 sm:flex sm:flex-wrap sm:items-start sm:gap-x-4 sm:gap-y-1.5">
+              <span class="flex items-start gap-1.5">
+                <Building2 class="mt-[3px] h-3.5 w-3.5 shrink-0" /><span class="min-w-0">{{ emp.department || '—' }}</span>
+              </span>
+              <span class="flex items-start gap-1.5">
+                <Phone class="mt-[3px] h-3.5 w-3.5 shrink-0" /><span class="t-num min-w-0">{{ emp.phone || '—' }}</span>
+              </span>
+              <span class="flex items-start gap-1.5">
+                <CalendarDays class="mt-[3px] h-3.5 w-3.5 shrink-0" /><span class="min-w-0">入职 {{ fmtDate(emp.hireDate) }}</span>
+              </span>
+              <span class="flex items-start gap-1.5">
+                <Sparkles class="mt-[3px] h-3.5 w-3.5 shrink-0" /><span class="min-w-0">{{ emp.skill || '—' }}</span>
+              </span>
+              <span v-if="emp.certName || emp.certExpiry" class="flex flex-wrap items-start gap-x-1.5 gap-y-1">
+                <ShieldCheck class="mt-[3px] h-3.5 w-3.5 shrink-0" />
+                <span class="min-w-0">{{ emp.certName || '证书' }}</span>
                 <GlassBadge
                   v-if="certState(emp.certExpiry)"
+                  class="shrink-0"
                   :label="certState(emp.certExpiry)?.text ?? ''"
                   :tone="certState(emp.certExpiry)?.tone === 'risk' ? 'risk' : certState(emp.certExpiry)?.tone === 'warn' ? 'warn' : 'ok'"
                   size="xs"
                   :dot="false"
                 />
               </span>
-              <span v-if="emp.emergencyContact || emp.emergencyPhone" class="inline-flex items-center gap-1.5">
-                <TriangleAlert class="h-3.5 w-3.5" />紧急联系人 {{ emp.emergencyContact || '—' }}
-                <a v-if="emp.emergencyPhone" :href="`tel:${emp.emergencyPhone}`" class="t-num text-accent hover:opacity-70">{{ emp.emergencyPhone }}</a>
+              <span v-if="emp.emergencyContact || emp.emergencyPhone" class="flex flex-wrap items-start gap-x-1.5 gap-y-1">
+                <TriangleAlert class="mt-[3px] h-3.5 w-3.5 shrink-0" />
+                <span class="min-w-0">紧急联系人 {{ emp.emergencyContact || '—' }}</span>
+                <a
+                  v-if="emp.emergencyPhone"
+                  :href="`tel:${emp.emergencyPhone}`"
+                  class="t-num shrink-0 text-accent hover:opacity-70"
+                >{{ emp.emergencyPhone }}</a>
               </span>
-              <span v-if="emp.email" class="inline-flex items-center gap-1.5"><Mail class="h-3.5 w-3.5" />{{ emp.email }}</span>
+              <span v-if="emp.email" class="flex items-start gap-1.5">
+                <Mail class="mt-[3px] h-3.5 w-3.5 shrink-0" /><span class="min-w-0 break-all">{{ emp.email }}</span>
+              </span>
+              <span class="flex items-start gap-1.5 sm:hidden">
+                <IdCard class="mt-[3px] h-3.5 w-3.5 shrink-0" /><span class="t-num min-w-0">工号 {{ emp.code || '—' }}</span>
+              </span>
             </div>
             <p v-if="emp.remark" class="mt-2 text-[12.5px] leading-relaxed text-ink-4">{{ emp.remark }}</p>
           </div>
-          <div class="text-right">
+          <div class="hidden text-right sm:block">
             <div class="text-[12px] text-ink-4">工号</div>
             <div class="t-num text-[15px] font-medium text-ink-1">{{ emp.code || '—' }}</div>
           </div>

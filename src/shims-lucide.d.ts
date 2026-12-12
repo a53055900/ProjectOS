@@ -4,6 +4,8 @@ declare module '@lucide/vue' {
   type L = DefineComponent<any, any, any, any, any, any, any, any, any, any>
 
   export const AlertTriangle: L
+  export const Hash: L
+  export const IdCard: L
   export const Archive: L
   export const ArrowDownToLine: L
   export const ArrowLeft: L
