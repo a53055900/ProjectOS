@@ -133,17 +133,20 @@ module.exports = async function auditTrail(app) {
       if (!entityId && tail === 'transaction' && Array.isArray(body.operations) && body.operations[0]) {
         entityId = String(body.operations[0].id || body.operations[0].entity && body.operations[0].entity.id || '')
       }
-      // 创建类请求没有 id 在 body 里（服务端生成），从响应里取；顺带给附件补上文件名
+      // 创建类请求没有 id 在 body 里（服务端生成），从响应里取；
+      // 多数接口是 { data: {...} }，上传接口直接返回 {...}（无 data 包裹），两种都认
       let resData = null
       const rawPayload = request.__auditPayload || reply.payload
       if (rawPayload) {
         try {
           const payload = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload
-          const data = payload && payload.data
-          if (data && typeof data === 'object') {
-            resData = data
-            if (!entityId) entityId = String(data.id || '')
+          const wrapped = payload && payload.data
+          if (wrapped && typeof wrapped === 'object') {
+            resData = wrapped
+          } else if (payload && typeof payload === 'object' && !Array.isArray(payload) && payload.id) {
+            resData = payload
           }
+          if (resData && !entityId) entityId = String(resData.id || '')
         } catch {
           /* payload 不是 JSON 就算了 */
         }
@@ -166,17 +169,18 @@ module.exports = async function auditTrail(app) {
       } else if (method === 'POST') {
         let data = summarize(body)
         if (entity === 'blobs') {
-          // 上传是 multipart，body 里没有字段；响应体也不一定拿得到，
-          // 退一步按 blobs 表最新一条补齐文件名与大小（上传串行，够用）
-          let info = resData
-          if (!info) {
-            try {
-              info = db.prepare('SELECT id, name, size, mime FROM blobs ORDER BY "createdAt" DESC LIMIT 1').get() || null
-            } catch {
-              info = null
-            }
-          }
-          data = info ? { name: info.name, size: info.size, mime: info.mime } : {}
+          // 上传是 multipart，body 里没有字段，名字/大小只能从响应体拿。
+          // 以前拿不到就查 blobs 表最新一条兜底，并发上传会张冠李戴，已去掉：
+          // 严格按本次响应里的 id / name 记，取不到就只记一条无名的“上传”痕迹。
+          const info = resData && resData.name ? resData : null
+          data = info
+            ? {
+                name: info.name,
+                size: info.size,
+                mime: info.mime,
+                ...(info.deduplicated ? { deduplicated: true } : {}),
+              }
+            : {}
           if (info && !entityId) entityId = String(info.id || '')
         }
         after = JSON.stringify({

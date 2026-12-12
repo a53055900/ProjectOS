@@ -3,8 +3,17 @@
 代码改动、补丁改动、配置改动，都算一次发布。发布只有一条命令：
 
 ```bash
-bash scripts/release.sh        # 门禁 → 构建 → 打源码包 → 上传 → 远端部署
+bash scripts/release.sh        # 门禁 → 前端/后端构建 → 打源码包 → 上传 → 部署 → 健康检查
 ```
+
+这条命令现在一条龙跑完，不用再手工 tar + sftp：
+
+- 后端会一起构建（`server: npm run build`），把 `dist/index.cjs`、`boot.cjs`、`patches/` 打成一个包上传；
+- 远端先备份旧的 `dist/index.cjs` 与 `boot.cjs` 到 `/opt/projectos/server/backup/<时间戳>/`（留最近 3 份）；
+- 重启后轮询 `http://127.0.0.1:18083/health`，25 秒内拿不到 200 就自动回滚并打印 `journalctl` 末尾 40 行；
+- 健康才归档源码包并校验 sha256，然后清理远端临时包。
+
+只发前端：`bash scripts/release.sh --fe-only`（不动后端）；只打包：`bash scripts/release.sh --pack`。
 
 ## 为什么必须带着源码包
 
