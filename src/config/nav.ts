@@ -112,7 +112,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: '人员管理', to: '/employees', icon: Users, perm: 'employee' },
       { label: '联系人', to: '/contacts', icon: Phone, perm: 'contact' },
       { label: '操作留痕', to: '/audit', icon: History, perm: 'settings' },
-      { label: '操作留痕', to: '/audit', icon: History, perm: 'settings' },
     ],
   },
 ]

@@ -2,7 +2,7 @@
 /** 数据卡片：大数字 + 小标题 + 趋势/提示，工作台核心视觉元素
  *  动效：点击卡片 → 容器从卡片原位平滑放大铺满屏幕（FLIP），关闭时反向缩回。
  */
-import { onUnmounted, ref } from 'vue'
+import { onUnmounted, ref, type Component } from 'vue'
 import GlassCard from './GlassCard.vue'
 
 const props = withDefaults(
@@ -20,6 +20,8 @@ const props = withDefaults(
     expandable?: boolean
     /** 静默态：0 值或次要指标用，数字收小、去色、不抢注意力 */
     quiet?: boolean
+    /** 图标：给了就渲染成渐变图标块（工作台 KPI 卡用） */
+    icon?: Component
   }>(),
   { tone: 'accent', expandable: true },
 )
@@ -120,8 +122,20 @@ onUnmounted(() => {
         :class="expandable ? 'cursor-pointer' : ''"
         @click="openZoom"
       >
-        <div class="flex items-start justify-between gap-3">
-          <span class="text-[12.5px] font-medium text-ink-3">{{ label }}</span>
+        <div class="flex items-start gap-3">
+          <span
+            v-if="icon"
+            class="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] text-white"
+            :style="{
+              backgroundColor: TONE[tone],
+              backgroundImage:
+                'linear-gradient(150deg, rgba(255,255,255,0.18), rgba(255,255,255,0) 42%, rgba(0,0,0,0.2))',
+              boxShadow: `0 12px 24px -14px ${TONE[tone]}, inset 0 1px 0 rgba(255,255,255,0.35)`,
+            }"
+          >
+            <component :is="icon" class="h-5 w-5" :stroke-width="2" />
+          </span>
+          <span class="min-w-0 flex-1 pt-0.5 text-[12.5px] font-medium text-ink-3">{{ label }}</span>
           <span
             v-if="trend !== undefined"
             class="t-num shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-medium"

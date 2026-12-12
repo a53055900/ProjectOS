@@ -31,9 +31,12 @@ import {
   ArrowRight,
   CalendarClock,
   Camera,
+  ClipboardCheck,
   ClipboardList,
   Cpu,
+  FolderKanban,
   HardHat,
+  LayoutDashboard,
   ListChecks,
   PackagePlus,
   TriangleAlert,
@@ -81,10 +84,10 @@ const remain = computed(() => (project.value ? projectService.remainDays(project
 const stats = computed(() => {
   const d = data.value
   return [
-    { label: '项目总数', value: d?.stats.total ?? 0, unit: '个', hint: canView('cost') ? `合同总额 ${money(d?.stats.totalAmount ?? 0, true)}` : '在建与待开工', tone: 'accent' as const },
-    { label: '施工中', value: d?.stats.building ?? 0, unit: '个', hint: '正在现场作业', tone: 'accent' as const },
-    { label: '待验收', value: d?.stats.accepting ?? 0, unit: '个', hint: '等待甲方确认', tone: 'violet' as const },
-    { label: '延期项目', value: d?.stats.delayed ?? 0, unit: '个', hint: (d?.stats.delayed ?? 0) > 0 ? '需要关注' : '无延期风险', tone: (d?.stats.delayed ?? 0) > 0 ? ('risk' as const) : ('ok' as const) },
+    { label: '项目总数', value: d?.stats.total ?? 0, unit: '个', hint: canView('cost') ? `合同总额 ${money(d?.stats.totalAmount ?? 0, true)}` : '在建与待开工', tone: 'accent' as const, icon: FolderKanban },
+    { label: '施工中', value: d?.stats.building ?? 0, unit: '个', hint: '正在现场作业', tone: 'teal' as const, icon: HardHat },
+    { label: '待验收', value: d?.stats.accepting ?? 0, unit: '个', hint: '等待甲方确认', tone: 'violet' as const, icon: ClipboardCheck },
+    { label: '延期项目', value: d?.stats.delayed ?? 0, unit: '个', hint: (d?.stats.delayed ?? 0) > 0 ? '需要关注' : '无延期风险', tone: (d?.stats.delayed ?? 0) > 0 ? ('risk' as const) : ('ok' as const), icon: CalendarClock },
   ]
 })
 
@@ -112,6 +115,20 @@ const QUICK = [
   { label: '提交问题', icon: TriangleAlert, to: '/issues?new=1', color: '#FF453A' },
   { label: '上传照片', icon: Camera, to: '/photos?new=1', color: '#FF375F' },
 ]
+
+/* 页内页签：只做锚点跳转，不改变数据口径，切页签不会误导「筛选了数据」 */
+const TABS = [
+  { id: 'sec-overview', label: '总览' },
+  { id: 'sec-today', label: '今日现场' },
+  { id: 'sec-finance', label: '财务与回款' },
+  { id: 'sec-ops', label: '设备与物料' },
+  { id: 'sec-reports', label: '最近动态' },
+]
+const activeTab = ref('sec-overview')
+function jumpTab(id: string) {
+  activeTab.value = id
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 const chartTheme = useChartTheme()
 
@@ -204,7 +221,29 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="工作台概览" subtitle="弱电施工全流程 · 进度、成本与现场数据总览" />
+    <PageHeader
+      title="工作台概览"
+      subtitle="弱电施工全流程 · 进度、成本与现场数据总览"
+      :icon="LayoutDashboard"
+    />
+
+    <!-- 页内页签：跳到对应区块，不改数据口径 -->
+    <div class="-mt-1 mb-2 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-nv-2/70 p-1">
+      <button
+        v-for="t in TABS"
+        :key="t.id"
+        type="button"
+        class="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] transition-all duration-200"
+        :class="
+          activeTab === t.id
+            ? 'bg-white font-medium text-ink-1 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_8px_18px_-14px_rgba(0,0,0,0.4)]'
+            : 'text-ink-3 hover:text-ink-1'
+        "
+        @click="jumpTab(t.id)"
+      >
+        {{ t.label }}
+      </button>
+    </div>
 
     <!-- 当前项目切换：放在页头下方单独一行，滚动时不会把标题区撑得很高 -->
     <div class="-mt-1 mb-3 flex items-center gap-2">
@@ -270,7 +309,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       </div>
 
       <!-- 1. 核心统计 -->
-      <section class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <section id="sec-overview" class="scroll-mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <GlassStat
           v-for="s in stats"
           :key="s.label"
@@ -279,12 +318,13 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
           :unit="s.unit"
           :hint="s.hint"
           :tone="s.tone"
+          :icon="s.icon"
           :quiet="Number(s.value) === 0"
         />
       </section>
 
       <!-- 2. 当前项目 + 今日工作 -->
-      <section class="mt-3 grid gap-3 xl:grid-cols-[1.55fr_1fr]">
+      <section id="sec-today" class="mt-3 grid scroll-mt-4 gap-3 xl:grid-cols-[1.55fr_1fr]">
         <GlassCard glow="accent" padding="lg">
           <template #header>
             <div class="flex flex-wrap items-start justify-between gap-3">
@@ -420,7 +460,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       </section>
 
       <!-- 2.5 六区资源总览：财务 / 设备 / 材料 -->
-      <section class="mt-3 grid gap-3 lg:grid-cols-3">
+      <section id="sec-finance" class="mt-3 grid scroll-mt-4 gap-3 lg:grid-cols-3">
         <GlassCard v-if="canView('cost')" title="财务总览" subtitle="合同 / 成本 / 利润（自动聚合）" padding="md">
           <div class="grid grid-cols-2 gap-2.5">
             <div class="rounded-[14px] bg-nv-1 p-3">
@@ -529,7 +569,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       </section>
 
       <!-- 3. 图表 + 待办 + 日报 -->
-      <section class="mt-3 grid gap-3 xl:grid-cols-[1.55fr_1fr]">
+      <section id="sec-ops" class="mt-3 grid scroll-mt-4 gap-3 xl:grid-cols-[1.55fr_1fr]">
         <div class="grid gap-3 sm:grid-cols-[1.35fr_1fr]">
           <GlassCard title="近 14 天工时趋势" subtitle="全项目人工投入（小时）">
             <EChart :option="trendOption" :height="196" />
@@ -579,7 +619,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       </section>
 
       <!-- 4. 最近日报 -->
-      <section class="mt-3">
+      <section id="sec-reports" class="mt-3 scroll-mt-4">
         <GlassCard title="最近日报" subtitle="现场人员提交的工作记录">
           <template #action>
             <button

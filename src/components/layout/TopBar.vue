@@ -12,6 +12,7 @@ import GlassButton from '@/components/glass/GlassButton.vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
 import { dashboardService } from '@/services/dashboardService'
 import type { TodoItem } from '@/models'
+import PrimaryNav from './PrimaryNav.vue'
 
 const props = defineProps<{ todoCount?: number }>()
 const emit = defineEmits<{ quickAdd: [] }>()
@@ -63,7 +64,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 </script>
 
 <template>
-  <header class="glass relative z-20 flex h-14 shrink-0 items-center gap-2 rounded-[20px] px-3 sm:px-4">
+  <header class="relative z-20 flex h-16 shrink-0 items-center gap-2 border-b border-glass-line px-3 sm:px-4">
     <!-- 移动端菜单 -->
     <button
       type="button"
@@ -73,21 +74,27 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
       <Menu class="h-4.5 w-4.5" />
     </button>
 
-    <div class="flex items-center gap-2 lg:hidden">
-      <div
-        class="grid h-9 w-9 place-items-center rounded-[10px] bg-[linear-gradient(145deg,#0A84FF,#5E5CE6)] text-white"
+    <!-- 品牌：顶栏左侧固定，不再和页面标题重复 -->
+    <RouterLink to="/" class="focus-ring flex shrink-0 items-center gap-2.5 rounded-[14px] pr-1">
+      <span
+        class="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-[linear-gradient(145deg,#0A84FF,#5E5CE6)] text-white shadow-[0_8px_20px_-8px_rgba(10,132,255,0.9)]"
       >
         <Hexagon class="h-3.5 w-3.5" :stroke-width="2.4" />
-      </div>
-    </div>
+      </span>
+      <span class="hidden min-w-0 leading-tight xl:block">
+        <span class="t-display block truncate text-[14px] font-semibold text-ink-1">弱电项目工作台</span>
+        <span class="block truncate text-[11.5px] text-ink-4">天讯未来科技</span>
+      </span>
+    </RouterLink>
 
-    <!-- 顶栏只留产品名：页面名已经在下面的大标题里，重复一次纯属占地方 -->
-    <div class="min-w-0 flex-1">
-      <p class="hidden truncate text-[13.5px] text-ink-3 sm:block">弱电项目工作台</p>
+    <!-- 一级导航：桌面横向铺开，窄屏收进抽屉 -->
+    <div class="ml-1 hidden min-w-0 flex-1 lg:block">
+      <PrimaryNav />
     </div>
+    <div class="min-w-0 flex-1 lg:hidden" />
 
     <!-- 当前角色（客户端 RBAC 演示切换器） -->
-    <div v-if="canSwitchRole" class="hidden shrink-0 items-center gap-1.5 sm:flex" title="当前角色（权限演示）">
+    <div v-if="canSwitchRole" class="hidden shrink-0 items-center gap-1.5 xl:flex" title="当前角色（权限演示）">
       <UserCog class="h-4 w-4 shrink-0 text-ink-3" />
       <GlassInput
         :model-value="role"
@@ -105,9 +112,9 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
       @click="app.openSearch(true)"
     >
       <Search class="h-4 w-4" />
-      <span class="hidden text-[12.5px] md:inline">搜索项目 / 设备 / IP…</span>
+      <span class="hidden text-[12.5px] xl:inline">搜索项目 / 设备 / IP…</span>
       <kbd
-        class="ml-1 hidden rounded-[6px] bg-nv-4 px-1.5 py-0.5 text-[12px] text-ink-3 lg:inline"
+        class="ml-1 hidden rounded-[6px] bg-nv-4 px-1.5 py-0.5 text-[12px] text-ink-3 xl:inline"
         >⌘K</kbd
       >
     </button>
@@ -184,7 +191,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
     <!-- 快捷新增 -->
     <GlassButton variant="primary" size="sm" class="shrink-0" @click="emit('quickAdd')">
       <Plus class="h-4 w-4" :stroke-width="2.4" />
-      <span class="hidden sm:inline">快捷新增</span>
+      <span class="hidden xl:inline">快捷新增</span>
     </GlassButton>
   </header>
 </template>

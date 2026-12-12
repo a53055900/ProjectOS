@@ -470,3 +470,92 @@ aside .glass-strong {
     display: none;
   }
 }
+
+/* ============================================================
+   应用外壳（2026-12 改版）：整页一块玻璃托盘 + 顶栏一级导航
+   参考「智慧仓库平台」布局：外层圆角渐变描边，内部白玻璃；
+   顶栏横向一级导航，左侧只放当前一级下的二级菜单。
+   ============================================================ */
+.app-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(250, 251, 253, 0.72)) padding-box,
+    linear-gradient(145deg, rgba(120, 170, 255, 0.55), rgba(255, 255, 255, 0.9) 42%, rgba(170, 140, 255, 0.4))
+      border-box;
+  box-shadow:
+    0 40px 90px -60px rgba(18, 40, 90, 0.55),
+    0 2px 6px -3px rgba(18, 40, 90, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+:root[data-theme='dark'] .app-frame {
+  background:
+    linear-gradient(180deg, rgba(22, 22, 26, 0.82), rgba(14, 14, 17, 0.72)) padding-box,
+    linear-gradient(145deg, rgba(70, 120, 220, 0.5), rgba(255, 255, 255, 0.08) 46%, rgba(120, 90, 200, 0.4))
+      border-box;
+  box-shadow:
+    0 40px 90px -60px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 顶栏一级导航：选中像一颗白药丸，未选中只留文字 */
+.nav-rail {
+  scrollbar-width: none;
+}
+.nav-rail::-webkit-scrollbar {
+  display: none;
+}
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-3);
+  white-space: nowrap;
+  transition:
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out),
+    box-shadow 240ms var(--ease-out);
+}
+.nav-pill:hover {
+  background: rgba(0, 0, 0, 0.045);
+  color: var(--color-ink-1);
+}
+.nav-pill--on {
+  background: #fff;
+  color: var(--color-accent);
+  font-weight: 600;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.05),
+    0 8px 20px -14px rgba(10, 40, 90, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+:root[data-theme='dark'] .nav-pill:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+:root[data-theme='dark'] .nav-pill--on {
+  background: rgba(255, 255, 255, 0.1);
+  color: #7ab8ff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* 二级菜单选中：蓝色实心胶囊（参考图里的左侧高亮） */
+.nav-item--solid {
+  background-image: linear-gradient(135deg, #0a84ff, #2e5ce6);
+  color: #fff;
+  box-shadow:
+    0 10px 22px -12px rgba(10, 132, 255, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.nav-item--solid:hover {
+  color: #fff;
+}

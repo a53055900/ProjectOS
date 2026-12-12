@@ -2,9 +2,20 @@
 /** 页面标题区：大标题 + 副标题 + 右侧操作
  *  动效：页面顶部吸顶，随滚动距离连续缩小字号并渐显毛玻璃；滚到底部收起为准导航条高度。
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
+import { useRoute } from 'vue-router'
+import { NAV_GROUPS } from '@/config/nav'
 
-defineProps<{ title: string; subtitle?: string }>()
+const props = defineProps<{ title: string; subtitle?: string; icon?: Component }>()
+
+/* 没显式传图标时，按当前路由在导航表里找：全站页头自动带同一套图标，
+   不用三十多个页面各写一遍（项目详情这类不在导航里的页面就不显示） */
+const route = useRoute()
+const autoIcon = computed<Component | undefined>(() => {
+  const all = NAV_GROUPS.flatMap((g) => g.items)
+  return all.find((it) => it.to === route.path || (it.to !== '/' && route.path.startsWith(it.to + '/')))?.icon
+})
+const headIcon = computed(() => props.icon ?? autoIcon.value)
 
 const root = ref<HTMLElement | null>(null)
 const scrollEl = ref<HTMLElement | null>(null)
@@ -51,7 +62,15 @@ const padTop = computed(() => 14 - 6 * progress.value)
       zIndex: 12,
     }"
   >
-    <div class="min-w-0">
+    <div class="flex min-w-0 items-center gap-3">
+      <span
+        v-if="headIcon"
+        class="hidden h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[linear-gradient(145deg,#0A84FF,#5E5CE6)] text-white shadow-[0_12px_26px_-14px_rgba(10,132,255,0.9)] sm:grid"
+        :style="{ transform: `scale(${1 - progress * 0.12})`, opacity: 1 - progress * 0.15 }"
+      >
+        <component :is="headIcon" class="h-5 w-5" :stroke-width="2" />
+      </span>
+      <div class="min-w-0">
       <h1
         class="ph-title t-display font-bold leading-tight text-ink-1"
         :style="{ fontSize: titleSize + 'px', letterSpacing: `${-0.8 - 0.3 * progress}px` }"
@@ -65,6 +84,7 @@ const padTop = computed(() => 14 - 6 * progress.value)
       >
         {{ subtitle }}
       </p>
+      </div>
     </div>
     <div class="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
       <slot name="actions" />

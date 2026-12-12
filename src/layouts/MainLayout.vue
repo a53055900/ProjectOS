@@ -188,7 +188,7 @@ function ptrEnd() {
 
 <template>
   <div
-    class="app-shell relative flex h-full w-full overflow-hidden bg-transparent p-0 sm:p-3"
+    class="app-shell relative h-full w-full overflow-hidden bg-transparent"
     :style="{
       transform: edgeX ? `translateX(${edgeX * 0.35}px)` : undefined,
       transition: edgeActive ? 'none' : 'transform 340ms var(--spring)',
@@ -198,80 +198,87 @@ function ptrEnd() {
     @touchmove.passive="edgeTouchMove"
     @touchend.passive="edgeTouchEnd"
   >
-    <!-- 键盘用户跳转链接：Tab 第一次按下即可跳过侧栏直达内容 -->
+    <!-- 键盘用户跳转链接：Tab 第一次按下即可跳过导航直达内容 -->
     <a href="#main-content" class="skip-link">跳到主内容</a>
-    <!-- 桌面侧边栏 -->
-    <div class="hidden lg:block">
-      <AppSidebar />
+
+    <!-- 整页玻璃托盘：顶栏一级导航 + 左侧二级菜单 + 内容区 -->
+    <div class="app-frame flex h-full flex-col rounded-none p-0 sm:m-3 sm:h-[calc(100%-1.5rem)] sm:rounded-[28px]">
+      <TopBar :todo-count="todos" @quick-add="quickAddOpen = true" />
+
+      <div class="flex min-h-0 flex-1">
+        <!-- 桌面：只显示当前一级下的二级菜单 -->
+        <div class="hidden shrink-0 border-r border-glass-line/70 px-2 py-2 lg:block">
+          <AppSidebar variant="section" />
+        </div>
+
+        <!-- 主区 -->
+        <div class="flex min-w-0 flex-1 flex-col">
+          <OfflineBanner />
+          <!-- 正常在线时不占位：页面上只留一条干净的壁纸，所有页面观感一致 -->
+          <div
+            v-if="connectionState !== 'online'"
+            class="mx-3 flex items-center gap-2 rounded-full px-3 py-1 text-[12px]"
+            :class="connectionState === 'degraded' ? 'bg-warn/12 text-warn' : 'bg-risk/12 text-risk'"
+          >
+            <span class="h-1.5 w-1.5 rounded-full" :class="connectionState === 'degraded' ? 'bg-warn' : 'bg-risk'" />
+            {{ connectionLabel }}
+            <button type="button" class="ml-auto underline underline-offset-2" @click="app.init">重新连接</button>
+          </div>
+          <main
+            id="main-content"
+            tabindex="-1"
+            ref="mainEl"
+            class="scroll-thin relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-[calc(var(--tabbar-h)+2rem+env(safe-area-inset-bottom))] lg:pb-1"
+            @touchstart.passive="ptrStart"
+            @touchmove.passive="ptrMove"
+            @touchend.passive="ptrEnd"
+            @touchcancel.passive="ptrEnd"
+          >
+            <!-- 下拉刷新指示器 -->
+            <div
+              v-if="ptrY > 0 || ptrLoading"
+              class="ptr-indicator"
+              :style="{
+                transform: `translateY(${Math.min(ptrY, 64)}px) scale(${ptrLoading ? 1 : Math.min(1, ptrY / 56)})`,
+                opacity: ptrLoading ? 1 : Math.min(1, ptrY / 40),
+                transition: ptrDragging ? 'none' : 'transform 420ms var(--spring), opacity 240ms var(--ease-out)',
+              }"
+            >
+              <svg
+                class="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                :style="{
+                  transform: `rotate(${ptrLoading ? 0 : ptrY * 3}deg)`,
+                  animation: ptrLoading ? 'm-spin 0.8s linear infinite' : undefined,
+                }"
+              >
+                <path d="M21 12a9 9 0 1 1-2.6-6.4" />
+                <path d="M21 3v6h-6" />
+              </svg>
+            </div>
+            <RouterView v-slot="{ Component }">
+              <Transition name="page" mode="out-in">
+                <component :is="Component" />
+              </Transition>
+            </RouterView>
+          </main>
+        </div>
+      </div>
     </div>
 
-    <!-- 平板 / 移动抽屉 -->
+    <!-- 平板 / 移动抽屉：这里用完整菜单 -->
     <Transition name="v-fade">
       <div v-if="app.sidebarOpen" class="fixed inset-0 z-[90] lg:hidden">
         <div class="absolute inset-0 bg-black/55 backdrop-blur-[3px]" @click="app.toggleMobileSidebar(false)" />
         <div class="anim-pop absolute left-2 top-2 bottom-2">
-          <AppSidebar />
+          <AppSidebar variant="full" />
         </div>
       </div>
     </Transition>
-
-    <!-- 主区 -->
-    <div class="flex min-w-0 flex-1 flex-col gap-3 lg:pl-3">
-      <TopBar :todo-count="todos" @quick-add="quickAddOpen = true" />
-      <OfflineBanner />
-      <!-- 正常在线时不占位：页面上只留一条干净的壁纸，所有页面观感一致 -->
-      <div
-        v-if="connectionState !== 'online'"
-        class="mx-1 flex items-center gap-2 rounded-full px-3 py-1 text-[12px]"
-        :class="connectionState === 'degraded' ? 'bg-warn/12 text-warn' : 'bg-risk/12 text-risk'"
-      >
-        <span class="h-1.5 w-1.5 rounded-full" :class="connectionState === 'degraded' ? 'bg-warn' : 'bg-risk'" />
-        {{ connectionLabel }}
-        <button type="button" class="ml-auto underline underline-offset-2" @click="app.init">重新连接</button>
-      </div>
-      <main
-        id="main-content"
-        tabindex="-1"
-        ref="mainEl"
-        class="scroll-thin relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-[calc(var(--tabbar-h)+2rem+env(safe-area-inset-bottom))] lg:pb-1"
-        @touchstart.passive="ptrStart"
-        @touchmove.passive="ptrMove"
-        @touchend.passive="ptrEnd"
-        @touchcancel.passive="ptrEnd"
-      >
-        <!-- 下拉刷新指示器 -->
-        <div
-          v-if="ptrY > 0 || ptrLoading"
-          class="ptr-indicator"
-          :style="{
-            transform: `translateY(${Math.min(ptrY, 64)}px) scale(${ptrLoading ? 1 : Math.min(1, ptrY / 56)})`,
-            opacity: ptrLoading ? 1 : Math.min(1, ptrY / 40),
-            transition: ptrDragging ? 'none' : 'transform 420ms var(--spring), opacity 240ms var(--ease-out)',
-          }"
-        >
-          <svg
-            class="h-4 w-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            :style="{
-              transform: `rotate(${ptrLoading ? 0 : ptrY * 3}deg)`,
-              animation: ptrLoading ? 'm-spin 0.8s linear infinite' : undefined,
-            }"
-          >
-            <path d="M21 12a9 9 0 1 1-2.6-6.4" />
-            <path d="M21 3v6h-6" />
-          </svg>
-        </div>
-        <RouterView v-slot="{ Component }">
-          <Transition name="page" mode="out-in">
-            <component :is="Component" />
-          </Transition>
-        </RouterView>
-      </main>
-    </div>
 
     <!-- 右滑返回时左侧渐显的遮罩 -->
     <div

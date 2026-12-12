@@ -15,6 +15,8 @@ import { getStoredServerSession, logoutFromServer } from '@/data/serverSession'
 import { useToast } from '@/composables/useToast'
 import { ChevronDown, ChevronRight, LogOut, PanelLeftClose, PanelLeftOpen, UserRound } from '@lucide/vue'
 
+const props = withDefaults(defineProps<{ variant?: 'section' | 'full' }>(), { variant: 'section' })
+
 const route = useRoute()
 const router = useRouter()
 const app = useAppStore()
@@ -54,6 +56,13 @@ const navGroups = computed(() =>
   ),
 )
 const showSettings = computed(() => !SETTINGS_ITEM.perm || canView(SETTINGS_ITEM.perm))
+
+/* 桌面二级栏：只显示当前路由所属那一组，避免六组全摊在左侧变成文字墙；
+   抽屉里仍用 variant="full" 显示完整手风琴。 */
+const isSection = computed(() => props.variant === 'section')
+const activeGroup = computed(
+  () => navGroups.value.find((g) => g.items.some((it) => isActive(it.to))) ?? navGroups.value[0],
+)
 
 /* ---------- 二级菜单：分组手风琴 ---------- */
 const GROUP_KEY = 'projectos.nav.expanded'
@@ -159,8 +168,8 @@ function switchProject(id?: string | number) {
     :style="{ width: collapsed ? '76px' : '236px' }"
   >
     <div class="glass glass-strong flex h-full flex-col overflow-hidden rounded-[26px]">
-      <!-- Logo -->
-      <div class="flex items-center gap-2.5 px-4 pt-5 pb-3">
+      <!-- Logo：只在手机抽屉里显示；桌面顶栏已有品牌区 -->
+      <div v-if="!isSection" class="flex items-center gap-2.5 px-4 pt-5 pb-3">
         <div
           class="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[13px] bg-[linear-gradient(145deg,#0A84FF,#2E5CE6)] shadow-[0_8px_20px_-8px_rgba(10,132,255,0.9)]"
         >
@@ -190,9 +199,55 @@ function switchProject(id?: string | number) {
       </div>
       <div v-else class="mx-auto mb-2 h-px w-8 bg-nv-5" />
 
-      <!-- 菜单：展开态为分组手风琴（二级），收起态为图标列 -->
+      <!-- 菜单：桌面为当前一级的二级菜单；抽屉为完整分组手风琴 -->
       <nav ref="navEl" class="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-        <template v-if="!collapsed">
+        <!-- 桌面：单组二级菜单 -->
+        <template v-if="isSection">
+          <div class="mb-1.5 flex items-center gap-2 px-2 pt-1">
+            <component :is="activeGroup?.icon" class="h-4 w-4 shrink-0 text-accent" :stroke-width="1.9" />
+            <span class="min-w-0 flex-1 truncate text-[12px] font-semibold tracking-wide text-ink-2">
+              {{ activeGroup?.title }}
+            </span>
+            <span class="shrink-0 rounded-full bg-nv-4 px-1.5 py-[1px] text-[11px] tabular-nums text-ink-4">
+              {{ activeGroup?.items.length }}
+            </span>
+          </div>
+          <ul v-if="!collapsed" class="space-y-1">
+            <li v-for="item in activeGroup?.items ?? []" :key="item.to">
+              <RouterLink
+                :to="item.to"
+                class="nav-item group relative flex items-center gap-2.5 rounded-[12px] px-2.5 py-[9px] text-[13px]"
+                :class="
+                  isActive(item.to)
+                    ? 'nav-item--solid font-medium'
+                    : 'text-ink-2 hover:bg-nv-2 hover:text-ink-1'
+                "
+              >
+                <component
+                  :is="item.icon"
+                  class="h-4 w-4 shrink-0"
+                  :class="isActive(item.to) ? 'text-white' : 'text-ink-3'"
+                  :stroke-width="1.9"
+                />
+                <span class="truncate">{{ item.label }}</span>
+              </RouterLink>
+            </li>
+          </ul>
+          <div v-else class="mt-1 space-y-1.5">
+            <RouterLink
+              v-for="item in activeGroup?.items ?? []"
+              :key="item.to"
+              :to="item.to"
+              class="nav-item mx-auto flex h-10 w-10 items-center justify-center rounded-[12px]"
+              :class="isActive(item.to) ? 'nav-item--solid' : 'text-ink-3 hover:bg-nv-3 hover:text-ink-1'"
+              :title="item.label"
+            >
+              <component :is="item.icon" class="h-[18px] w-[18px]" :stroke-width="1.9" />
+            </RouterLink>
+          </div>
+        </template>
+
+        <template v-else-if="!collapsed">
           <div v-for="group in navGroups" :key="group.title" :data-nav-group="group.title" class="mb-0.5">
             <button
               type="button"
