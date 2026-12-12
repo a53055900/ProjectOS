@@ -62,6 +62,7 @@ const padTop = computed(() => 14 - 6 * progress.value)
       zIndex: 12,
     }"
   >
+    <span class="ph-fill" :style="{ opacity: progress }" aria-hidden="true" />
     <div class="flex min-w-0 items-center gap-3">
       <span
         v-if="headIcon"

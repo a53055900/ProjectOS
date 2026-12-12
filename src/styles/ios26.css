@@ -195,7 +195,18 @@
 }
 
 .ph-sticky {
-  background-color: rgb(var(--lg-ph-rgb, 249 249 251) / var(--ph-a, 0));
+  background-color: transparent;
+}
+/* 吸顶底色用一层实心填充叠在内容之下，按滚动进度改 opacity：
+   比在 background-color 里算 alpha 更稳（变量取值的 alpha 写法在部分内核会被算成透明） */
+.ph-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--lg-ph-solid);
+  pointer-events: none;
+  will-change: opacity;
 }
 
 .glass-opaque,

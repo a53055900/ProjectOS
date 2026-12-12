@@ -211,14 +211,34 @@ onMounted(() => {
 /* 登录安全：最近登录记录（仅管理员可读，失败静默） */
 const audit = ref<LoginAuditRow[]>([])
 const auditNote = ref('读取中…')
+/* 登录记录分页：10 条一页，避免整页被日志拉长 */
+const AUDIT_PAGE_SIZE = 10
+const auditPage = ref(1)
+const auditPages = computed(() => Math.max(1, Math.ceil(audit.value.length / AUDIT_PAGE_SIZE)))
+const pagedAudit = computed(() =>
+  audit.value.slice((auditPage.value - 1) * AUDIT_PAGE_SIZE, auditPage.value * AUDIT_PAGE_SIZE),
+)
+function goAuditPage(n: number) {
+  auditPage.value = Math.min(Math.max(1, n), auditPages.value)
+}
+/* 页码窗口：当前页两侧各一个，最多 5 个 */
+const auditPageList = computed(() => {
+  const total = auditPages.value
+  const cur = auditPage.value
+  const start = Math.max(1, Math.min(cur - 2, total - 4))
+  const end = Math.min(total, start + 4)
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i)
+})
 
 async function loadAudit() {
   try {
     audit.value = await accessService.loginAudit()
     auditNote.value = audit.value.length ? '' : '暂无登录记录'
+    auditPage.value = 1
   } catch {
     audit.value = []
     auditNote.value = '仅管理员可查看登录记录'
+    auditPage.value = 1
   }
 }
 
@@ -374,7 +394,7 @@ function fmtAt(ms: number) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(r, i) in audit" :key="i" class="border-t border-glass-line-2/50">
+            <tr v-for="(r, i) in pagedAudit" :key="`${auditPage}-${i}`" class="border-t border-glass-line-2/50">
               <td class="px-2.5 py-1.5 text-ink-3">{{ fmtAt(r.at) }}</td>
               <td class="px-2.5 py-1.5 text-ink-1">{{ r.username || '—' }}</td>
               <td class="px-2.5 py-1.5 text-ink-4">{{ r.ip || '—' }}</td>
@@ -384,6 +404,31 @@ function fmtAt(ms: number) {
             </tr>
           </tbody>
         </table>
+      </div>
+      <div
+        v-if="!auditNote && audit.length > AUDIT_PAGE_SIZE"
+        class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-4"
+      >
+        <span>共 {{ audit.length }} 条 · 第 {{ auditPage }} / {{ auditPages }} 页</span>
+        <div class="flex items-center gap-1">
+          <GlassButton variant="ghost" size="sm" :disabled="auditPage <= 1" @click="goAuditPage(auditPage - 1)">
+            上一页
+          </GlassButton>
+          <button
+            v-for="n in auditPageList"
+            :key="n"
+            type="button"
+            class="h-7 min-w-7 rounded-full px-2 text-[12px] transition-colors"
+            :class="n === auditPage ? 'bg-accent text-white font-medium' : 'text-ink-3 hover:bg-nv-2'"
+            :aria-current="n === auditPage ? 'page' : undefined"
+            @click="goAuditPage(n)"
+          >
+            {{ n }}
+          </button>
+          <GlassButton variant="ghost" size="sm" :disabled="auditPage >= auditPages" @click="goAuditPage(auditPage + 1)">
+            下一页
+          </GlassButton>
+        </div>
       </div>
     </GlassCard>
 
