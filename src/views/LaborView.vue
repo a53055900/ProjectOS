@@ -5,6 +5,7 @@
  * 欠款 = 应付 − 已付，随时能答「还欠他多少、已经给了多少」。
  */
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
 import DemoTag from '@/components/common/DemoTag.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
@@ -36,6 +37,7 @@ import {
 } from '@/models'
 import { Plus, Trash2 } from '@lucide/vue'
 
+const route = useRoute()
 const { ok, err } = useToast()
 const { canEdit } = usePermission()
 const editable = computed(() => canEdit('settlement'))
@@ -92,7 +94,15 @@ async function load() {
     loading.value = false
   }
 }
-onMounted(load)
+onMounted(async () => {
+  await load()
+  // 从成本页点来源跳进来：直接展开对应那一笔的账本
+  const entryId = String(route.query.entryId ?? '')
+  if (entryId) {
+    const hit = entries.value.find((e) => e.id === entryId)
+    if (hit) openId.value = hit.subcontractorId
+  }
+})
 
 /* ---------------- 分包商表单 ---------------- */
 const subOpen = ref(false)
@@ -295,8 +305,8 @@ function toggle(id: string) {
 const openAccount = computed(() => accounts.value.find((a) => a.sub.id === openId.value) ?? null)
 
 async function removeEntry(row: LaborEntry) {
-  if (!window.confirm(`删除这笔「${row.type} ${money(row.amount)}」？`)) return
-  await laborService.entries.remove(row.id)
+  if (!window.confirm(`删除这笔「${row.type} ${money(row.amount)}」？${row.type === '付款' ? '对应的人工成本会一并冲销。' : ''}`)) return
+  await laborService.removeEntry(row.id)
   ok('已删除')
   await load()
 }
@@ -439,6 +449,7 @@ function percentText(a: LaborAccount) {
                 <span v-if="e.type === '付款' && e.method" class="text-[12px] text-ink-3">{{ e.method }}</span>
                 <span v-if="e.progress" class="min-w-0 flex-1 truncate text-[12px] text-ink-3" :title="e.progress">{{ e.progress }}</span>
                 <span v-if="e.voucher" class="text-[11.5px] text-ink-4">#{{ e.voucher }}</span>
+                <span v-if="e.type === '付款' && e.projectId" class="rounded-full bg-ok/12 px-1.5 py-[1px] text-[11px] text-ok">已入人工成本</span>
                 <GlassButton v-if="editable" size="xs" variant="ghost" class="ml-auto" @click="removeEntry(e)">
                   <Trash2 class="h-3.5 w-3.5" />
                 </GlassButton>

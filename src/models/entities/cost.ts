@@ -25,6 +25,8 @@ export type CostSourceType =
   | 'change'
   | 'issue'
   | 'tool'
+  /** 分包用工的付款记录（laborEntries.type === '付款'） */
+  | 'laborEntry'
   | 'manual'
 
 export interface ProjectCost extends BaseEntity {
