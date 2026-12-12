@@ -77,7 +77,11 @@ export async function buildCostAlerts(opts: BuildAlertOptions = {}): Promise<Cos
           level: 'risk',
           title: `${pname} 毛利率 ${pct(rate)}，成本很可能没录全`,
           detail: `合同 ${money(contract)}，已录成本 ${money(total)}。弱电工程正常毛利在 15%–30%，超过 40% 基本都是漏记。`,
-          action: '补齐材料、人工、分包票据后再看利润',
+          action: (() => {
+            // 已经记了的科目别再劝人「补齐」，只说真正缺的，否则提示永远不变等于没提示
+            const missing = CORE_CATEGORIES.filter((c) => !list.some((x) => x.category === c.key)).map((c) => c.label)
+            return missing.length ? `补齐${missing.join('、')}票据后再看利润` : '四类成本都已入账，核对单价与工程量是否属实'
+          })(),
           projectId: pid,
           projectName: pname,
           impact: Math.abs(contract - total),
