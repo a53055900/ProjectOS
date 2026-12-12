@@ -45,8 +45,12 @@ export interface LaborEntry extends BaseEntity {
   method?: string
   /** 进度说明，如「完成 2 层桥架 60%、监控点位 40 个」 */
   progress?: string
-  /** 凭证号 / 转账流水号 */
+  /** 凭证号 / 转账流水号（手填） */
   voucher?: string
+  /** 付款凭证附件 id（blobs.id）——付款必传，缺了服务端拒收 */
+  voucherFileId?: string
+  /** 凭证原始文件名，列表与打印直接显示，不用再查 blobs */
+  voucherName?: string
   remark?: string
 }
 

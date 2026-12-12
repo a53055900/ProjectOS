@@ -371,7 +371,7 @@ export const TABLES: TableDef[] = [
     indexes: [['subcontractorId'], ['projectId'], ['type'], ['date']],
     cols: [
       t('subcontractorId'), t('projectId'), t('type'), t('date'), r('amount'),
-      t('method'), t('progress'), t('voucher'), t('remark'),
+      t('method'), t('progress'), t('voucher'), t('voucherFileId'), t('voucherName'), t('remark'),
     ],
   },
   {

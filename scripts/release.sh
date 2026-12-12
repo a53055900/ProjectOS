@@ -49,7 +49,10 @@ if [[ "${MODE}" == "--pack" ]]; then
 fi
 
 # ---------- 4. 上传 ----------
-if [[ ! -x "${PUT_TOOL}" && ! -f "${PUT_TOOL}" ]] || [[ -z "${DEPLOY_HOST:-}" && ! -f "${RUN_TOOL}" ]]; then
+# 允许把 PUT_TOOL 写成「python3 /path/put.py」或直接给脚本路径，两种都认
+PUT_TOOL="${PUT_TOOL#python3 }"
+RUN_TOOL="${RUN_TOOL#python3 }"
+if [[ ! -f "${PUT_TOOL}" || ! -f "${RUN_TOOL}" ]]; then
   warn "未配置远端（PUT_TOOL / RUN_TOOL / DEPLOY_HOST），只做了本地打包与构建"
   exit 0
 fi

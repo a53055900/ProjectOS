@@ -6,7 +6,7 @@ export interface AuditLog {
   /** 操作对象类型，如 project / cost / issue */
   entity: string
   entityId: string
-  action: 'create' | 'update' | 'delete' | 'approve' | 'recalc'
+  action: 'create' | 'update' | 'delete' | 'approve' | 'recalc' | 'batch' | 'sync'
   /** 变更前后摘要 */
   before?: string
   after?: string

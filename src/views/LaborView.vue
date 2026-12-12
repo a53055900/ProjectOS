@@ -5,7 +5,7 @@
  * 欠款 = 应付 − 已付，随时能答「还欠他多少、已经给了多少」。
  */
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
 import DemoTag from '@/components/common/DemoTag.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
@@ -23,6 +23,7 @@ import { projectService } from '@/services/projectService'
 import { useToast } from '@/composables/useToast'
 import { usePermission } from '@/composables/usePermission'
 import { money, n2 } from '@/utils'
+import { remoteBlobHeaders, remoteBlobUrl, uploadRemoteBlob } from '@/data/remote'
 import {
   LABOR_KINDS,
   LABOR_ENTRY_TYPES,
@@ -38,6 +39,7 @@ import {
 import { Plus, Trash2 } from '@lucide/vue'
 
 const route = useRoute()
+const router = useRouter()
 const { ok, err } = useToast()
 const { canEdit } = usePermission()
 const editable = computed(() => canEdit('settlement'))
@@ -227,6 +229,8 @@ const entry = ref({
   method: '银行转账',
   progress: '',
   voucher: '',
+  voucherFileId: '',
+  voucherName: '',
   remark: '',
 })
 
@@ -255,10 +259,72 @@ function openEntry(sub: Subcontractor, type: LaborEntryType = '付款') {
     method: '银行转账',
     progress: '',
     voucher: '',
+    voucherFileId: '',
+    voucherName: '',
     remark: '',
   }
+  entryUploading.value = false
+  previewUrl.value = ''
   entryErr.value = ''
   entryOpen.value = true
+}
+
+/** 付款凭证：转账回单 / 收据 / 签字白条，拍张照就能传，限 20MB */
+const entryUploading = ref(false)
+const proofInput = ref<HTMLInputElement | null>(null)
+/** blob 接口要带工作区与 CSRF 头，<img src> 直连会被 401，先取回再转 object URL */
+const previewUrl = ref('')
+
+async function objectUrlOf(id: string): Promise<string> {
+  const res = await fetch(remoteBlobUrl(id), { headers: remoteBlobHeaders(), credentials: 'same-origin' })
+  if (!res.ok) throw new Error(`凭证读取失败（${res.status}）`)
+  return URL.createObjectURL(await res.blob())
+}
+
+async function openProof(id: string) {
+  try {
+    const url = await objectUrlOf(id)
+    window.open(url, '_blank')
+  } catch (e) {
+    err(e instanceof Error ? e.message : '凭证打不开')
+  }
+}
+
+function pickProof() {
+  proofInput.value?.click()
+}
+
+async function onProofChange(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (file.size > 20 * 1024 * 1024) return (entryErr.value = '凭证文件不能超过 20MB')
+  entryUploading.value = true
+  entryErr.value = ''
+  try {
+    const blob = await uploadRemoteBlob(file, file.name)
+    entry.value.voucherFileId = blob.id
+    entry.value.voucherName = file.name
+    ok('凭证已上传')
+    if (isImage(file.name)) {
+      const url = await objectUrlOf(blob.id).catch(() => '')
+      previewUrl.value = url
+    }
+  } catch (e) {
+    entryErr.value = '凭证上传失败：' + (e instanceof Error ? e.message : String(e))
+  } finally {
+    entryUploading.value = false
+  }
+}
+
+function isImage(name?: string) {
+  return /\.(png|jpe?g|webp|heic|gif)$/i.test(name || '')
+}
+
+function openStatement(sub: Subcontractor) {
+  const href = router.resolve({ name: 'labor-statement', params: { subId: sub.id } }).href
+  window.open(href, '_blank')
 }
 
 async function saveEntry() {
@@ -266,6 +332,9 @@ async function saveEntry() {
   const amount = Number(e.amount)
   if (!e.subcontractorId) return (entryErr.value = '请选择分包商/工人')
   if (!amount || amount <= 0) return (entryErr.value = '金额要大于 0')
+  if (e.type === '付款' && !e.voucherFileId) {
+    return (entryErr.value = '付款必须上传凭证：转账回单、收据或签字单，拍张照就行')
+  }
   const sub = subs.value.find((s) => s.id === e.subcontractorId)
   entrySaving.value = true
   try {
@@ -278,6 +347,8 @@ async function saveEntry() {
       method: e.type === '付款' ? e.method : '',
       progress: e.progress.trim(),
       voucher: e.voucher.trim(),
+      voucherFileId: e.type === '付款' ? e.voucherFileId : '',
+      voucherName: e.type === '付款' ? e.voucherName : '',
       remark: e.remark.trim(),
     })
     ok(e.type === '付款' ? `已记付款 ${money(amount)}` : `已记${e.type} ${money(amount)}`)
@@ -425,6 +496,7 @@ function percentText(a: LaborAccount) {
             <GlassButton size="xs" variant="ghost" @click="toggle(a.sub.id)">
               {{ openId === a.sub.id ? '收起明细' : `明细 ${a.entries.length}` }}
             </GlassButton>
+            <GlassButton size="xs" variant="ghost" @click="openStatement(a.sub)">对账单</GlassButton>
             <span class="ml-auto flex items-center gap-1">
               <GlassButton v-if="editable" size="xs" variant="ghost" @click="openEdit(a.sub)">编辑</GlassButton>
               <GlassButton v-if="editable" size="xs" variant="ghost" @click="removeSub(a.sub)">
@@ -449,6 +521,14 @@ function percentText(a: LaborAccount) {
                 <span v-if="e.type === '付款' && e.method" class="text-[12px] text-ink-3">{{ e.method }}</span>
                 <span v-if="e.progress" class="min-w-0 flex-1 truncate text-[12px] text-ink-3" :title="e.progress">{{ e.progress }}</span>
                 <span v-if="e.voucher" class="text-[11.5px] text-ink-4">#{{ e.voucher }}</span>
+                <button
+                  v-if="e.voucherFileId"
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-full bg-info/10 px-1.5 py-[1px] text-[11px] text-info hover:underline"
+                  :title="e.voucherName || '付款凭证'"
+                  @click="openProof(e.voucherFileId)"
+                >凭证</button>
+                <span v-else-if="e.type === '付款'" class="rounded-full bg-warn/12 px-1.5 py-[1px] text-[11px] text-warn">缺凭证</span>
                 <span v-if="e.type === '付款' && e.projectId" class="rounded-full bg-ok/12 px-1.5 py-[1px] text-[11px] text-ok">已入人工成本</span>
                 <GlassButton v-if="editable" size="xs" variant="ghost" class="ml-auto" @click="removeEntry(e)">
                   <Trash2 class="h-3.5 w-3.5" />
@@ -537,6 +617,37 @@ function percentText(a: LaborAccount) {
         </GlassField>
         <GlassField label="凭证号 / 流水号" hint="选填，方便对账">
           <GlassInput v-model="entry.voucher" placeholder="选填" />
+        </GlassField>
+        <GlassField
+          v-if="entry.type === '付款'"
+          label="付款凭证"
+          required
+          :span="2"
+          hint="转账回单、收据或签字单，图片/PDF 均可，20MB 内"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <input ref="proofInput" type="file" accept="image/*,application/pdf" class="hidden" @change="onProofChange" />
+            <GlassButton size="sm" variant="ghost" :loading="entryUploading" @click="pickProof">
+              {{ entry.voucherFileId ? '重新上传' : '上传凭证' }}
+            </GlassButton>
+            <template v-if="entry.voucherFileId">
+              <button
+                v-if="previewUrl"
+                type="button"
+                class="h-12 w-12 shrink-0 overflow-hidden rounded-[8px] border border-nv-4"
+                @click="openProof(entry.voucherFileId)"
+              >
+                <img :src="previewUrl" alt="付款凭证" class="h-full w-full object-cover object-top" />
+              </button>
+              <button
+                type="button"
+                class="max-w-[200px] truncate text-[12px] text-info hover:underline"
+                @click="openProof(entry.voucherFileId)"
+              >{{ entry.voucherName || '已上传凭证' }}</button>
+              <span class="rounded-full bg-ok/12 px-1.5 py-[1px] text-[11px] text-ok">已上传</span>
+            </template>
+            <span v-else class="text-[12px] text-warn">未上传凭证不能保存付款</span>
+          </div>
         </GlassField>
         <GlassField label="进度说明" :span="2" hint="如「完成 2 层桥架 60%、监控点位 40 个」">
           <GlassInput v-model="entry.progress" placeholder="选填，写清这一期干到哪" />

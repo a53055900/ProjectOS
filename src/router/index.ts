@@ -168,6 +168,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '结算台账', perm: 'settlement' },
       },
       {
+        path: 'audit',
+        name: 'audit',
+        component: () => import('@/views/AuditView.vue'),
+        meta: { title: '操作留痕', perm: 'settings' },
+      },
+      {
         path: 'labor',
         name: 'labor',
         component: () => import('@/views/LaborView.vue'),
@@ -232,6 +238,12 @@ const routes: RouteRecordRaw[] = [
   },
   {
     /* 结算书打印页：独立于工作台外壳，白底 A4，便于「打印 → 另存为 PDF」 */
+    path: '/print/labor/:subId',
+    name: 'labor-statement',
+    component: () => import('@/views/print/LaborStatementView.vue'),
+    meta: { title: '分包对账单', perm: 'settlement' },
+  },
+  {
     path: '/print/settlement/:projectId',
     name: 'settlement-print',
     component: () => import('@/views/print/SettlementPrintView.vue'),

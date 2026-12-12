@@ -38,6 +38,8 @@ const PATCHES = [
   'patches/cost',
   'patches/activation',
   'patches/labor',
+  'patches/pay-proof',
+  'patches/audit-trail',
   'patches/profile',
 ]
 

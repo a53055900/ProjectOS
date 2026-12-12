@@ -1,0 +1,330 @@
+<script setup lang="ts">
+/**
+ * 操作留痕
+ * 「有据可查」落在这一页：谁、什么时候、从哪个 IP、对哪条数据、改了哪几个字段。
+ * 数据由服务端钩子统一写入（写操作成功即追加一条），前端只读不改——
+ * 这一页没有编辑和删除按钮，本身也不允许被改。
+ */
+import { computed, onMounted, ref } from 'vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import GlassCard from '@/components/glass/GlassCard.vue'
+import GlassBadge from '@/components/glass/GlassBadge.vue'
+import GlassButton from '@/components/glass/GlassButton.vue'
+import GlassEmpty from '@/components/glass/GlassEmpty.vue'
+import GlassSkeleton from '@/components/glass/GlassSkeleton.vue'
+import GlassSegmented from '@/components/glass/GlassSegmented.vue'
+import GlassStat from '@/components/glass/GlassStat.vue'
+import GlassInput from '@/components/glass/GlassInput.vue'
+import GlassModal from '@/components/glass/GlassModal.vue'
+import { db } from '@/database'
+import { TABLE_LABELS } from '@/constants/fieldLabels'
+import type { AuditLog } from '@/models'
+
+const logs = ref<AuditLog[]>([])
+const loading = ref(true)
+const loadError = ref('')
+const keyword = ref('')
+/** 设置同步每次开页都会写一条，默认折叠；要看技术动作再打开 */
+const showSync = ref(false)
+const range = ref<'today' | 'week' | 'all'>('week')
+const action = ref<'all' | 'create' | 'update' | 'delete'>('all')
+const detail = ref<AuditLog | null>(null)
+
+const ACTION_LABEL: Record<string, string> = {
+  create: '新增',
+  update: '修改',
+  delete: '删除',
+  batch: '批量',
+  approve: '审批',
+  recalc: '重算',
+  sync: '同步',
+}
+const ACTION_TONE: Record<string, 'ok' | 'accent' | 'warn' | 'risk' | 'idle'> = {
+  create: 'ok',
+  update: 'accent',
+  delete: 'risk',
+  batch: 'warn',
+}
+
+const rangeOptions = [
+  { value: 'today', label: '今天' },
+  { value: 'week', label: '近 7 天' },
+  { value: 'all', label: '全部' },
+]
+const actionOptions = [
+  { value: 'all', label: '全部动作' },
+  { value: 'create', label: '新增' },
+  { value: 'update', label: '修改' },
+  { value: 'delete', label: '删除' },
+]
+
+function parse(json?: string | null): Record<string, unknown> | null {
+  if (!json) return null
+  try {
+    const v = JSON.parse(json)
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
+/** after 里的业务字段（不含路由/状态这些技术字段） */
+const TECH = new Set(['path', 'status', 'ip', 'ops'])
+function fieldsOf(log: AuditLog): Record<string, unknown> {
+  const a = parse(log.after) || {}
+  const data = (a.data as Record<string, unknown>) || {}
+  return Object.fromEntries(Object.entries(data).filter(([k]) => !TECH.has(k)))
+}
+
+const EXTRA_LABELS: Record<string, string> = {
+  blobs: '附件',
+  settings: '系统设置',
+  auditLogs: '操作日志',
+}
+const entityLabel = (e: string) => EXTRA_LABELS[e] || (TABLE_LABELS as Record<string, string>)[e] || e
+
+/** 服务端存的是 UTC，列表按本地时间显示，免得「刚改的」看起来像上午 */
+const timeText = (at: string) => {
+  const d = new Date(at)
+  if (Number.isNaN(d.getTime())) return (at || '').replace('T', ' ').slice(0, 16)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+const fullTime = (at: string) => {
+  const d = new Date(at)
+  if (Number.isNaN(d.getTime())) return at
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+/** upload / batch / - 这类占位 id 不显示，免得一行全是噪音 */
+const idText = (id: string) => (['-', '', 'upload', 'batch', 'transaction'].includes(id) ? '' : String(id))
+const ipOf = (log: AuditLog) => String(parse(log.after)?.ip || '—')
+
+const filtered = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  const now = Date.now()
+  const span = range.value === 'today' ? 86400000 : range.value === 'week' ? 7 * 86400000 : Infinity
+  return logs.value.filter((l) => {
+    if (!showSync.value && l.action === 'sync') return false
+    if (action.value !== 'all' && l.action !== action.value) return false
+    if (span !== Infinity) {
+      const t = Date.parse(l.at)
+      if (!Number.isFinite(t) || now - t > span) return false
+    }
+    if (!kw) return true
+    const hay = [l.operatorName, l.entity, entityLabel(l.entity), l.entityId, JSON.stringify(fieldsOf(l))]
+      .join(' ')
+      .toLowerCase()
+    return hay.includes(kw)
+  })
+})
+
+const stats = computed(() => {
+  const day = Date.now() - 86400000
+  const today = logs.value.filter((l) => Date.parse(l.at) >= day)
+  const operator = new Set(logs.value.map((l) => l.operatorName || '—'))
+  return {
+    today: today.length,
+    deletes: logs.value.filter((l) => l.action === 'delete').length,
+    operators: operator.size,
+    latest: logs.value[0]?.at,
+  }
+})
+
+async function load() {
+  loading.value = true
+  loadError.value = ''
+  try {
+    const all = await db.auditLogs.toArray()
+    logs.value = all
+      .filter((l) => l.at)
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .slice(0, 400)
+  } catch (e) {
+    loadError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
+
+function exportCsv() {
+  const head = ['时间', '操作人', '动作', '对象', '对象ID', 'IP', '变更字段']
+  const lines = filtered.value.map((l) => {
+    const f = fieldsOf(l)
+    const changes = Object.keys(f)
+      .map((k) => `${k}=${String(f[k]).replace(/[",\n]/g, ' ').slice(0, 60)}`)
+      .join('; ')
+    return [timeText(l.at), l.operatorName || '', ACTION_LABEL[l.action] || l.action, entityLabel(l.entity), l.entityId, ipOf(l), changes]
+      .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+      .join(',')
+  })
+  const blob = new Blob([`\uFEFF${[head.join(','), ...lines].join('\n')}`], { type: 'text/csv;charset=utf-8' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `操作留痕-${new Date().toISOString().slice(0, 10)}.csv`
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+const pretty = (k: string, v: unknown) => {
+  if (v == null) return '—'
+  const s = String(v)
+  if (/FileId$/.test(k)) return s ? '已上传' : '—'
+  return s
+}
+
+function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
+  const before = parse(log.before) || {}
+  const after = fieldsOf(log)
+  return Object.keys(after).map((k) => ({
+    key: k,
+    from: pretty(k, before[k]),
+    to: pretty(k, after[k]),
+  }))
+}
+</script>
+
+<template>
+  <div class="mx-auto max-w-6xl px-4 py-5">
+    <PageHeader title="操作留痕" subtitle="谁在什么时候改了什么，一条不留，只增不改">
+      <GlassButton variant="ghost" size="sm" @click="load">刷新</GlassButton>
+      <GlassButton variant="primary" size="sm" @click="exportCsv">导出 CSV</GlassButton>
+    </PageHeader>
+
+    <div class="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <GlassStat label="近 24 小时操作" :value="stats.today" hint="写操作条数" />
+      <GlassStat label="累计留痕" :value="logs.length" hint="最近 400 条内" />
+      <GlassStat label="删除类操作" :value="stats.deletes" hint="均可回溯原值" />
+      <GlassStat label="操作人" :value="stats.operators" hint="按账号统计" />
+    </div>
+
+    <GlassCard class="mb-3" padding="sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <GlassSegmented v-model="range" :options="rangeOptions" size="sm" />
+        <GlassSegmented v-model="action" :options="actionOptions" size="sm" />
+        <div class="min-w-[180px] flex-1 sm:max-w-[320px]">
+          <GlassInput v-model="keyword" placeholder="搜对象 / 操作人 / 字段值" />
+        </div>
+        <GlassButton size="xs" :variant="showSync ? 'primary' : 'ghost'" @click="showSync = !showSync">
+          {{ showSync ? '含系统同步' : '不含同步' }}
+        </GlassButton>
+        <span class="ml-auto text-[12px] text-ink-4">{{ filtered.length }} 条</span>
+      </div>
+    </GlassCard>
+
+    <GlassCard padding="none">
+      <div v-if="loading" class="space-y-2 p-4">
+        <GlassSkeleton v-for="i in 6" :key="i" :height="40" />
+      </div>
+      <GlassEmpty v-else-if="loadError" :text="`留痕没读出来：${loadError}`">
+        <GlassButton size="sm" variant="ghost" @click="load">重试</GlassButton>
+      </GlassEmpty>
+      <GlassEmpty v-else-if="!filtered.length" text="这个范围内没有操作记录，换个时间范围或清掉关键词看看" />
+      <div v-else>
+        <!-- 手机端：表格会横向溢出，改成卡片逐条读 -->
+        <div class="divide-y divide-nv-4/60 sm:hidden">
+          <div v-for="l in filtered" :key="l.id" class="px-3 py-2.5">
+            <div class="flex items-center gap-2">
+              <GlassBadge :label="ACTION_LABEL[l.action] || l.action" size="xs" :tone="ACTION_TONE[l.action] || 'idle'" />
+              <span class="text-[12.5px] text-ink-1">{{ entityLabel(l.entity) }}</span>
+              <span v-if="idText(l.entityId)" class="truncate text-[11px] text-ink-4">{{ idText(l.entityId).slice(0, 10) }}</span>
+              <span class="ml-auto t-num text-[11.5px] text-ink-4">{{ timeText(l.at) }}</span>
+            </div>
+            <p class="mt-1 line-clamp-2 text-[12px] text-ink-3">
+              {{ diffOf(l).slice(0, 2).map((d) => `${d.key}=${d.to}`).join(' · ') || '—' }}
+            </p>
+            <div class="mt-1 flex items-center gap-2 text-[11px] text-ink-4">
+              <span>{{ l.operatorName || '—' }}</span>
+              <span class="t-num">{{ ipOf(l) }}</span>
+              <GlassButton size="xs" variant="ghost" class="ml-auto" @click="detail = l">详情</GlassButton>
+            </div>
+          </div>
+        </div>
+
+        <div class="hidden overflow-x-auto sm:block">
+        <table class="w-full min-w-[720px] text-left">
+          <thead>
+            <tr class="border-b border-nv-4 text-[11.5px] text-ink-4">
+              <th class="px-3 py-2 font-medium">时间</th>
+              <th class="whitespace-nowrap px-3 py-2 font-medium">操作人</th>
+              <th class="whitespace-nowrap px-3 py-2 font-medium">动作</th>
+              <th class="whitespace-nowrap px-3 py-2 font-medium">对象</th>
+              <th class="px-3 py-2 font-medium">变更内容</th>
+              <th class="whitespace-nowrap px-3 py-2 font-medium">来源 IP</th>
+              <th class="px-3 py-2 font-medium" />
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="l in filtered"
+              :key="l.id"
+              class="border-b border-nv-4/60 text-[12.5px] text-ink-2 transition-colors hover:bg-nv-2/60"
+            >
+              <td class="whitespace-nowrap px-3 py-2 t-num text-ink-3">{{ timeText(l.at) }}</td>
+              <td class="whitespace-nowrap px-3 py-2">{{ l.operatorName || '—' }}</td>
+              <td class="px-3 py-2">
+                <GlassBadge :label="ACTION_LABEL[l.action] || l.action" size="xs" :tone="ACTION_TONE[l.action] || 'idle'" />
+              </td>
+              <td class="whitespace-nowrap px-3 py-2">
+                {{ entityLabel(l.entity) }}
+                <span v-if="idText(l.entityId)" class="text-[11px] text-ink-4">· {{ idText(l.entityId).slice(0, 14) }}</span>
+              </td>
+              <td class="px-3 py-2">
+                <span class="line-clamp-1 text-ink-2">
+                  {{ diffOf(l).slice(0, 3).map((d) => `${d.key}=${d.to}`).join(' · ') || '—' }}
+                  <span v-if="diffOf(l).length > 3" class="text-ink-4">+{{ diffOf(l).length - 3 }}</span>
+                </span>
+              </td>
+              <td class="whitespace-nowrap px-3 py-2 t-num text-[11.5px] text-ink-4">{{ ipOf(l) }}</td>
+              <td class="px-3 py-2 text-right">
+                <GlassButton size="xs" variant="ghost" @click="detail = l">详情</GlassButton>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </GlassCard>
+
+    <GlassModal :open="!!detail" title="操作详情" :subtitle="detail ? [entityLabel(detail.entity), idText(detail.entityId)].filter(Boolean).join(' · ') : ''" width="660px" @close="detail = null">
+      <div v-if="detail" class="space-y-3 text-[12.5px]">
+        <div class="grid grid-cols-2 gap-2 rounded-[12px] bg-nv-2/60 p-3">
+          <div><span class="text-ink-4">操作人：</span>{{ detail.operatorName || '—' }}</div>
+          <div><span class="text-ink-4">时间：</span><span class="t-num">{{ fullTime(detail.at) }}</span></div>
+          <div><span class="text-ink-4">动作：</span>{{ ACTION_LABEL[detail.action] || detail.action }}</div>
+          <div><span class="text-ink-4">来源 IP：</span><span class="t-num">{{ ipOf(detail) }}</span></div>
+        </div>
+        <div v-if="diffOf(detail).length" class="overflow-hidden rounded-[12px] border border-nv-4">
+          <table class="w-full text-left text-[12px]">
+            <thead class="bg-nv-2/70 text-ink-4">
+              <tr>
+                <th class="px-3 py-1.5 font-medium">字段</th>
+                <th class="px-3 py-1.5 font-medium">改动前</th>
+                <th class="px-3 py-1.5 font-medium">改动后</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="d in diffOf(detail)" :key="d.key" class="border-t border-nv-4/60">
+                <td class="px-3 py-1.5 text-ink-3">{{ d.key }}</td>
+                <td class="max-w-[200px] truncate px-3 py-1.5 text-ink-3" :title="d.from">{{ d.from }}</td>
+                <td class="max-w-[200px] truncate px-3 py-1.5 text-ink-1" :title="d.to">{{ d.to }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="!diffOf(detail).length && !detail.before" class="text-[12px] text-ink-4">
+          这条没有字段级改动，具体动作见上方「动作 / 来源 IP」。
+        </p>
+        <div v-if="detail.before" class="rounded-[12px] bg-nv-2/50 p-3">
+          <p class="mb-1 text-[11.5px] text-ink-4">{{ detail.action === 'delete' ? '删除前快照' : '改动前快照' }}</p>
+          <pre class="max-h-[220px] overflow-auto whitespace-pre-wrap break-all text-[11.5px] text-ink-3">{{ detail.before }}</pre>
+        </div>
+      </div>
+      <template #footer>
+        <GlassButton variant="primary" @click="detail = null">关闭</GlassButton>
+      </template>
+    </GlassModal>
+  </div>
+</template>
