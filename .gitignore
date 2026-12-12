@@ -12,3 +12,6 @@ server/.testdata/
 .env
 .env.*
 !.env.example
+
+# 发布产物（源码包 / 前端 dist 归档，不入库）
+dist-release/
