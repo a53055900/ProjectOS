@@ -236,7 +236,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
         class="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] transition-all duration-200"
         :class="
           activeTab === t.id
-            ? 'bg-white font-medium text-ink-1 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_8px_18px_-14px_rgba(0,0,0,0.4)]'
+            ? 'tab-pill-active font-medium text-ink-1 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_8px_18px_-14px_rgba(0,0,0,0.4)]'
             : 'text-ink-3 hover:text-ink-1'
         "
         @click="jumpTab(t.id)"

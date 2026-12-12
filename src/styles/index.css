@@ -578,6 +578,11 @@ body {
     min-height: 0;
   }
 }
+/* 当前页签的高亮胶囊：跟随主题，深色下不再出现白底白字 */
+.tab-pill-active {
+  background: var(--glass-strong-bg);
+}
+
 .page-surface {
   width: 100%;
   max-width: 1680px;

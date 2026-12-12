@@ -198,7 +198,8 @@
   background-color: rgb(var(--lg-ph-rgb, 249 249 251) / var(--ph-a, 0));
 }
 
-.glass-opaque {
+.glass-opaque,
+.glass.glass-opaque {
   background: var(--glass-strong-bg);
   backdrop-filter: blur(var(--lg-blur-chrome)) saturate(180%);
   -webkit-backdrop-filter: blur(var(--lg-blur-chrome)) saturate(180%);
