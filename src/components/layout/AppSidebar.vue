@@ -134,10 +134,12 @@ watch(
 
 const isDemoCurrent = computed(() => isDemoId(app.settings.currentProjectId))
 
-const projectOptions = computed(() => [
-  { value: '', label: '全部项目' },
-  ...app.projects.map((p) => ({ value: p.id, label: p.name })),
-])
+const projectOptions = computed(() => {
+  const real = app.projects.filter((p) => !isDemoId(p.id)).map((p) => ({ value: p.id, label: p.name }))
+  /* 演示项目排在最后并带前缀，避免和管理层看重的真实项目混在一起 */
+  const demo = app.projects.filter((p) => isDemoId(p.id)).map((p) => ({ value: p.id, label: `演示 · ${p.name}` }))
+  return [{ value: '', label: '全部项目' }, ...real, ...demo]
+})
 
 function isActive(to: string) {
   if (to === '/') return route.path === '/'

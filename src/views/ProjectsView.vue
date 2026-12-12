@@ -17,6 +17,7 @@ import { useToast } from '@/composables/useToast'
 import { projectService } from '@/services/projectService'
 import { PROJECT_STATUS, type Option } from '@/constants'
 import { fmtDate, money, moneyShort } from '@/utils'
+import { isDemoId } from '@/utils/demoData'
 import type { Project, ProjectStatus } from '@/models'
 import { ArrowUpDown, Building2, FilePlus2, MapPin, Plus, Search, SlidersHorizontal, UserRound } from '@lucide/vue'
 
@@ -35,7 +36,7 @@ const archived = ref<Project[]>([])
 
 const STATUS_TABS = [{ value: 'all', label: '全部' }, ...PROJECT_STATUS.map((s) => ({ value: s.value, label: s.label }))]
 
-const filtered = computed(() => {
+const matched = computed(() => {
   const k = keyword.value.trim().toLowerCase()
   const base = scope.value === 'archived' ? archived.value : app.projects
   let list = base.filter((p) => {
@@ -54,7 +55,16 @@ const filtered = computed(() => {
   return list
 })
 
-const selected = computed(() => filtered.value.find((p) => p.id === selectedId.value) ?? filtered.value[0])
+/* 演示项目默认收起：项目卡片是给甲方看的，混进 demo- 数据会把经营面貌看歪 */
+const showDemo = ref(false)
+const demoHidden = computed(() => matched.value.filter((p) => isDemoId(p.id)))
+const filtered = computed(() => (showDemo.value ? matched.value : matched.value.filter((p) => !isDemoId(p.id))))
+
+const onlyDemo = computed(() => !filtered.value.length && demoHidden.value.length > 0)
+
+const selected = computed(
+  () => matched.value.find((p) => p.id === selectedId.value) ?? filtered.value[0] ?? matched.value[0],
+)
 const delayed = computed(() => filtered.value.filter((p) => projectService.isDelayed(p)).length)
 
 const statusOf = (p: Project) =>
@@ -157,10 +167,27 @@ function useTemplate(t: ProjectTemplate) {
       </div>
     </GlassCard>
 
+    <div
+      v-if="scope === 'active' && demoHidden.length && filtered.length"
+      class="mb-2.5 flex flex-wrap items-center gap-2 rounded-[14px] border border-warn/25 bg-warn/[0.07] px-3 py-2 text-[12.5px] text-ink-2"
+    >
+      <span>已收起 {{ demoHidden.length }} 个演示项目（demo- 前缀），不计入卡片与经营统计。</span>
+      <button type="button" class="ml-auto font-medium text-accent" @click="showDemo = !showDemo">
+        {{ showDemo ? '收起演示数据' : '显示演示数据' }}
+      </button>
+    </div>
+
     <div class="grid gap-3 xl:grid-cols-[1fr_380px]">
       <!-- 列表 / 卡片区 -->
       <div>
-        <GlassEmpty v-if="!filtered.length" text="没有匹配的项目" hint="试试调整筛选条件或清空搜索" />
+        <GlassEmpty
+          v-if="onlyDemo"
+          text="这里只有演示项目，已默认收起"
+          hint="演示数据不参与经营统计；需要核对时再临时显示。"
+        >
+          <GlassButton size="sm" variant="secondary" class="mt-1" @click="showDemo = true">显示演示数据</GlassButton>
+        </GlassEmpty>
+        <GlassEmpty v-else-if="!filtered.length" text="没有匹配的项目" hint="试试调整筛选条件或清空搜索" />
 
         <!-- 卡片视图 -->
         <div v-else-if="viewMode === 'card'" class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">

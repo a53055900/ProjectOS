@@ -16,6 +16,7 @@ declare module '@lucide/vue' {
   export const Binoculars: L
   export const Boxes: L
   export const Building2: L
+  export const CheckSquare: L
   export const CloudOff: L
   export const Calendar: L
   export const CalendarClock: L

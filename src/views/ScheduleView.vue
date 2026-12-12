@@ -142,6 +142,13 @@ const months = computed(() => {
   return out
 })
 
+/* 日格数字只在够宽时才显示：周/月缩放里 16px、8px 一格塞 10px 数字必然糊成一片 */
+function dayText(d: { date: string; label: string }) {
+  if (dayWidth.value >= 20) return d.label
+  if (dayWidth.value >= 14) return Number(d.date.slice(8, 10)) % 7 === 1 ? d.label : ''
+  return ''
+}
+
 function barStyle(b: { offsetDays: number; spanDays: number }) {
   /* 贴边收口：跨出时间轴右界的任务会被容器裁掉半截，这里把条形夹在轴内 */
   const limit = totalWidth.value
@@ -251,7 +258,7 @@ function goProject(id: string) {
                   :key="d.date"
                   class="day-cell"
                   :class="{ 'is-weekend': d.weekend, 'is-today': d.today }"
-                >{{ d.label }}</span>
+                >{{ dayText(d) }}</span>
               </div>
             </div>
           </div>
@@ -431,7 +438,7 @@ function goProject(id: string) {
 .day-cell {
   width: var(--dw);
   flex: 0 0 var(--dw);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 20px;
   text-align: center;
   color: var(--color-ink-3, #86868b);

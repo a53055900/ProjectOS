@@ -25,7 +25,7 @@ import { taskService } from '@/services/taskService'
 import { PRIORITY, TASK_STATUS, labelOf } from '@/constants'
 import { isOverdue, n2 } from '@/utils'
 import type { Task, TaskStatus } from '@/models'
-import { Download, Pencil, RotateCcw, Search, Trash2 } from '@lucide/vue'
+import { Check, CheckSquare, Download, Pencil, RotateCcw, Search, Trash2 } from '@lucide/vue'
 
 const app = useAppStore()
 const { empName, empOf, projName, projOptions } = useLookups()
@@ -46,6 +46,8 @@ const loadError = ref('')
 
 /* ---- 批量操作：勾选后统一改状态 / 删除，改状态与删除都要二次确认 ---- */
 const selected = ref<Set<string>>(new Set())
+/** 手机端没有常显的勾选列：由页头「批量」进入选择模式，点卡片即勾选 */
+const selectMode = ref(false)
 const selCount = computed(() => selected.value.size)
 const batchOpen = ref(false)
 const batchKind = ref<'status' | 'remove'>('status')
@@ -62,6 +64,11 @@ function toggleSelAll() {
 }
 function clearSel() {
   selected.value = new Set()
+  selectMode.value = false
+}
+function toggleSelectMode() {
+  selectMode.value = !selectMode.value
+  if (!selectMode.value) selected.value = new Set()
 }
 function askBatch(kind: 'status' | 'remove') {
   if (!selCount.value) return
@@ -342,6 +349,9 @@ function doExport() {
       @row-click="openEdit"
     >
       <template v-if="canManageTasks" #actions>
+        <GlassButton size="sm" :variant="selectMode ? 'primary' : 'secondary'" @click="toggleSelectMode">
+          <CheckSquare class="h-3.5 w-3.5" />{{ selectMode ? '退出批量' : '批量' }}
+        </GlassButton>
         <GlassButton size="sm" variant="secondary" @click="doExport">
           <Download class="h-3.5 w-3.5" />导出 Excel
         </GlassButton>
@@ -400,7 +410,11 @@ function doExport() {
         </td>
       </template>
       <template #card="{ row }: { row: Task }">
-        <div class="glass rounded-[18px] p-3.5" @click="openEdit(row)">
+        <div
+          class="glass rounded-[18px] p-3.5 transition-shadow"
+          :class="selectMode && selected.has(row.id) ? 'ring-2 ring-accent/70' : ''"
+          @click="selectMode ? toggleSel(row.id) : openEdit(row)"
+        >
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-2">
@@ -409,7 +423,16 @@ function doExport() {
               </div>
               <p class="mt-0.5 text-[12px] text-ink-3">{{ projName(row.projectId) }}</p>
             </div>
-            <div v-if="canManageTasks" class="flex shrink-0 items-center gap-1">
+            <button
+              v-if="selectMode"
+              type="button"
+              class="grid h-7 w-7 shrink-0 place-items-center rounded-full border transition-colors"
+              :class="selected.has(row.id) ? 'border-accent bg-accent text-white' : 'border-nv-5 text-transparent'"
+              :aria-label="`选择任务 ${row.name}`"
+            >
+              <Check class="h-4 w-4" />
+            </button>
+            <div v-else-if="canManageTasks" class="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
@@ -447,22 +470,38 @@ function doExport() {
         class="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 z-[88] w-[min(680px,calc(100vw-24px))] -translate-x-1/2 lg:bottom-6"
       >
         <div
-          class="flex flex-wrap items-center gap-2 rounded-[18px] border border-glass-line px-3 py-2.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+          class="flex flex-col gap-2 rounded-[18px] border border-glass-line px-3 py-2.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:flex-row sm:items-center"
           style="background: var(--dropdown-bg)"
         >
-          <span class="text-[13px] text-ink-1">已选 <span class="t-num font-semibold">{{ selCount }}</span> 项</span>
-          <button type="button" class="text-[12.5px] text-accent" @click="toggleSelAll">
-            {{ selCount === filtered.length ? '取消全选' : '全选本页' }}
-          </button>
-          <span class="mx-1 h-4 w-px bg-nv-5" />
-          <GlassSegmented
-            v-model="batchStatus"
-            size="sm"
-            :options="[{ value: 'done', label: '已完成' }, { value: 'doing', label: '进行中' }, { value: 'paused', label: '暂停' }]"
-          />
-          <GlassButton size="sm" variant="primary" @click="askBatch('status')">改状态</GlassButton>
-          <GlassButton size="sm" variant="ghost" @click="askBatch('remove')">删除</GlassButton>
-          <button type="button" class="ml-auto text-[12.5px] text-ink-3 hover:text-ink-1" @click="clearSel">取消选择</button>
+          <div class="flex items-center gap-2">
+            <span class="text-[13px] text-ink-1">已选 <span class="t-num font-semibold">{{ selCount }}</span> 项</span>
+            <button type="button" class="text-[12.5px] text-accent" @click="toggleSelAll">
+              {{ selCount === filtered.length ? '取消全选' : '全选本页' }}
+            </button>
+            <button
+              type="button"
+              class="ml-auto text-[12.5px] text-ink-3 hover:text-ink-1 sm:hidden"
+              @click="clearSel"
+            >
+              取消选择
+            </button>
+          </div>
+          <div class="flex items-center gap-2 sm:ml-auto">
+            <GlassSegmented
+              v-model="batchStatus"
+              size="sm"
+              :options="[{ value: 'done', label: '已完成' }, { value: 'doing', label: '进行中' }, { value: 'paused', label: '暂停' }]"
+            />
+            <GlassButton size="sm" variant="primary" @click="askBatch('status')">改状态</GlassButton>
+            <GlassButton size="sm" variant="ghost" @click="askBatch('remove')">删除</GlassButton>
+            <button
+              type="button"
+              class="ml-auto hidden text-[12.5px] text-ink-3 hover:text-ink-1 sm:block"
+              @click="clearSel"
+            >
+              取消选择
+            </button>
+          </div>
         </div>
       </div>
     </Transition>
