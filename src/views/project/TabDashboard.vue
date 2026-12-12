@@ -135,34 +135,34 @@ function num(v: unknown): string {
 
       <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         <div class="rounded-[16px] bg-nv-1 px-3 py-2.5">
-          <p class="text-[11px] text-ink-3">合同金额</p>
+          <p class="text-[12px] text-ink-3">合同金额</p>
           <p class="t-num mt-0.5 text-[16px] font-semibold text-accent">{{ money(m.contractAmount, true) }}</p>
         </div>
         <div class="rounded-[16px] bg-nv-1 px-3 py-2.5">
-          <p class="text-[11px] text-ink-3">预算成本</p>
+          <p class="text-[12px] text-ink-3">预算成本</p>
           <p class="t-num mt-0.5 text-[16px] font-semibold text-ink-1">{{ money(m.budgetCost, true) }}</p>
         </div>
         <button class="rounded-[16px] bg-nv-1 px-3 py-2.5 text-left transition-colors hover:bg-nv-2" @click="openCost">
-          <p class="text-[11px] text-ink-3">实际成本 ›</p>
+          <p class="text-[12px] text-ink-3">实际成本 ›</p>
           <p class="t-num mt-0.5 text-[16px] font-semibold text-warn">{{ money(m.actualCost, true) }}</p>
         </button>
         <div class="rounded-[16px] bg-nv-1 px-3 py-2.5">
-          <p class="text-[11px] text-ink-3">预计最终成本</p>
+          <p class="text-[12px] text-ink-3">预计最终成本</p>
           <p class="t-num mt-0.5 text-[16px] font-semibold text-ink-1">{{ money(m.forecastCost, true) }}</p>
         </div>
         <div class="rounded-[16px] bg-nv-1 px-3 py-2.5">
-          <p class="text-[11px] text-ink-3">实际利润</p>
+          <p class="text-[12px] text-ink-3">实际利润</p>
           <p class="t-num mt-0.5 text-[16px] font-semibold" :class="m.actualProfit >= 0 ? 'text-ok' : 'text-risk'">
             {{ money(m.actualProfit, true) }}
           </p>
         </div>
         <div class="rounded-[16px] bg-nv-1 px-3 py-2.5">
-          <p class="flex items-center gap-1 text-[11px] text-ink-3">
+          <p class="flex items-center gap-1 text-[12px] text-ink-3">
             毛利率
-            <span v-if="evm && !evm.complete" class="rounded-full bg-warn/15 px-1.5 text-[10px] text-warn">仅供参考</span>
+            <span v-if="evm && !evm.complete" class="rounded-full bg-warn/15 px-1.5 text-[12px] text-warn">仅供参考</span>
           </p>
           <p class="t-num mt-0.5 text-[16px] font-semibold" :class="m.margin >= 0 ? 'text-ok' : 'text-risk'">{{ m.margin }}%</p>
-          <p v-if="evm && !evm.complete" class="mt-0.5 text-[10.5px] leading-tight text-warn">
+          <p v-if="evm && !evm.complete" class="mt-0.5 text-[12px] leading-tight text-warn">
             成本缺 {{ evm.coverage.filter((c) => c.amount <= 0).map((c) => c.label).join('、') }}
           </p>
         </div>
@@ -170,19 +170,19 @@ function num(v: unknown): string {
 
       <div v-if="m.budgetCost > 0" class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
-          <p class="text-[11px] text-ink-3">成本偏差（预算 − 实际）</p>
+          <p class="text-[12px] text-ink-3">成本偏差（预算 − 实际）</p>
           <p class="t-num mt-0.5 text-[13.5px] font-medium" :class="m.costDeviation >= 0 ? 'text-ok' : 'text-risk'">
             {{ money(m.costDeviation) }}
           </p>
         </div>
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
-          <p class="text-[11px] text-ink-3">预计利润</p>
+          <p class="text-[12px] text-ink-3">预计利润</p>
           <p class="t-num mt-0.5 text-[13.5px] font-medium" :class="m.forecastProfit >= 0 ? 'text-ok' : 'text-risk'">
             {{ money(m.forecastProfit, true) }}
           </p>
         </div>
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
-          <p class="flex items-center gap-1 text-[11px] text-ink-3"><Wallet class="h-3 w-3" />回款 / 未回款</p>
+          <p class="flex items-center gap-1 text-[12px] text-ink-3"><Wallet class="h-3 w-3" />回款 / 未回款</p>
           <p class="t-num mt-0.5 text-[13.5px] font-medium text-ink-1">
             {{ money(m.received, true) }} / <span class="text-warn">{{ money(m.outstanding, true) }}</span>
           </p>
@@ -199,7 +199,7 @@ function num(v: unknown): string {
             <span class="t-num text-[22px] font-semibold leading-none text-ink-1">{{ m.progress }}%</span>
           </div>
           <GlassProgress :value="m.progress" size="lg" />
-          <p class="mt-2 text-[11.5px]" :class="m.progressDeviation < -5 ? 'text-risk' : 'text-ink-3'">
+          <p class="mt-2 text-[12px]" :class="m.progressDeviation < -5 ? 'text-risk' : 'text-ink-3'">
             {{ m.progressDeviation >= 0 ? '领先计划' : '落后计划' }} {{ Math.abs(m.progressDeviation) }}%
             <template v-if="m.remainDays !== null">
               · {{ m.remainDays < 0 ? `超期 ${Math.abs(m.remainDays)} 天` : `剩余 ${m.remainDays} 天` }}
@@ -238,15 +238,15 @@ function num(v: unknown): string {
       <GlassCard title="人员与工时" :subtitle="`${m.memberCount} 人 · 累计 ${Math.round(m.totalHours)} 小时`" padding="lg">
         <div class="mb-3 grid grid-cols-3 gap-2.5">
           <div class="rounded-[14px] bg-nv-1 px-3 py-2">
-            <p class="text-[11px] text-ink-3">本月工时</p>
+            <p class="text-[12px] text-ink-3">本月工时</p>
             <p class="t-num mt-0.5 text-[15px] font-semibold text-ink-1">{{ Math.round(m.monthHours) }}h</p>
           </div>
           <button class="rounded-[14px] bg-nv-1 px-3 py-2 text-left transition-colors hover:bg-nv-2" @click="openLabor">
-            <p class="text-[11px] text-ink-3">人工成本 ›</p>
+            <p class="text-[12px] text-ink-3">人工成本 ›</p>
             <p class="t-num mt-0.5 text-[15px] font-semibold text-ok">{{ money(m.laborCost, true) }}</p>
           </button>
           <div class="rounded-[14px] bg-nv-1 px-3 py-2">
-            <p class="text-[11px] text-ink-3">参与人数</p>
+            <p class="text-[12px] text-ink-3">参与人数</p>
             <p class="t-num mt-0.5 text-[15px] font-semibold text-ink-1">{{ m.memberCount }}</p>
           </div>
         </div>
@@ -275,7 +275,7 @@ function num(v: unknown): string {
         padding="lg"
       >
         <template #action>
-          <div class="flex items-center gap-2.5 text-[11.5px]">
+          <div class="flex items-center gap-2.5 text-[12px]">
             <template v-if="evm.complete">
               <span class="inline-flex items-center gap-1.5"><span class="font-mono text-accent">CPI</span><b class="font-mono text-ink-1">{{ evm.cpi.toFixed(2) }}</b></span>
               <span class="inline-flex items-center gap-1.5"><span class="font-mono text-warn">SPI</span><b class="font-mono text-ink-1">{{ evm.spi.toFixed(2) }}</b></span>
@@ -287,7 +287,7 @@ function num(v: unknown): string {
           <EChart :option="evmChartOption" :height="220" />
         </div>
         <p v-else class="py-6 text-center text-[12.5px] text-ink-3">数据点不足，无法绘制 S 曲线</p>
-        <div class="mt-3 flex flex-wrap items-center gap-3 text-[11.5px] text-ink-3">
+        <div class="mt-3 flex flex-wrap items-center gap-3 text-[12px] text-ink-3">
           <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full bg-accent"></span>PV 计划值</span>
           <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full bg-ok"></span>EV 挣值</span>
           <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full bg-warn"></span>AC 实际成本</span>
@@ -309,9 +309,9 @@ function num(v: unknown): string {
             { label: '调试', qty: m.device.debuggedQty, rate: m.device.debuggedRate, color: '#0A84FF' },
             { label: '验收', qty: m.device.acceptedQty, rate: m.device.acceptedRate, color: '#BF5AF2' },
           ]" :key="d.label" class="rounded-[16px] bg-nv-1 p-3">
-            <p class="text-[11px] text-ink-3">{{ d.label }}</p>
+            <p class="text-[12px] text-ink-3">{{ d.label }}</p>
             <p class="t-num mt-1 text-[18px] font-semibold leading-none" :style="{ color: d.color }">{{ d.rate }}%</p>
-            <p class="t-num mt-1 text-[11px] text-ink-4">{{ d.qty }} / {{ m.device.planQty }}</p>
+            <p class="t-num mt-1 text-[12px] text-ink-4">{{ d.qty }} / {{ m.device.planQty }}</p>
           </div>
         </div>
         <div v-if="m.device.criticalShortage.length" class="mt-3 rounded-[14px] bg-risk/10 p-3">
@@ -322,7 +322,7 @@ function num(v: unknown): string {
             {{ m.device.criticalShortage.map((x) => `${x.name} ${x.rate}%`).join(' · ') }}
           </p>
         </div>
-        <div class="mt-3 flex items-center gap-4 text-[11.5px] text-ink-3">
+        <div class="mt-3 flex items-center gap-4 text-[12px] text-ink-3">
           <span class="flex items-center gap-1"><Cpu class="h-3.5 w-3.5" />设备总值 {{ money(m.device.totalValue, true) }}</span>
           <span v-if="m.device.faultQty" class="text-risk">故障 {{ m.device.faultQty }}</span>
         </div>
@@ -332,19 +332,19 @@ function num(v: unknown): string {
       <GlassCard title="材料消耗" padding="lg">
         <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div class="rounded-[16px] bg-nv-1 p-3">
-            <p class="text-[11px] text-ink-3">计划用量</p>
+            <p class="text-[12px] text-ink-3">计划用量</p>
             <p class="t-num mt-1 text-[18px] font-semibold text-ink-1">{{ m.material.planQty }}</p>
           </div>
           <div class="rounded-[16px] bg-nv-1 p-3">
-            <p class="text-[11px] text-ink-3">已采购</p>
+            <p class="text-[12px] text-ink-3">已采购</p>
             <p class="t-num mt-1 text-[18px] font-semibold text-accent">{{ m.material.purchasedQty }}</p>
           </div>
           <div class="rounded-[16px] bg-nv-1 p-3">
-            <p class="text-[11px] text-ink-3">已使用</p>
+            <p class="text-[12px] text-ink-3">已使用</p>
             <p class="t-num mt-1 text-[18px] font-semibold text-warn">{{ m.material.usedQty }}</p>
           </div>
           <div class="rounded-[16px] bg-nv-1 p-3">
-            <p class="text-[11px] text-ink-3">剩余</p>
+            <p class="text-[12px] text-ink-3">剩余</p>
             <p class="t-num mt-1 text-[18px] font-semibold text-ink-1">{{ m.material.remainingQty }}</p>
           </div>
         </div>
@@ -357,19 +357,19 @@ function num(v: unknown): string {
       <GlassCard title="问题 · 风险 · 任务" padding="lg">
         <div class="grid grid-cols-3 gap-2.5">
           <div class="rounded-[16px] bg-nv-1 p-3">
-            <p class="text-[11px] text-ink-3">未关闭问题</p>
+            <p class="text-[12px] text-ink-3">未关闭问题</p>
             <p class="t-num mt-1 text-[18px] font-semibold" :class="m.issue.open ? 'text-warn' : 'text-ink-1'">{{ m.issue.open }}</p>
-            <p class="mt-1 text-[11px] text-ink-4">高风险 {{ m.issue.high }} · 逾期 {{ m.issue.overdue }}</p>
+            <p class="mt-1 text-[12px] text-ink-4">高风险 {{ m.issue.high }} · 逾期 {{ m.issue.overdue }}</p>
           </div>
           <div class="rounded-[16px] bg-nv-1 p-3">
-            <p class="text-[11px] text-ink-3">未关闭风险</p>
+            <p class="text-[12px] text-ink-3">未关闭风险</p>
             <p class="t-num mt-1 text-[18px] font-semibold" :class="m.risk.high ? 'text-risk' : 'text-ink-1'">{{ m.risk.open }}</p>
-            <p class="mt-1 text-[11px] text-ink-4">高风险 {{ m.risk.high }}</p>
+            <p class="mt-1 text-[12px] text-ink-4">高风险 {{ m.risk.high }}</p>
           </div>
           <div class="rounded-[16px] bg-nv-1 p-3">
-            <p class="text-[11px] text-ink-3">任务</p>
+            <p class="text-[12px] text-ink-3">任务</p>
             <p class="t-num mt-1 text-[18px] font-semibold text-ink-1">{{ m.task.done }}/{{ m.task.total }}</p>
-            <p class="mt-1 text-[11px] text-ink-4">逾期 {{ m.task.overdue }}</p>
+            <p class="mt-1 text-[12px] text-ink-4">逾期 {{ m.task.overdue }}</p>
           </div>
         </div>
       </GlassCard>
@@ -380,7 +380,7 @@ function num(v: unknown): string {
       <div class="max-h-[60vh] overflow-auto">
         <table class="w-full text-[12.5px]">
           <thead class="sticky top-0 bg-[var(--nv-1)]">
-            <tr class="text-left text-[11.5px] text-ink-3">
+            <tr class="text-left text-[12px] text-ink-3">
               <th v-for="c in drill?.columns" :key="c.key" class="px-3 py-2" :class="c.align === 'right' && 'text-right'">{{ c.label }}</th>
             </tr>
           </thead>

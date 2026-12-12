@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** 顶部玻璃工具条：搜索 / 待办 / 快捷新增 */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { usePermission } from '@/composables/usePermission'
 import { getStoredServerSession } from '@/data/serverSession'
@@ -16,23 +16,18 @@ import type { TodoItem } from '@/models'
 const props = defineProps<{ todoCount?: number }>()
 const emit = defineEmits<{ quickAdd: [] }>()
 
-const route = useRoute()
 const router = useRouter()
 const app = useAppStore()
 const { role, setRole } = usePermission()
 const serverSession = computed(() => getStoredServerSession())
 const canSwitchRole = computed(() => serverSession.value?.role !== 'worker')
 
-const title = computed(() => (route.meta.title as string) ?? '工作台')
 const roleOptions = ROLE_OPTIONS
 
 function onRoleChange(v?: string | number) {
   void setRole(String(v ?? 'owner') as Role)
 }
 
-const CRUMB: Record<string, string> = {
-  '/': '弱电项目工作台',
-}
 
 /* ----------------------------- 通知中心（待办 / 预警） ----------------------------- */
 const bellOpen = ref(false)
@@ -80,19 +75,15 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 
     <div class="flex items-center gap-2 lg:hidden">
       <div
-        class="grid h-7 w-7 place-items-center rounded-[10px] bg-[linear-gradient(145deg,#0A84FF,#5E5CE6)] text-white"
+        class="grid h-9 w-9 place-items-center rounded-[10px] bg-[linear-gradient(145deg,#0A84FF,#5E5CE6)] text-white"
       >
         <Hexagon class="h-3.5 w-3.5" :stroke-width="2.4" />
       </div>
     </div>
 
+    <!-- 顶栏只留产品名：页面名已经在下面的大标题里，重复一次纯属占地方 -->
     <div class="min-w-0 flex-1">
-      <p class="hidden truncate text-[13.5px] text-ink-3 sm:block">
-        {{ CRUMB[route.path] ?? '弱电项目工作台' }}
-        <span v-if="title !== '工作台'" class="text-ink-4"> / </span>
-        <span v-if="title !== '工作台'" class="text-ink-2">{{ title }}</span>
-      </p>
-      <p class="truncate text-[13.5px] font-medium text-ink-1 sm:hidden">{{ title }}</p>
+      <p class="hidden truncate text-[13.5px] text-ink-3 sm:block">弱电项目工作台</p>
     </div>
 
     <!-- 当前角色（客户端 RBAC 演示切换器） -->
@@ -116,7 +107,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
       <Search class="h-4 w-4" />
       <span class="hidden text-[12.5px] md:inline">搜索项目 / 设备 / IP…</span>
       <kbd
-        class="ml-1 hidden rounded-[6px] bg-nv-4 px-1.5 py-0.5 text-[10px] text-ink-3 lg:inline"
+        class="ml-1 hidden rounded-[6px] bg-nv-4 px-1.5 py-0.5 text-[12px] text-ink-3 lg:inline"
         >⌘K</kbd
       >
     </button>
@@ -133,7 +124,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
         <Bell class="h-4.5 w-4.5" />
         <span
           v-if="(props.todoCount ?? 0) > 0"
-          class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-risk px-1 text-[9.5px] font-semibold text-white"
+          class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-risk px-1 text-[10.5px] font-semibold text-white"
           style="animation: pulse-ring 2.4s infinite"
         >
           {{ props.todoCount }}
@@ -148,9 +139,9 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
           <div class="flex items-center justify-between border-b border-glass-line px-4 py-2.5">
             <div class="flex items-center gap-1.5">
               <span class="text-[13px] font-semibold text-ink-1">通知与待办</span>
-              <span v-if="items.length" class="rounded-full bg-nv-4 px-1.5 text-[10.5px] text-ink-3">{{ items.length }}</span>
+              <span v-if="items.length" class="rounded-full bg-nv-4 px-1.5 text-[12px] text-ink-3">{{ items.length }}</span>
             </div>
-            <span v-if="highCount" class="text-[10.5px] text-risk">{{ highCount }} 条紧急</span>
+            <span v-if="highCount" class="text-[12px] text-risk">{{ highCount }} 条紧急</span>
           </div>
 
           <div v-if="bellLoading" class="px-4 py-6 text-center text-[12px] text-ink-4">正在汇总…</div>
@@ -171,7 +162,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
                 />
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-[12.5px] text-ink-1">{{ t.title }}</span>
-                  <span class="mt-0.5 block truncate text-[11px] text-ink-4">{{ t.desc }}</span>
+                  <span class="mt-0.5 block truncate text-[12px] text-ink-4">{{ t.desc }}</span>
                 </span>
                 <ChevronRight class="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-4" />
               </button>

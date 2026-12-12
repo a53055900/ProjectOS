@@ -77,7 +77,7 @@ const statusOpt = (s: EmployeeStatus) => EMPLOYEE_STATUS.find((o: Option<Employe
             <div class="flex items-center gap-2">
               <span class="text-[13.5px] font-medium text-ink-1">{{ m.name }}</span>
               <span
-                class="rounded-full px-1.5 py-0.5 text-[10px]"
+                class="rounded-full px-1.5 py-0.5 text-[12px]"
                 :style="{
                   background: statusOpt(m.status).color + '26',
                   color: statusOpt(m.status).color,
@@ -85,20 +85,20 @@ const statusOpt = (s: EmployeeStatus) => EMPLOYEE_STATUS.find((o: Option<Employe
                 >{{ labelOf(EMPLOYEE_STATUS, m.status) }}</span
               >
             </div>
-            <p class="mt-0.5 truncate text-[11.5px] text-ink-3">{{ m.department }} · {{ m.position }}</p>
-            <p class="t-num mt-1 flex items-center gap-1 text-[11px] text-ink-4">
+            <p class="mt-0.5 truncate text-[12px] text-ink-3">{{ m.department }} · {{ m.position }}</p>
+            <p class="t-num mt-1 flex items-center gap-1 text-[12px] text-ink-4">
               <Phone class="h-3 w-3" />{{ m.phone }}
             </p>
           </div>
           <div class="shrink-0 text-right">
             <p class="t-num text-[16px] font-semibold text-ink-1">{{ hoursMap[m.id] ?? 0 }}</p>
-            <p class="text-[10.5px] text-ink-4">小时</p>
+            <p class="text-[12px] text-ink-4">小时</p>
           </div>
         </div>
         <div class="mt-2.5">
           <GlassProgress :value="((hoursMap[m.id] ?? 0) / maxHours) * 100" size="thin" tone="ok" />
         </div>
-        <p class="mt-1.5 text-[11px] text-ink-4">负责任务 {{ taskMap[m.id] ?? 0 }} 条 · {{ m.skill }}</p>
+        <p class="mt-1.5 text-[12px] text-ink-4">负责任务 {{ taskMap[m.id] ?? 0 }} 条 · {{ m.skill }}</p>
       </li>
     </ul>
   </GlassCard>

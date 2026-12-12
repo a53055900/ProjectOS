@@ -203,9 +203,9 @@ async function remove(row: Settlement) {
       <GlassCard padding="md" class="mb-4">
         <div class="grid gap-2 sm:grid-cols-4">
           <div v-for="t in summary?.byType ?? []" :key="t.type" class="rounded-[14px] bg-nv-2/60 px-3 py-2">
-            <div class="text-[11.5px] text-ink-4">{{ t.type }} · {{ t.count }} 笔</div>
+            <div class="text-[12px] text-ink-4">{{ t.type }} · {{ t.count }} 笔</div>
             <div class="t-num mt-0.5 text-[15px] font-semibold text-ink-1">{{ money(t.submitted) }}</div>
-            <div class="t-num text-[11px] text-ink-4">审定 {{ money(t.approved) }}</div>
+            <div class="t-num text-[12px] text-ink-4">审定 {{ money(t.approved) }}</div>
           </div>
         </div>
       </GlassCard>
@@ -222,7 +222,7 @@ async function remove(row: Settlement) {
                 <GlassBadge :label="r.type" size="xs" :tone="r.type === '收入结算' ? 'accent' : 'idle'" />
                 <GlassBadge :label="r.status" size="xs" :tone="STATUS_TONE[r.status]" />
                 <span class="text-[13.5px] font-medium text-ink-1">{{ r.counterparty }}</span>
-                <span class="text-[11.5px] text-ink-4">{{ r.period }}</span>
+                <span class="text-[12px] text-ink-4">{{ r.period }}</span>
               </div>
               <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-3">
                 <span>送审 <b class="t-num text-ink-1">{{ money(r.submittedAmount) }}</b></span>

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "created": "2026-12-12T10:07:35",
+  "query": "审查并优化整体项目的UI及动效。优化项列出信息我来确认。确认前先给项目打分。",
+  "contract": {
+    "query": "审查并优化整体项目的UI及动效。优化项列出信息我来确认。确认前先给项目打分。",
+    "artifactClass": "web",
+    "surface": "web-site",
+    "provenance": "ambiguous",
+    "operation": "revise",
+    "handoff": [
+      "html",
+      "doc"
+    ],
+    "count": {
+      "unit": "模块",
+      "n": null,
+      "mode": "target",
+      "source": "载体默认"
+    },
+    "canvas": {
+      "w": 1440,
+      "h": 900,
+      "source": "载体默认"
+    },
+    "ledger": [],
+    "attachments": [],
+    "skeleton": "web",
+    "title": "审查并优化整体项目的UI及动效 · 设计方案",
+    "workdir": "/home/user/work/projectos-app/ui-design-runs/审查并优化整体项目的UI-20261212-100735-402f",
+    "deliverables": {
+      "doc": {
+        "proposal": "doc/proposal.xml",
+        "canvases": [
+          "doc/canvas-a.html",
+          "doc/canvas-b.html"
+        ],
+        "cover": "doc/cover.html",
+        "coverImage": "shots/cover.jpg",
+        "required": true,
+        "note": "设计思路、设计想法、设计语言、为什么这么设计；窄栏排版画布，像一份印出来的专题"
+      },
+      "product": {
+        "path": "site/index.html",
+        "profile": "web",
+        "required": true,
+        "shape": null,
+        "h5Shape": null,
+        "note": "宽屏可运行网页 1440×900"
+      }
+    },
+    "assetPlan": [
+      {
+        "role": "hero-bg",
+        "how": "image_gen",
+        "slot": "full-bleed",
+        "why": "首屏满版氛围，文字压在上面"
+      },
+      {
+        "role": "icon-set",
+        "how": "svg",
+        "slot": "inline",
+        "why": "图标必须用 SVG——生图出不了透明底"
+      },
+      {
+        "role": "texture",
+        "how": "css",
+        "slot": "layer",
+        "why": "底纹用 CSS 画，不占素材预算"
+      },
+      {
+        "role": "scene-01",
+        "how": "image_gen",
+        "slot": "full-bleed",
+        "why": "一张能定调的场景"
+      }
+    ],
+    "minVisualAssets": 8,
+    "frozen": "2026-12-12T10:07:35",
+    "hash": "7724b4ec828468d8"
+  },
+  "style": null,
+  "receipts": {
+    "shot": [],
+    "observe": [],
+    "check": [],
+    "publish": [],
+    "read": []
+  },
+  "delivery": null
+}

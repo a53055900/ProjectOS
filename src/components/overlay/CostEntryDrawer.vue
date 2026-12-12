@@ -304,7 +304,7 @@ const byCategory = computed(() => {
             选择 CSV 文件
             <input type="file" accept=".csv,.txt,.tsv,text/csv" class="hidden" @change="onPickFile" />
           </label>
-          <span class="text-[11.5px] text-ink-4">{{ bulkFileName || 'Excel 里「另存为 CSV」即可，自动识别 GBK' }}</span>
+          <span class="text-[12px] text-ink-4">{{ bulkFileName || 'Excel 里「另存为 CSV」即可，自动识别 GBK' }}</span>
         </div>
       </div>
     </template>
@@ -319,12 +319,12 @@ const byCategory = computed(() => {
           @click="projectId = c.id"
         >
           <div class="text-[12.5px] font-medium text-ink-1">{{ c.name }}</div>
-          <div class="t-num mt-1 text-[11.5px] text-ink-4">合同 {{ money(c.contract) }}</div>
-          <div class="t-num text-[11.5px] text-ink-4">已发生 {{ money(c.cost) }}</div>
+          <div class="t-num mt-1 text-[12px] text-ink-4">合同 {{ money(c.contract) }}</div>
+          <div class="t-num text-[12px] text-ink-4">已发生 {{ money(c.cost) }}</div>
           <div class="mt-1.5">
             <GlassProgress :value="Math.min(100, c.usage)" :tone="c.usage >= 100 ? 'risk' : c.usage >= 80 ? 'warn' : 'accent'" size="thin" />
           </div>
-          <div class="t-num mt-1 flex justify-between text-[11px] text-ink-4">
+          <div class="t-num mt-1 flex justify-between text-[12px] text-ink-4">
             <span>预算 {{ money(c.budget) }}</span>
             <span>执行 {{ c.usage }}%</span>
           </div>
@@ -334,7 +334,7 @@ const byCategory = computed(() => {
       <div class="mt-3 rounded-[14px] bg-nv-2/50 p-3">
         <div class="mb-1.5 flex items-baseline justify-between">
           <b class="text-[12.5px] text-ink-1">当前项目成本结构</b>
-          <span class="text-[11.5px] text-ink-4">毛利 {{ money((cur?.contract ?? 0) - (cur?.cost ?? 0)) }} · 毛利率 {{ cur?.margin ?? 0 }}%</span>
+          <span class="text-[12px] text-ink-4">毛利 {{ money((cur?.contract ?? 0) - (cur?.cost ?? 0)) }} · 毛利率 {{ cur?.margin ?? 0 }}%</span>
         </div>
         <div v-if="!byCategory.length" class="text-[12px] text-ink-4">还没有成本记录</div>
         <div v-for="c in byCategory" :key="c.label" class="flex items-center gap-2 py-1 text-[12px] text-ink-3">
@@ -347,7 +347,7 @@ const byCategory = computed(() => {
 
       <p
         v-if="cur && cur.budget > 0 && cur.usage < 30"
-        class="mt-2 rounded-[12px] bg-warn/10 p-2.5 text-[11.5px] leading-relaxed text-warn"
+        class="mt-2 rounded-[12px] bg-warn/10 p-2.5 text-[12px] leading-relaxed text-warn"
       >
         预算执行率只有 {{ cur.usage }}%（预算 {{ money(cur.budget) }}，已录 {{ money(cur.cost) }}）。大概率是实际支出没录全，
         这样算出的毛利率会虚高。建议先把材料、人工、分包票据用「批量 / 导入」补齐。

@@ -1,0 +1,32 @@
+{
+  "query": "审查并优化整体项目的UI及动效。优化项列出信息我来确认。确认前先给项目打分。",
+  "signature": {
+    "ground": null,
+    "typeVoice": null,
+    "imageWorld": null,
+    "layoutLogic": null,
+    "colorStrategy": null,
+    "motionVoice": null
+  },
+  "why": {
+    "ground": "query 没给这一维的信号 —— 由你按内容定",
+    "typeVoice": "query 没给这一维的信号 —— 由你按内容定",
+    "imageWorld": "query 没给这一维的信号 —— 由你按内容定",
+    "layoutLogic": "query 没给这一维的信号 —— 由你按内容定",
+    "colorStrategy": "query 没给这一维的信号 —— 由你按内容定",
+    "motionVoice": "query 没给这一维的信号 —— 由你按内容定"
+  },
+  "open": [
+    "ground",
+    "typeVoice",
+    "imageWorld",
+    "layoutLogic",
+    "colorStrategy",
+    "motionVoice"
+  ],
+  "divergence": {
+    "vsRecent": [],
+    "min": null,
+    "require": 3
+  }
+}

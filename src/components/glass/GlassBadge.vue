@@ -36,8 +36,8 @@ const TONE_FG = {
 } as const
 
 const SIZE = {
-  xs: 'h-5 px-2 text-[10.5px]',
-  sm: 'h-6 px-2.5 text-[11.5px]',
+  xs: 'h-5 px-2 text-[12px]',
+  sm: 'h-6 px-2.5 text-[12px]',
   md: 'h-7 px-3 text-[12.5px]',
 } as const
 </script>

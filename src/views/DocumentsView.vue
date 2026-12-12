@@ -197,14 +197,14 @@ async function submitUpload() {
         >
           <component :is="iconFor(d)" class="h-5 w-5" />
           <span
-            class="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full px-1.5 py-[1px] text-[9px] font-semibold leading-[14px] text-white"
+            class="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full px-1.5 py-[1px] text-[10px] font-semibold leading-[14px] text-white"
             :style="{ background: colorFor(d) }"
             >{{ extLabel(d) }}</span
           >
         </span>
         <button type="button" class="min-w-0 flex-1 text-left" @click="openPreview(d)">
           <p class="truncate text-[13.5px] font-medium text-ink-1">{{ d.name }}</p>
-          <p class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-ink-3">
+          <p class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-3">
             <GlassBadge :label="labelOf(DOC_CATEGORY, d.category)" :color="colorOf(DOC_CATEGORY, d.category)" size="xs" />
             <span>{{ formatBytes(d.size) }}</span>
             <span>{{ empName(d.uploadedBy) }}</span>
@@ -253,8 +253,8 @@ async function submitUpload() {
         >
           <Upload class="h-5 w-5" />
           <span>{{ upFile ? upFile.name : '点击选择文件' }}</span>
-          <span v-if="upFile" class="text-[11.5px] text-ink-4">{{ formatBytes(upFile.size) }} · {{ metaOf(upFile.name, upFile.type).label }}</span>
-          <span v-else class="text-[11.5px] text-ink-4">图片 / PDF / Word / Excel / PPT / 压缩包</span>
+          <span v-if="upFile" class="text-[12px] text-ink-4">{{ formatBytes(upFile.size) }} · {{ metaOf(upFile.name, upFile.type).label }}</span>
+          <span v-else class="text-[12px] text-ink-4">图片 / PDF / Word / Excel / PPT / 压缩包</span>
         </button>
       </div>
       <template #footer>

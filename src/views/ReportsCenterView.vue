@@ -227,7 +227,7 @@ const summary = computed(() => ({
             </span>
             <div>
               <h3 class="text-[14.5px] font-semibold text-ink-1">{{ c.title }}</h3>
-              <p class="mt-0.5 text-[11.5px] text-ink-4">{{ c.desc }}</p>
+              <p class="mt-0.5 text-[12px] text-ink-4">{{ c.desc }}</p>
             </div>
           </div>
           <span class="t-num text-[18px] font-semibold text-ink-1">{{ c.count.toLocaleString() }}</span>
@@ -235,12 +235,12 @@ const summary = computed(() => ({
 
         <div class="mt-3 flex items-center justify-between border-t border-t-glass-nv-line pt-3">
           <span
-            class="rounded-full px-2 py-0.5 text-[11.5px] font-medium"
+            class="rounded-full px-2 py-0.5 text-[12px] font-medium"
             :class="[TONE[c.tone].bg, TONE[c.tone].text]"
           >
             {{ c.highlight }}
           </span>
-          <span class="text-[11.5px] text-ink-4 group-hover:text-ink-2">进入模块 →</span>
+          <span class="text-[12px] text-ink-4 group-hover:text-ink-2">进入模块 →</span>
         </div>
       </GlassCard>
     </div>

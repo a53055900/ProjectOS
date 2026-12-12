@@ -45,7 +45,7 @@ const title = computed(() => (props.doc ? `${props.doc.kind === 'in' ? '入库�
         v-if="doc.voidedAt"
         class="flex items-start gap-2 rounded-[14px] border border-risk/30 bg-risk/8 px-3 py-2.5"
       >
-        <span class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-risk/15 text-[10px] font-bold text-risk">×</span>
+        <span class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-risk/15 text-[12px] font-bold text-risk">×</span>
         <div class="min-w-0 text-[12px] leading-relaxed">
           <p class="font-medium text-risk">本单据已作废</p>
           <p class="text-ink-2">
@@ -57,19 +57,19 @@ const title = computed(() => (props.doc ? `${props.doc.kind === 'in' ? '入库�
       </div>
       <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div class="glass rounded-[14px] px-3 py-2.5">
-          <p class="text-[11px] text-ink-4">业务类型</p>
+          <p class="text-[12px] text-ink-4">业务类型</p>
           <p class="text-[13px] font-medium text-ink-1">{{ labelOf(STOCK_TX_TYPE, doc.txType) }}</p>
         </div>
         <div class="glass rounded-[14px] px-3 py-2.5">
-          <p class="text-[11px] text-ink-4">单据日期</p>
+          <p class="text-[12px] text-ink-4">单据日期</p>
           <p class="t-num text-[13px] font-medium text-ink-1">{{ doc.date }}</p>
         </div>
         <div class="glass rounded-[14px] px-3 py-2.5">
-          <p class="text-[11px] text-ink-4">数量合计</p>
+          <p class="text-[12px] text-ink-4">数量合计</p>
           <p class="t-num text-[13px] font-medium text-ink-1">{{ totalQty }}</p>
         </div>
         <div class="glass rounded-[14px] px-3 py-2.5">
-          <p class="text-[11px] text-ink-4">金额合计</p>
+          <p class="text-[12px] text-ink-4">金额合计</p>
           <p class="t-num text-[13px] font-medium text-ink-1">{{ money(doc.amount || totalAmount) }}</p>
         </div>
       </div>
@@ -128,16 +128,16 @@ const title = computed(() => (props.doc ? `${props.doc.kind === 'in' ? '入库�
         <div v-for="(l, i) in rows" :key="i" class="flex items-center justify-between border-t border-glass-line/60 py-2 first:border-t-0">
           <div class="min-w-0">
             <p class="truncate text-[13px] text-ink-1">{{ l.materialName || '—' }}</p>
-            <p class="text-[11.5px] text-ink-4">{{ l.spec || '—' }} · {{ l.unit || '件' }}</p>
+            <p class="text-[12px] text-ink-4">{{ l.spec || '—' }} · {{ l.unit || '件' }}</p>
           </div>
           <div class="ml-3 shrink-0 text-right">
             <p class="t-num text-[13px] text-ink-1">{{ l.quantity }} × {{ money(l.unitPrice) }}</p>
-            <p class="t-num text-[11.5px] text-ink-4">{{ money(l.quantity * l.unitPrice) }}</p>
+            <p class="t-num text-[12px] text-ink-4">{{ money(l.quantity * l.unitPrice) }}</p>
           </div>
         </div>
       </div>
 
-      <p class="text-[11.5px] text-ink-4">
+      <p class="text-[12px] text-ink-4">
         本单据已生成 {{ rows.length }} 条库存流水；在库存流水列表里点单号即可回看本页。
       </p>
 

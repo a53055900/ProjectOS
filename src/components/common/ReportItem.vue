@@ -22,14 +22,14 @@ const { empName, empOf, projName } = useLookups()
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-[13.5px] font-medium text-ink-1">{{ empName(report.employeeId) }}</span>
-          <span class="text-[11.5px] text-ink-4">{{ empOf(report.employeeId)?.position }}</span>
+          <span class="text-[12px] text-ink-4">{{ empOf(report.employeeId)?.position }}</span>
           <GlassBadge :label="`${report.hours}h`" tone="accent" size="xs" :dot="false" />
-          <span class="t-num text-[11.5px] text-ink-4">{{ relativeDay(report.date) }}</span>
+          <span class="t-num text-[12px] text-ink-4">{{ relativeDay(report.date) }}</span>
         </div>
 
-        <p v-if="showProject" class="mt-0.5 truncate text-[11.5px] text-ink-3">{{ projName(report.projectId) }}</p>
+        <p v-if="showProject" class="mt-0.5 truncate text-[12px] text-ink-3">{{ projName(report.projectId) }}</p>
 
-        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-4">
+        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-4">
           <span class="inline-flex items-center gap-1"><MapPin class="h-3 w-3" />{{ report.location || '—' }}</span>
           <span class="t-num inline-flex items-center gap-1">
             <Clock class="h-3 w-3" />{{ report.startTime }} - {{ report.endTime }}
@@ -40,7 +40,7 @@ const { empName, empOf, projName } = useLookups()
 
         <p
           v-if="report.problems"
-          class="mt-2 flex items-start gap-1.5 rounded-[12px] bg-warn/10 px-2.5 py-1.5 text-[11.5px] text-warn"
+          class="mt-2 flex items-start gap-1.5 rounded-[12px] bg-warn/10 px-2.5 py-1.5 text-[12px] text-warn"
         >
           <TriangleAlert class="mt-0.5 h-3.5 w-3.5 shrink-0" />{{ report.problems }}
         </p>

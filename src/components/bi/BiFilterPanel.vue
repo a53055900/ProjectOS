@@ -120,7 +120,7 @@ function clear() { bi.reset() }
     <div class="flex flex-wrap items-center gap-2 max-sm:gap-1.5">
       <span class="flex items-center gap-1.5 pr-1 text-[13px] font-medium text-ink-1 max-sm:text-[12.5px]">
         <SlidersHorizontal class="h-4 w-4 text-ink-3" /> 筛选
-        <span v-if="activeCount" class="rounded-full bg-accent/12 px-1.5 py-0.5 text-[11px] text-accent">{{ activeCount }}</span>
+        <span v-if="activeCount" class="rounded-full bg-accent/12 px-1.5 py-0.5 text-[12px] text-accent">{{ activeCount }}</span>
       </span>
 
       <GlassSelectMenu
@@ -171,7 +171,7 @@ function clear() { bi.reset() }
       >
         <template #extra>
           <div class="mt-1 rounded-[14px] border border-glass-line/70 bg-nv-1/60 p-2">
-            <p class="mb-1.5 px-1 text-[11px] text-ink-4">自定义区间</p>
+            <p class="mb-1.5 px-1 text-[12px] text-ink-4">自定义区间</p>
             <div class="flex items-center gap-1.5">
               <input
                 v-model="bi.filter.dateStart"

@@ -171,7 +171,7 @@ const criticalChain = computed(() =>
     <!-- 阶段进度 -->
     <GlassCard title="阶段进度" :subtitle="`共 ${project.phases.length} 个阶段`" padding="lg">
       <template #action>
-        <div class="flex flex-wrap items-center gap-3 text-[11.5px] text-ink-3">
+        <div class="flex flex-wrap items-center gap-3 text-[12px] text-ink-3">
           <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full" style="background:linear-gradient(90deg,#30D15855,#30D158)"></span>正常</span>
           <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5" style="background:repeating-linear-gradient(45deg,#FF453A88 0 3px,#FF453Acc 3px 6px)"></span>延期</span>
           <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rotate-45 border border-accent bg-surface-1"></span>里程碑</span>
@@ -182,7 +182,7 @@ const criticalChain = computed(() =>
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span
-                class="t-num grid h-6 w-6 place-items-center rounded-full text-[11px] font-medium"
+                class="t-num grid h-6 w-6 place-items-center rounded-full text-[12px] font-medium"
                 :style="{
                   background: ph.status === 'done' ? '#30D15826' : ph.status === 'doing' ? '#0A84FF26' : '#8E8E9326',
                   color: ph.status === 'done' ? '#5EE08A' : ph.status === 'doing' ? '#4DA3FF' : '#AEAEB2',
@@ -206,7 +206,7 @@ const criticalChain = computed(() =>
               :tone="ph.status === 'done' ? 'ok' : ph.status === 'doing' ? 'accent' : 'idle'"
             />
           </div>
-          <p class="t-num mt-2 text-[11.5px] text-ink-4">{{ fmtDate(ph.start, 'MM-DD') }} → {{ fmtDate(ph.end, 'MM-DD') }}</p>
+          <p class="t-num mt-2 text-[12px] text-ink-4">{{ fmtDate(ph.start, 'MM-DD') }} → {{ fmtDate(ph.end, 'MM-DD') }}</p>
         </div>
       </div>
     </GlassCard>
@@ -216,30 +216,30 @@ const criticalChain = computed(() =>
       <div class="flex flex-wrap items-center gap-3">
         <div class="rounded-[16px] bg-nv-1 px-4 py-3 text-center">
           <div class="t-num text-[20px] font-semibold text-ink-1">{{ cpm.projectFinish }}</div>
-          <div class="text-[11px] text-ink-3">总工期（天）</div>
+          <div class="text-[12px] text-ink-3">总工期（天）</div>
         </div>
         <div class="rounded-[16px] bg-nv-1 px-4 py-3 text-center">
           <div class="t-num text-[20px] font-semibold" :style="{ color: 'var(--critical)' }">
             {{ cpm.criticalIds.length }}
           </div>
-          <div class="text-[11px] text-ink-3">关键任务</div>
+          <div class="text-[12px] text-ink-3">关键任务</div>
         </div>
         <div class="rounded-[16px] bg-nv-1 px-4 py-3 text-center">
           <div class="t-num text-[20px] font-semibold text-ink-1">{{ rows.length }}</div>
-          <div class="text-[11px] text-ink-3">进行中任务</div>
+          <div class="text-[12px] text-ink-3">进行中任务</div>
         </div>
         <div class="min-w-0 flex-1">
-          <p class="mb-1 text-[11.5px] text-ink-3">关键任务链</p>
+          <p class="mb-1 text-[12px] text-ink-3">关键任务链</p>
           <div class="flex flex-wrap items-center gap-1.5">
             <template v-for="(c, i) in criticalChain" :key="c.id">
               <span
                 v-if="i < 10"
-                class="inline-flex max-w-[160px] items-center gap-1 truncate rounded-full bg-nv-2 px-2.5 py-1 text-[11.5px] text-ink-2"
+                class="inline-flex max-w-[160px] items-center gap-1 truncate rounded-full bg-nv-2 px-2.5 py-1 text-[12px] text-ink-2"
               >
                 <span class="h-1.5 w-1.5 shrink-0 rounded-full" :style="{ background: 'var(--critical)' }" />
                 <span class="truncate">{{ c.name }}</span>
               </span>
-              <span v-if="i === 10" class="text-[11.5px] text-ink-4">… +{{ criticalChain.length - 10 }}</span>
+              <span v-if="i === 10" class="text-[12px] text-ink-4">… +{{ criticalChain.length - 10 }}</span>
             </template>
             <span v-if="!criticalChain.length" class="text-[12px] text-ink-4">暂无依赖关系</span>
           </div>
@@ -258,13 +258,13 @@ const criticalChain = computed(() =>
         >
           {{ showDeps ? '隐藏依赖关系' : '显示依赖关系' }}
         </button>
-        <span class="flex items-center gap-1.5 text-[11.5px] text-ink-3">
+        <span class="flex items-center gap-1.5 text-[12px] text-ink-3">
           <span class="h-2 w-4 rounded-full" :style="{ background: 'var(--critical)' }" />关键路径
         </span>
-        <span v-for="s in TASK_STATUS" :key="s.value" class="flex items-center gap-1.5 text-[11.5px] text-ink-3">
+        <span v-for="s in TASK_STATUS" :key="s.value" class="flex items-center gap-1.5 text-[12px] text-ink-3">
           <span class="h-2 w-4 rounded-full" :style="{ background: s.color }" />{{ s.label }}
         </span>
-        <span class="flex items-center gap-1.5 text-[11.5px] text-ink-3">
+        <span class="flex items-center gap-1.5 text-[12px] text-ink-3">
           <span class="h-3 w-[2px] bg-risk" />今天
         </span>
       </div>
@@ -272,7 +272,7 @@ const criticalChain = computed(() =>
       <div class="overflow-hidden rounded-[18px] border border-glass-line">
         <!-- 月份刻度 -->
         <div class="flex border-b border-glass-line bg-nv-1">
-          <div class="w-[168px] shrink-0 border-r border-glass-line px-3 py-2 text-[11px] text-ink-3 sm:w-[220px]">
+          <div class="w-[168px] shrink-0 border-r border-glass-line px-3 py-2 text-[12px] text-ink-3 sm:w-[220px]">
             任务
           </div>
           <div class="relative h-8 flex-1">
@@ -282,7 +282,7 @@ const criticalChain = computed(() =>
               class="absolute top-0 h-full border-r border-nv-line px-1.5 py-2"
               :style="{ left: m.left + '%', width: m.width + '%' }"
             >
-              <span class="t-num text-[10.5px] text-ink-4">{{ m.label }}</span>
+              <span class="t-num text-[12px] text-ink-4">{{ m.label }}</span>
             </div>
           </div>
         </div>
@@ -325,7 +325,7 @@ const criticalChain = computed(() =>
           >
             <div data-label class="w-[168px] shrink-0 border-r border-glass-line px-3 py-2.5 sm:w-[220px]">
               <p class="truncate text-[12.5px] text-ink-1" :title="t.name">{{ t.name }}</p>
-              <p class="truncate text-[10.5px] text-ink-4">{{ empName(t.ownerId) }}</p>
+              <p class="truncate text-[12px] text-ink-4">{{ empName(t.ownerId) }}</p>
             </div>
             <div data-plot class="relative h-11 flex-1">
               <div
@@ -368,7 +368,7 @@ const criticalChain = computed(() =>
                   :style="{ width: t.progress + '%' }"
                 />
                 <span
-                  class="absolute inset-y-0 left-2 flex items-center text-[10px] font-medium text-white/90"
+                  class="absolute inset-y-0 left-2 flex items-center text-[12px] font-medium text-white/90"
                   >{{ t.progress }}%</span
                 >
               </div>

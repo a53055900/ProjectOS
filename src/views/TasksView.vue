@@ -41,6 +41,7 @@ const pid = computed<string>({
 })
 const tasks = ref<Task[]>([])
 const loading = ref(true)
+const loadError = ref('')
 const sheetOpen = ref(false)
 const editing = ref<Partial<Task> | null>(null)
 
@@ -97,8 +98,14 @@ const columns = [
 
 async function load() {
   loading.value = true
-  tasks.value = pid.value ? await taskService.byProject(pid.value) : await taskService.list()
-  loading.value = false
+  loadError.value = ''
+  try {
+    tasks.value = pid.value ? await taskService.byProject(pid.value) : await taskService.list()
+  } catch (e) {
+    loadError.value = e instanceof Error ? e.message : '请稍后重试'
+  } finally {
+    loading.value = false
+  }
 }
 onMounted(load)
 
@@ -224,8 +231,11 @@ function doExport() {
   <div class="page-surface anim-in">
     <PageHeader
       title="施工任务"
-      :subtitle="`共 ${tasks.length} 条 · 已完成 ${tasks.filter((t) => t.status === 'done').length} 条 · 当前筛选 ${filtered.length} 条`"
-    />
+      :subtitle="`共 ${tasks.length} 条 · 已完成 ${tasks.filter((t) => t.status === 'done').length} 条 · 当前筛选 ${filtered.length} 条`">
+      <template #actions>
+        <GlassButton v-if="canManageTasks" variant="primary" size="sm" @click="openCreate">新增任务</GlassButton>
+      </template>
+    </PageHeader>
 
     <GlassCard padding="sm" class="mb-3">
       <!-- 搜索：手机占满一行 -->
@@ -272,15 +282,16 @@ function doExport() {
           </GlassButton>
         </MobileFilterGroup>
       </div>
-      <p class="mt-2 text-[11.5px] text-ink-3">共 <span class="t-num text-ink-2">{{ filtered.length }}</span> / {{ tasks.length }} 条</p>
+      <p class="mt-2 text-[12px] text-ink-3">共 <span class="t-num text-ink-2">{{ filtered.length }}</span> / {{ tasks.length }} 条</p>
     </GlassCard>
 
     <CrudTable
+      :error="loadError"
+      @retry="load"
       :columns="columns"
       :rows="filtered"
       :loading="loading"
       :row-key="(r: Task) => r.id"
-      :new-label="canManageTasks ? '新增任务' : undefined"
       empty-text="暂无任务"
       @new="openCreate"
       @row-click="openEdit"
@@ -296,11 +307,11 @@ function doExport() {
             <span class="text-[13.5px] font-medium text-ink-1">{{ row.name }}</span>
             <span
               v-if="overdue(row)"
-              class="rounded-full bg-risk/18 px-2 py-0.5 text-[10.5px] text-risk"
+              class="rounded-full bg-risk/18 px-2 py-0.5 text-[12px] text-risk"
               >逾期</span
             >
           </div>
-          <span v-if="row.status === 'doing'" class="text-[11px] text-accent">进行中</span>
+          <span v-if="row.status === 'doing'" class="text-[12px] text-accent">进行中</span>
         </td>
         <td class="px-4 py-3 text-ink-2">{{ projName(row.projectId) }}</td>
         <td class="px-4 py-3">
@@ -315,7 +326,7 @@ function doExport() {
         <td class="px-4 py-3">
           <div class="flex items-center gap-2">
             <div class="flex-1"><GlassProgress :value="row.progress" size="thin" /></div>
-            <span class="t-num w-9 shrink-0 text-right text-[11.5px] text-ink-2">{{ row.progress }}%</span>
+            <span class="t-num w-9 shrink-0 text-right text-[12px] text-ink-2">{{ row.progress }}%</span>
           </div>
         </td>
         <td class="px-4 py-3 text-center">
@@ -339,9 +350,9 @@ function doExport() {
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <span class="text-[13.5px] font-medium text-ink-1">{{ row.name }}</span>
-                <span v-if="overdue(row)" class="rounded-full bg-risk/18 px-2 py-0.5 text-[10.5px] text-risk">逾期</span>
+                <span v-if="overdue(row)" class="rounded-full bg-risk/18 px-2 py-0.5 text-[12px] text-risk">逾期</span>
               </div>
-              <p class="mt-0.5 text-[11.5px] text-ink-3">{{ projName(row.projectId) }}</p>
+              <p class="mt-0.5 text-[12px] text-ink-3">{{ projName(row.projectId) }}</p>
             </div>
             <div v-if="canManageTasks" class="flex shrink-0 items-center gap-1">
               <button
@@ -363,11 +374,11 @@ function doExport() {
           <div class="mt-2 flex flex-wrap items-center gap-2">
             <GlassBadge :label="statusOpt(row.status).label" :tone="statusOpt(row.status).tone" size="xs" />
             <GlassBadge :label="labelOf(PRIORITY, row.priority) + '优先'" :tone="PRIORITY_TONE[row.priority]" size="xs" :dot="false" />
-            <span class="t-num text-[11.5px] text-ink-3">截止 {{ row.dueDate }}</span>
+            <span class="t-num text-[12px] text-ink-3">截止 {{ row.dueDate }}</span>
           </div>
           <div class="mt-2 flex items-center gap-2">
             <div class="flex-1"><GlassProgress :value="row.progress" size="thin" /></div>
-            <span class="t-num w-9 shrink-0 text-right text-[11.5px] text-ink-2">{{ row.progress }}%</span>
+            <span class="t-num w-9 shrink-0 text-right text-[12px] text-ink-2">{{ row.progress }}%</span>
           </div>
         </div>
       </template>

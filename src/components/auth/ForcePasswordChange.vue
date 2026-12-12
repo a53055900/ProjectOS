@@ -132,7 +132,7 @@ watch(
             :class="i <= strength ? strengthTone : 'bg-nv-4'"
           />
         </div>
-        <span class="w-10 text-right text-[11px] text-ink-3">{{ strengthLabel }}</span>
+        <span class="w-10 text-right text-[12px] text-ink-3">{{ strengthLabel }}</span>
       </div>
 
       <GlassField label="确认新密码" required>

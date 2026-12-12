@@ -354,10 +354,10 @@ onMounted(load)
                 <GlassBadge :label="isAdmin ? '管理员' : (profile.employee?.position || '一线员工')" tone="accent" size="xs" :dot="false" />
                 <GlassBadge v-if="profile.account.needsActivation" label="待激活" tone="warn" size="xs" />
               </div>
-              <p class="mt-0.5 text-[11.5px] text-ink-3">
+              <p class="mt-0.5 text-[12px] text-ink-3">
                 登录账号 {{ profile.account.username }}<span v-if="profile.employee?.code"> · 工号 {{ profile.employee.code }}</span>
               </p>
-              <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+              <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
                 <button type="button" class="text-accent hover:opacity-70" :disabled="uploading" @click="pickAvatar">
                   {{ avatarFileId ? '更换头像' : '上传头像' }}
                 </button>
@@ -374,7 +374,7 @@ onMounted(load)
               </div>
             </div>
             <div class="w-full sm:w-40">
-              <div class="mb-1 flex items-center justify-between text-[11px] text-ink-3">
+              <div class="mb-1 flex items-center justify-between text-[12px] text-ink-3">
                 <span>资料完整度</span>
                 <span class="t-num">{{ completeness }}%</span>
               </div>
@@ -390,7 +390,7 @@ onMounted(load)
           <!-- 档案信息：管理员维护，只读展示 -->
           <div v-if="!isAdmin" class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div v-for="kv in archive" :key="kv.label" class="rounded-[12px] bg-nv-2/60 px-2.5 py-1.5 leading-tight">
-              <p class="text-[10.5px] text-ink-4">{{ kv.label }}</p>
+              <p class="text-[12px] text-ink-4">{{ kv.label }}</p>
               <p class="truncate text-[12.5px] text-ink-2" :title="kv.value">{{ kv.value || '—' }}</p>
             </div>
           </div>
@@ -422,7 +422,7 @@ onMounted(load)
 
               <div>
                 <GlassInput v-model="form.certName" label="主要证书" placeholder="比如 高压电工证 / 登高证" @update:model-value="onEdit" />
-                <p v-if="certStatus" class="mt-1.5 flex items-center gap-1 text-[11px]" :class="{
+                <p v-if="certStatus" class="mt-1.5 flex items-center gap-1 text-[12px]" :class="{
                   'text-risk': certStatus.tone === 'risk',
                   'text-warn': certStatus.tone === 'warn',
                   'text-ink-4': certStatus.tone === 'ok',
@@ -434,7 +434,7 @@ onMounted(load)
               </div>
               <div>
                 <GlassInput v-model="form.certExpiry" type="date" label="证书有效期至" @update:model-value="onEdit" />
-                <p class="mt-1.5 flex items-center gap-1 text-[11px] text-ink-4">
+                <p class="mt-1.5 flex items-center gap-1 text-[12px] text-ink-4">
                   <CalendarClock class="h-3 w-3" /> 到期前 30 天会在这里标红提醒
                 </p>
               </div>
@@ -446,13 +446,13 @@ onMounted(load)
           </div>
 
           <div v-if="!isAdmin" class="mt-3">
-            <p class="mb-1.5 text-[12.5px] font-medium text-ink-2">头像底色<span class="ml-1 text-[11px] text-ink-4">（没上传照片时用这个）</span></p>
+            <p class="mb-1.5 text-[12.5px] font-medium text-ink-2">头像底色<span class="ml-1 text-[12px] text-ink-4">（没上传照片时用这个）</span></p>
             <div class="flex flex-wrap items-center gap-2">
               <button
                 v-for="h in HUES"
                 :key="h"
                 type="button"
-                class="focus-ring h-7 w-7 rounded-full ring-offset-2 ring-offset-transparent transition-transform hover:scale-110"
+                class="focus-ring h-9 w-9 rounded-full ring-offset-2 ring-offset-transparent transition-transform hover:scale-110"
                 :class="form.avatarHue === h ? 'ring-2 ring-accent' : 'ring-1 ring-white/25'"
                 :style="{ background: `linear-gradient(145deg, hsl(${h} 72% 58%), hsl(${(h + 42) % 360} 68% 42%))` }"
                 :title="`头像色 ${h}`"
@@ -466,7 +466,7 @@ onMounted(load)
               保存资料
             </GlassButton>
             <GlassButton v-if="dirty" variant="ghost" size="sm" @click="fillForm(profile)">放弃修改</GlassButton>
-            <span v-if="!dirty" class="text-[11.5px] text-ink-4">改动后点「保存资料」才会生效</span>
+            <span v-if="!dirty" class="text-[12px] text-ink-4">改动后点「保存资料」才会生效</span>
           </div>
         </GlassCard>
 
@@ -477,8 +477,8 @@ onMounted(load)
             <GlassInput v-model="pwd.confirm" :type="showPwd ? 'text' : 'password'" label="再输一次" placeholder="和新密码一致" />
           </div>
           <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p class="text-[11.5px] text-ink-4">{{ PASSWORD_HINT }}</p>
-            <button type="button" class="text-[11.5px] text-accent hover:opacity-70" @click="showPwd = !showPwd">
+            <p class="text-[12px] text-ink-4">{{ PASSWORD_HINT }}</p>
+            <button type="button" class="text-[12px] text-accent hover:opacity-70" @click="showPwd = !showPwd">
               {{ showPwd ? '隐藏密码' : '显示密码' }}
             </button>
           </div>
@@ -489,7 +489,7 @@ onMounted(load)
             </GlassButton>
             <GlassButton v-if="pwd.current || pwd.next || pwd.confirm" variant="ghost" size="sm" @click="resetPwd">清空</GlassButton>
           </div>
-          <p class="mt-3 text-[11.5px] text-ink-4">
+          <p class="mt-3 text-[12px] text-ink-4">
             改完密码不会踢掉当前登录，8 小时内仍有效；别的设备下次登录需要用新密码。
           </p>
         </GlassCard>
@@ -518,7 +518,7 @@ onMounted(load)
               <dt class="text-ink-3">上次登录</dt>
               <dd class="text-right text-ink-1">
                 {{ profile.login.lastAt ? relativeDay(new Date(profile.login.lastAt).toISOString()) : '暂无' }}
-                <span v-if="profile.login.lastIp" class="block text-[10.5px] text-ink-4">{{ profile.login.lastIp }}</span>
+                <span v-if="profile.login.lastIp" class="block text-[12px] text-ink-4">{{ profile.login.lastIp }}</span>
               </dd>
             </div>
             <div class="flex items-center justify-between gap-3">
@@ -535,7 +535,7 @@ onMounted(load)
         <GlassCard title="最近登录" subtitle="只显示自己的账号">
           <div v-if="!history.length" class="text-[12px] text-ink-4">暂无记录</div>
           <ul v-else class="grid gap-2">
-            <li v-for="(h, i) in history" :key="i" class="flex items-start gap-2 text-[11.5px]">
+            <li v-for="(h, i) in history" :key="i" class="flex items-start gap-2 text-[12px]">
               <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" :class="h.ok ? 'bg-ok' : 'bg-risk'" />
               <div class="min-w-0 flex-1 leading-tight">
                 <p class="text-ink-2">{{ fmtTime(h.at) }}</p>

@@ -134,7 +134,11 @@ async function remove(c: Contact) {
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="联系人" :subtitle="`${contacts.length} 位联系人 · 覆盖 ${projOptions().length} 个项目`" />
+    <PageHeader title="联系人" :subtitle="`${contacts.length} 位联系人 · 覆盖 ${projOptions().length} 个项目`">
+      <template #actions>
+        <GlassButton v-if="canEdit('contact')" variant="primary" size="sm" @click="openNew">新增联系人</GlassButton>
+      </template>
+    </PageHeader>
 
     <div class="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
       <button
@@ -146,7 +150,7 @@ async function remove(c: Contact) {
         @click="category = category === c.value ? '' : c.value"
       >
         <div class="t-num text-[20px] font-semibold text-ink-1">{{ countByCat[c.value] ?? 0 }}</div>
-        <div class="mt-0.5 text-[11.5px]" :style="{ color: c.color }">{{ c.label }}</div>
+        <div class="mt-0.5 text-[12px]" :style="{ color: c.color }">{{ c.label }}</div>
       </button>
     </div>
 
@@ -167,7 +171,6 @@ async function remove(c: Contact) {
       :rows="filtered"
       :loading="loading"
       :row-key="(r: Contact) => r.id"
-      :new-label="canEdit('contact') ? '新增联系人' : undefined"
       empty-text="暂无联系人"
       @new="openNew"
       @row-click="(r: Contact) => canEdit('contact') && openEdit(r)"
@@ -189,7 +192,7 @@ async function remove(c: Contact) {
           <td class="px-4 py-3">
             <div class="flex flex-wrap gap-1">
               <GlassBadge v-for="p in (row.projectIds ?? []).slice(0, 2)" :key="p" :label="projName(p)" tone="accent" size="xs" />
-              <span v-if="(row.projectIds ?? []).length > 2" class="text-[11px] text-ink-4">+{{ (row.projectIds ?? []).length - 2 }}</span>
+              <span v-if="(row.projectIds ?? []).length > 2" class="text-[12px] text-ink-4">+{{ (row.projectIds ?? []).length - 2 }}</span>
               <span v-if="!(row.projectIds ?? []).length" class="text-ink-4">—</span>
             </div>
           </td>
@@ -197,7 +200,7 @@ async function remove(c: Contact) {
             <div class="flex items-center gap-1.5">
               <a
                 :href="`tel:${row.phone}`"
-                class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-accent/12 hover:text-accent"
+                class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-accent/12 hover:text-accent"
                 title="拨号"
                 @click.stop
               >
@@ -206,7 +209,7 @@ async function remove(c: Contact) {
               <button
                 v-if="canEdit('contact')"
                 type="button"
-                class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
+                class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
                 title="删除"
                 @click.stop="remove(row)"
               >
@@ -227,7 +230,7 @@ async function remove(c: Contact) {
                 <div class="mt-0.5 truncate text-[12px] text-ink-3">
                   {{ row.company || '—' }}<span v-if="row.position"> · {{ row.position }}</span>
                 </div>
-                <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-ink-4">
+                <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-4">
                   <span class="inline-flex items-center gap-1"><Phone class="h-3 w-3" />{{ row.phone }}</span>
                   <span v-if="row.wechat" class="inline-flex items-center gap-1"><MessageCircle class="h-3 w-3" />{{ row.wechat }}</span>
                   <span v-if="row.email" class="inline-flex items-center gap-1"><Mail class="h-3 w-3" />{{ row.email }}</span>

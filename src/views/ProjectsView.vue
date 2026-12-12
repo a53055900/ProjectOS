@@ -178,7 +178,7 @@ function useTemplate(t: ProjectTemplate) {
               <GlassBadge :label="statusOf(p).label" :tone="statusOf(p).tone" />
               <span
                 v-if="projectService.isDelayed(p)"
-                class="rounded-full bg-risk/18 px-2 py-0.5 text-[10.5px] font-medium text-risk"
+                class="rounded-full bg-risk/18 px-2 py-0.5 text-[12px] font-medium text-risk"
                 >延期</span
               >
               <GlassButton
@@ -219,12 +219,12 @@ function useTemplate(t: ProjectTemplate) {
             <table class="w-full min-w-[720px] border-collapse text-[13px]">
               <thead>
                 <tr class="bg-nv-1">
-                  <th class="px-4 py-3 text-left text-[11.5px] font-medium text-ink-3">项目</th>
-                  <th class="px-4 py-3 text-left text-[11.5px] font-medium text-ink-3">客户单位</th>
-                  <th class="px-4 py-3 text-left text-[11.5px] font-medium text-ink-3">负责人</th>
-                  <th class="px-4 py-3 text-left text-[11.5px] font-medium text-ink-3">状态</th>
-                  <th class="px-4 py-3 text-left text-[11.5px] font-medium text-ink-3">进度</th>
-                  <th class="px-4 py-3 text-right text-[11.5px] font-medium text-ink-3">合同金额</th>
+                  <th class="px-4 py-3 text-left text-[12px] font-medium text-ink-3">项目</th>
+                  <th class="px-4 py-3 text-left text-[12px] font-medium text-ink-3">客户单位</th>
+                  <th class="px-4 py-3 text-left text-[12px] font-medium text-ink-3">负责人</th>
+                  <th class="px-4 py-3 text-left text-[12px] font-medium text-ink-3">状态</th>
+                  <th class="px-4 py-3 text-left text-[12px] font-medium text-ink-3">进度</th>
+                  <th class="px-4 py-3 text-right text-[12px] font-medium text-ink-3">合同金额</th>
                 </tr>
               </thead>
               <tbody>
@@ -237,7 +237,7 @@ function useTemplate(t: ProjectTemplate) {
                 >
                   <td class="px-4 py-3">
                     <p class="font-medium text-ink-1">{{ p.name }}</p>
-                    <p class="t-num text-[11px] text-ink-4">{{ p.code }} · {{ fmtDate(p.startDate) }} 起</p>
+                    <p class="t-num text-[12px] text-ink-4">{{ p.code }} · {{ fmtDate(p.startDate) }} 起</p>
                   </td>
                   <td class="px-4 py-3 text-ink-2">{{ p.customer }}</td>
                   <td class="px-4 py-3 text-ink-2">{{ empName(p.ownerId) }}</td>
@@ -258,7 +258,7 @@ function useTemplate(t: ProjectTemplate) {
             <GlassBadge :label="statusOf(selected).label" :tone="statusOf(selected).tone" />
             <button
               type="button"
-              class="focus-ring rounded-full bg-nv-4 px-3 py-1 text-[11.5px] text-ink-2 transition-colors hover:bg-nv-5"
+              class="focus-ring rounded-full bg-nv-4 px-3 py-1 text-[12px] text-ink-2 transition-colors hover:bg-nv-5"
               @click="router.push(`/projects/${selected.id}`)"
             >
               打开详情
@@ -325,10 +325,10 @@ function useTemplate(t: ProjectTemplate) {
         >
           <div class="flex items-center justify-between gap-2">
             <h4 class="text-[14px] font-semibold text-ink-1">{{ t.name }}</h4>
-            <span class="rounded-full bg-accent/10 px-2 py-0.5 text-[10.5px] text-accent">{{ t.builtin ? '内置' : '自定义' }}</span>
+            <span class="rounded-full bg-accent/10 px-2 py-0.5 text-[12px] text-accent">{{ t.builtin ? '内置' : '自定义' }}</span>
           </div>
           <p class="mt-1.5 line-clamp-2 text-[12px] text-ink-3">{{ t.description }}</p>
-          <div class="mt-3 flex items-center gap-2 text-[11.5px] text-ink-3">
+          <div class="mt-3 flex items-center gap-2 text-[12px] text-ink-3">
             <span>{{ t.phases.length }} 阶段</span>
             <span class="text-hairline">·</span>
             <span>{{ t.tasks.length }} 任务</span>
@@ -336,7 +336,7 @@ function useTemplate(t: ProjectTemplate) {
             <span>{{ t.bom.length }} 物料</span>
           </div>
           <div class="mt-2 flex flex-wrap gap-1">
-            <span v-for="tag in t.tags" :key="tag" class="rounded-md bg-surface-3/60 px-1.5 py-0.5 text-[10.5px] text-ink-3">{{ tag }}</span>
+            <span v-for="tag in t.tags" :key="tag" class="rounded-md bg-surface-3/60 px-1.5 py-0.5 text-[12px] text-ink-3">{{ tag }}</span>
           </div>
         </button>
       </div>

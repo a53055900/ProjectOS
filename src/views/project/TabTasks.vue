@@ -186,12 +186,12 @@ const statusOpt = (s: TaskStatus) => TASK_STATUS.find((o: Option<TaskStatus>) =>
               <GlassBadge :label="labelOf(PRIORITY, t.priority) + '优先'" :tone="PRIORITY_TONE[t.priority]" size="xs" :dot="false" />
               <span
                 v-if="t.status !== 'done' && isOverdue(t.dueDate)"
-                class="rounded-full bg-risk/18 px-2 py-0.5 text-[10.5px] text-risk"
+                class="rounded-full bg-risk/18 px-2 py-0.5 text-[12px] text-risk"
                 >逾期</span
               >
             </div>
 
-            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-ink-3">
+            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-3">
               <span class="inline-flex items-center gap-1.5">
                 <GlassAvatar :name="empName(t.ownerId)" :hue="empOf(t.ownerId)?.avatarHue ?? 210" :size="18" :ring="false" />
                 {{ empName(t.ownerId) }}
@@ -202,7 +202,7 @@ const statusOpt = (s: TaskStatus) => TASK_STATUS.find((o: Option<TaskStatus>) =>
 
             <div class="mt-2.5 flex items-center gap-3">
               <div class="flex-1"><GlassProgress :value="t.progress" size="thin" /></div>
-              <span class="t-num w-9 shrink-0 text-right text-[11.5px] text-ink-2">{{ t.progress }}%</span>
+              <span class="t-num w-9 shrink-0 text-right text-[12px] text-ink-2">{{ t.progress }}%</span>
               <input
                 type="range"
                 min="0"

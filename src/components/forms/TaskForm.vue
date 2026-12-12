@@ -172,7 +172,7 @@ defineExpose({ validate })
           {{ d.label }}
         </button>
       </div>
-      <p v-if="!depOptions.length" class="text-[11.5px] text-ink-4">该项目暂无其他任务可作为前置</p>
+      <p v-if="!depOptions.length" class="text-[12px] text-ink-4">该项目暂无其他任务可作为前置</p>
     </GlassField>
 
     <GlassField label="任务说明" :span="2">

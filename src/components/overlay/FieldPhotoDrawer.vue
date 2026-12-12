@@ -198,13 +198,13 @@ const catLabel = (c?: string) => PHOTO_CATEGORY.find((x) => x.value === c)?.labe
           <label class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[16px] border border-dashed border-glass-line-2 py-6 text-ink-2 hover:border-accent/60 hover:text-accent">
             <span class="text-[22px]">📷</span>
             <span class="text-[12.5px]">拍照</span>
-            <span class="text-[11px] text-ink-4">调用后置摄像头</span>
+            <span class="text-[12px] text-ink-4">调用后置摄像头</span>
             <input type="file" accept="image/*" capture="environment" class="hidden" @change="onPick" />
           </label>
           <label class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[16px] border border-dashed border-glass-line-2 py-6 text-ink-2 hover:border-accent/60 hover:text-accent">
             <span class="text-[22px]">🖼</span>
             <span class="text-[12.5px]">相册</span>
-            <span class="text-[11px] text-ink-4">选已有照片，可多选</span>
+            <span class="text-[12px] text-ink-4">选已有照片，可多选</span>
             <input type="file" accept="image/*" multiple class="hidden" @change="onPick" />
           </label>
         </div>
@@ -212,18 +212,18 @@ const catLabel = (c?: string) => PHOTO_CATEGORY.find((x) => x.value === c)?.labe
         <div v-if="files.length" class="grid grid-cols-3 gap-2">
           <div v-for="(f, i) in files" :key="f.url" class="relative overflow-hidden rounded-[12px] border border-glass-line-2">
             <img :src="f.url" alt="" class="h-20 w-full object-cover" />
-            <button class="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 text-[11px] text-white" @click="removeAt(i)">✕</button>
+            <button class="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 text-[12px] text-white" @click="removeAt(i)">✕</button>
           </div>
         </div>
 
         <div class="flex items-start justify-between gap-3 rounded-[14px] bg-nv-2/50 px-3 py-2.5">
           <div class="min-w-0">
             <p class="text-[12.5px] font-medium text-ink-2">加时间地点水印</p>
-            <p class="mt-0.5 text-[11px] leading-snug text-ink-4">项目名、日期时间、上传人、坐标会烙进图片，转发到微信也不丢</p>
+            <p class="mt-0.5 text-[12px] leading-snug text-ink-4">项目名、日期时间、上传人、坐标会烙进图片，转发到微信也不丢</p>
           </div>
           <GlassSwitch :model-value="stampOn" @update:model-value="toggleStamp" />
         </div>
-        <p class="text-[11.5px] text-ink-4">{{ sizeText }} · 单张上限 20MB，长边超过 1920 自动压缩</p>
+        <p class="text-[12px] text-ink-4">{{ sizeText }} · 单张上限 20MB，长边超过 1920 自动压缩</p>
       </div>
 
     </template>
@@ -237,7 +237,7 @@ const catLabel = (c?: string) => PHOTO_CATEGORY.find((x) => x.value === c)?.labe
               照片 · {{ q.fileName ?? 'photo.jpg' }}
               <span class="text-ink-4">· {{ projName(String(q.payload.projectId)) }} · {{ catLabel(String(q.payload.category)) }}</span>
             </div>
-            <div class="mt-0.5 text-[11px] text-ink-4">
+            <div class="mt-0.5 text-[12px] text-ink-4">
               等待同步 · {{ fmtDate(q.createdAt, 'MM-DD HH:mm') }}
               <span v-if="q.tries" class="text-risk">· 失败 {{ q.tries }} 次</span>
             </div>
@@ -251,7 +251,7 @@ const catLabel = (c?: string) => PHOTO_CATEGORY.find((x) => x.value === c)?.labe
       <GlassButton variant="ghost" @click="emit('close')">关闭</GlassButton>
       <GlassButton v-if="tab === 'shoot'" variant="primary" :loading="uploading" @click="upload">上传</GlassButton>
       <template v-else-if="queue.length">
-        <span class="mr-auto text-[11.5px] text-ink-4">共 {{ queue.length }} 条待同步</span>
+        <span class="mr-auto text-[12px] text-ink-4">共 {{ queue.length }} 条待同步</span>
         <GlassButton variant="ghost" @click="clearAll">清空</GlassButton>
         <GlassButton variant="primary" :loading="flushing" :disabled="!online" @click="sync">立即同步</GlassButton>
       </template>

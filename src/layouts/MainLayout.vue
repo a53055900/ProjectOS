@@ -212,7 +212,7 @@ function ptrEnd() {
       <!-- 正常在线时不占位：页面上只留一条干净的壁纸，所有页面观感一致 -->
       <div
         v-if="connectionState !== 'online'"
-        class="mx-1 flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px]"
+        class="mx-1 flex items-center gap-2 rounded-full px-3 py-1 text-[12px]"
         :class="connectionState === 'degraded' ? 'bg-warn/12 text-warn' : 'bg-risk/12 text-risk'"
       >
         <span class="h-1.5 w-1.5 rounded-full" :class="connectionState === 'degraded' ? 'bg-warn' : 'bg-risk'" />

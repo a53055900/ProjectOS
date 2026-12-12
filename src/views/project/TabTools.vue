@@ -88,7 +88,7 @@ async function returnLoan(l: ToolLoan) {
         </span>
         <div class="min-w-0 flex-1">
           <p class="truncate text-[13px] text-ink-1">{{ toolName(l.toolId) }}</p>
-          <p class="t-num truncate text-[11px] text-ink-4">
+          <p class="t-num truncate text-[12px] text-ink-4">
             {{ empName(l.employeeId) }} · 借出 {{ fmtDate(l.borrowAt) }} · 应还 {{ fmtDate(l.expectReturnAt) }}
           </p>
         </div>

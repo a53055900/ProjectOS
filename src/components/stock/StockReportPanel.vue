@@ -236,11 +236,11 @@ defineExpose({ reportTxs })
         <GlassButton size="sm" variant="secondary" @click="doReportExport"><Download class="h-3.5 w-3.5" />导出 Excel</GlassButton>
       </div>
       <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
-        <span class="text-[11.5px] text-ink-3">业务日期</span>
+        <span class="text-[12px] text-ink-3">业务日期</span>
         <GlassInput v-model="repFrom" type="date" size="sm" class="max-w-[150px]" />
-        <span class="text-[11.5px] text-ink-4">至</span>
+        <span class="text-[12px] text-ink-4">至</span>
         <GlassInput v-model="repTo" type="date" size="sm" class="max-w-[150px]" />
-        <span class="ml-auto text-[11.5px] text-ink-3">共 {{ reportTxs.length }} 条流水</span>
+        <span class="ml-auto text-[12px] text-ink-3">共 {{ reportTxs.length }} 条流水</span>
       </div>
     </GlassCard>
 
@@ -261,7 +261,7 @@ defineExpose({ reportTxs })
             <span class="t-num text-[12px] text-ink-3">{{ (a.type === 'in' || a.type === 'return' ? '+' : '-') + a.qty }}</span>
           </div>
           <p class="t-num mt-1.5 text-[15px] font-semibold text-ink-1">{{ money(a.amount, true) }}</p>
-          <p class="text-[11px] text-ink-4">金额</p>
+          <p class="text-[12px] text-ink-4">金额</p>
         </div>
       </div>
     </GlassCard>
@@ -310,8 +310,8 @@ defineExpose({ reportTxs })
         <td class="px-4 py-3">
           <button v-if="row.docCode" type="button" class="text-[12px] font-medium text-accent hover:opacity-70" @click.stop="emit('open-doc', row)">{{ row.docCode }}</button>
           <span v-else class="inline-flex items-center gap-1.5">
-            <span class="text-[11.5px] text-ink-4">历史手工流水</span>
-            <button v-if="canEdit('material')" type="button" class="text-[11.5px] text-accent hover:opacity-70" @click.stop="emit('attach', row)">补挂单据</button>
+            <span class="text-[12px] text-ink-4">历史手工流水</span>
+            <button v-if="canEdit('material')" type="button" class="text-[12px] text-accent hover:opacity-70" @click.stop="emit('attach', row)">补挂单据</button>
           </span>
         </td>
       </template>

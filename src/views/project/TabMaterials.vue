@@ -70,7 +70,7 @@ const TYPE_ICON = { in: ArrowDownToLine, out: ArrowUpFromLine, issue: UserCheck,
           </span>
           <div class="min-w-0 flex-1">
             <p class="truncate text-[13px] text-ink-1">{{ t.material?.name ?? '未知材料' }}</p>
-            <p class="t-num truncate text-[11px] text-ink-4">
+            <p class="t-num truncate text-[12px] text-ink-4">
               {{ t.date }} · {{ t.operator }} · {{ t.remark }}
             </p>
           </div>
@@ -78,7 +78,7 @@ const TYPE_ICON = { in: ArrowDownToLine, out: ArrowUpFromLine, issue: UserCheck,
             <p class="t-num text-[13px] text-ink-1">
               {{ t.quantity }}{{ t.material?.unit ?? '' }}
             </p>
-            <p class="t-num text-[11px] text-ink-4">{{ money(t.quantity * t.unitPrice) }}</p>
+            <p class="t-num text-[12px] text-ink-4">{{ money(t.quantity * t.unitPrice) }}</p>
           </div>
           <GlassBadge :label="labelOf(STOCK_TX_TYPE, t.type)" :tone="TYPE_TONE[t.type]" size="xs" />
         </li>
@@ -88,11 +88,11 @@ const TYPE_ICON = { in: ArrowDownToLine, out: ArrowUpFromLine, issue: UserCheck,
     <GlassCard title="材料成本" padding="lg">
       <div class="space-y-3.5">
         <div>
-          <p class="flex items-center gap-1.5 text-[11.5px] text-ink-3"><Package class="h-3.5 w-3.5" />累计领用金额</p>
+          <p class="flex items-center gap-1.5 text-[12px] text-ink-3"><Package class="h-3.5 w-3.5" />累计领用金额</p>
           <p class="t-num mt-1 text-[24px] font-semibold text-ink-1">{{ money(totalAmount) }}</p>
         </div>
         <div class="hairline-t pt-3">
-          <p class="mb-2 text-[11.5px] text-ink-3">领用最多的材料</p>
+          <p class="mb-2 text-[12px] text-ink-3">领用最多的材料</p>
           <ul class="space-y-2">
             <li v-for="t in usage.slice(0, 5)" :key="'top-' + t.id" class="flex items-center justify-between gap-2">
               <span class="truncate text-[12px] text-ink-2">{{ t.material?.name }}</span>

@@ -163,7 +163,7 @@ watch(projectId, load)
               <span class="t-num text-[12px] text-ink-3">{{ project.code }}</span>
               <span
                 v-if="projectService.isDelayed(project)"
-                class="rounded-full bg-risk/18 px-2 py-0.5 text-[10.5px] font-medium text-risk"
+                class="rounded-full bg-risk/18 px-2 py-0.5 text-[12px] font-medium text-risk"
                 >已延期</span
               >
             </div>
@@ -190,7 +190,7 @@ watch(projectId, load)
               </span>
             </div>
             <GlassProgress :value="project.progress" size="lg" />
-            <div class="mt-2 flex items-center justify-between text-[11.5px]">
+            <div class="mt-2 flex items-center justify-between text-[12px]">
               <span :class="(remain ?? 0) < 0 ? 'text-risk' : 'text-ink-3'">
                 {{ remain === null ? '' : remain < 0 ? `超期 ${Math.abs(remain)} 天` : `剩余 ${remain} 天` }}
               </span>
@@ -209,7 +209,7 @@ watch(projectId, load)
             { label: '累计工时', value: `${Math.round(summary?.hours ?? 0)}h` },
             { label: '待处理问题', value: summary?.issueOpen ?? 0 },
           ]" :key="k.label" class="rounded-[16px] bg-nv-1 px-3 py-2.5">
-            <p class="text-[11px] text-ink-3">{{ k.label }}</p>
+            <p class="text-[12px] text-ink-3">{{ k.label }}</p>
             <p class="t-num mt-0.5 text-[16px] font-semibold text-ink-1">{{ k.value }}</p>
           </div>
         </div>
@@ -219,7 +219,7 @@ watch(projectId, load)
           <div class="min-w-0 flex-1">
             <p class="text-[12.5px] text-ink-2">
               {{ empName(project.ownerId) }} · 项目负责人
-              <span v-if="project.progressMode === 'manual'" class="ml-2 text-[11.5px] text-warn">
+              <span v-if="project.progressMode === 'manual'" class="ml-2 text-[12px] text-warn">
                 进度已人工锁定（自动值 {{ project.autoProgress ?? 0 }}%）
               </span>
             </p>

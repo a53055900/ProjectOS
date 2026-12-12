@@ -153,10 +153,10 @@ function openViewer(p: Photo) {
             class="h-32 w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
             :alt="p.name"
           />
-          <div v-else class="grid h-32 w-full place-items-center text-[11px] text-ink-4">加载中…</div>
+          <div v-else class="grid h-32 w-full place-items-center text-[12px] text-ink-4">加载中…</div>
         </button>
         <span
-          class="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-medium"
+          class="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[12px] font-medium"
           :style="{ background: (colorOf(PHOTO_CATEGORY, p.category) ?? '#8E8E93') + 'CC', color: '#fff' }"
         >
           {{ labelOf(PHOTO_CATEGORY, p.category) }}
@@ -164,7 +164,7 @@ function openViewer(p: Photo) {
         <button
           v-if="canEdit('photo') && (!isWorker || p.employeeId === employeeId)"
           type="button"
-          class="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-black/45 text-white/90 backdrop-blur transition-colors hover:bg-risk/70"
+          class="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white/90 backdrop-blur transition-colors hover:bg-risk/70"
           @click="remove(p)"
         >
           <Trash2 class="h-3.5 w-3.5" />

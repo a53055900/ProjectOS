@@ -35,6 +35,7 @@ const canManageReports = computed(() => canEdit('report'))
 const pid = computed<string>(() => app.settings.currentProjectId)
 const reports = ref<DailyReport[]>([])
 const loading = ref(true)
+const loadError = ref('')
 const sheetOpen = ref(false)
 const editing = ref<Partial<DailyReport> | null>(null)
 const viewing = ref<DailyReport | null>(null)
@@ -66,12 +67,18 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loading.value = true
-  const missing = (await reportService.missingToday()).length
-  const list = pid.value ? await reportService.byProject(pid.value) : await reportService.list()
-  if (seq !== loadSeq) return
-  missingCount.value = missing
-  reports.value = list
-  loading.value = false
+  loadError.value = ''
+  try {
+    const missing = (await reportService.missingToday()).length
+    const list = pid.value ? await reportService.byProject(pid.value) : await reportService.list()
+    if (seq !== loadSeq) return
+    missingCount.value = missing
+    reports.value = list
+  } catch (e) {
+    if (seq === loadSeq) loadError.value = e instanceof Error ? e.message : '请稍后重试'
+  } finally {
+    if (seq === loadSeq) loading.value = false
+  }
 }
 onMounted(load)
 watch(pid, () => void load())
@@ -142,22 +149,26 @@ async function remove(r: DailyReport) {
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="员工日报" :subtitle="`共 ${reports.length} 条记录`" />
+    <PageHeader title="员工日报" :subtitle="`共 ${reports.length} 条记录`">
+      <template #actions>
+        <GlassButton v-if="canManageReports" variant="primary" size="sm" @click="openCreate">填写日报</GlassButton>
+      </template>
+    </PageHeader>
 
     <!-- 手机：三联紧凑数据条，避免第三张卡孤零零占半行、说明文字被截断 -->
     <GlassCard padding="sm" class="mb-3 sm:hidden">
       <div class="grid grid-cols-3 divide-x divide-glass-line">
         <div class="px-1 text-center">
-          <p class="text-[11.5px] leading-tight tracking-tight text-ink-3 max-[300px]:text-[10.5px]">今日未提交</p>
-          <p class="t-num mt-0.5 text-[20px] font-semibold text-risk">{{ missingCount }}<span class="ml-0.5 text-[11px] font-normal text-ink-3">人</span></p>
+          <p class="text-[12px] leading-tight tracking-tight text-ink-3 max-[300px]:text-[12px]">今日未提交</p>
+          <p class="t-num mt-0.5 text-[20px] font-semibold text-risk">{{ missingCount }}<span class="ml-0.5 text-[12px] font-normal text-ink-3">人</span></p>
         </div>
         <div class="px-1 text-center">
-          <p class="text-[11.5px] leading-tight tracking-tight text-ink-3 max-[300px]:text-[10.5px]">本月日报</p>
-          <p class="t-num mt-0.5 text-[20px] font-semibold text-accent">{{ monthCount }}<span class="ml-0.5 text-[11px] font-normal text-ink-3">条</span></p>
+          <p class="text-[12px] leading-tight tracking-tight text-ink-3 max-[300px]:text-[12px]">本月日报</p>
+          <p class="t-num mt-0.5 text-[20px] font-semibold text-accent">{{ monthCount }}<span class="ml-0.5 text-[12px] font-normal text-ink-3">条</span></p>
         </div>
         <div class="px-1 text-center">
-          <p class="text-[11.5px] leading-tight tracking-tight text-ink-3 max-[300px]:text-[10.5px]">累计工时</p>
-          <p class="t-num mt-0.5 text-[20px] font-semibold text-ink-1">{{ totalHours }}<span class="ml-0.5 text-[11px] font-normal text-ink-3">h</span></p>
+          <p class="text-[12px] leading-tight tracking-tight text-ink-3 max-[300px]:text-[12px]">累计工时</p>
+          <p class="t-num mt-0.5 text-[20px] font-semibold text-ink-1">{{ totalHours }}<span class="ml-0.5 text-[12px] font-normal text-ink-3">h</span></p>
         </div>
       </div>
     </GlassCard>
@@ -185,11 +196,12 @@ async function remove(r: DailyReport) {
     </GlassCard>
 
     <CrudTable
+      :error="loadError"
+      @retry="load"
       :columns="columns"
       :rows="reports"
       :loading="loading"
       :row-key="(r: DailyReport) => r.id"
-      :new-label="canManageReports ? '填写日报' : undefined"
       empty-text="暂无日报"
       @new="openCreate"
       @row-click="openEdit"
@@ -218,7 +230,7 @@ async function remove(r: DailyReport) {
           <button
             v-if="canManageReports && (!isWorker || row.employeeId === workerEmployeeId)"
             type="button"
-            class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
+            class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
             title="删除日报"
             @click.stop="remove(row)"
           >
@@ -232,13 +244,13 @@ async function remove(r: DailyReport) {
             <GlassAvatar :name="empName(row.employeeId)" :hue="empOf(row.employeeId)?.avatarHue ?? 210" :size="28" :ring="false" />
             <div class="min-w-0 flex-1">
               <p class="truncate text-[13.5px] font-medium text-ink-1">{{ empName(row.employeeId) }}</p>
-              <p class="t-num text-[11px] text-ink-4">{{ row.date }}</p>
+              <p class="t-num text-[12px] text-ink-4">{{ row.date }}</p>
             </div>
-            <span class="t-num shrink-0 rounded-full bg-nv-2 px-2 py-0.5 text-[11.5px] font-medium text-ink-2">{{ row.hours }}h</span>
+            <span class="t-num shrink-0 rounded-full bg-nv-2 px-2 py-0.5 text-[12px] font-medium text-ink-2">{{ row.hours }}h</span>
           </div>
-          <p class="mt-1.5 truncate text-[11.5px] text-ink-3">{{ projName(row.projectId) }}</p>
+          <p class="mt-1.5 truncate text-[12px] text-ink-3">{{ projName(row.projectId) }}</p>
           <p class="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-ink-2">{{ row.content }}</p>
-          <p v-if="row.problems" class="mt-1.5 line-clamp-1 text-[11.5px] text-warn">问题：{{ row.problems }}</p>
+          <p v-if="row.problems" class="mt-1.5 line-clamp-1 text-[12px] text-warn">问题：{{ row.problems }}</p>
         </div>
       </template>
     </CrudTable>
@@ -263,7 +275,7 @@ async function remove(r: DailyReport) {
           <GlassAvatar :name="empName(viewing.employeeId)" :hue="empOf(viewing.employeeId)?.avatarHue ?? 210" :size="36" />
           <div>
             <p class="text-[14px] font-medium text-ink-1">{{ empName(viewing.employeeId) }}</p>
-            <p class="t-num text-[11.5px] text-ink-3">{{ fmtDate(viewing.date) }} · {{ viewing.hours }}h</p>
+            <p class="t-num text-[12px] text-ink-3">{{ fmtDate(viewing.date) }} · {{ viewing.hours }}h</p>
           </div>
         </div>
         <div class="rounded-[14px] bg-nv-1 p-3.5">

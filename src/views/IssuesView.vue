@@ -166,7 +166,7 @@ async function remove(i: Issue) {
               <GlassBadge :label="labelOf(ISSUE_STATUS, i.status)" :tone="ISSUE_STATUS.find((s) => s.value === i.status)?.tone" size="xs" dot />
               <GlassBadge :label="`${labelOf(PRIORITY, i.priority)}优先`" :tone="PRIORITY.find((p) => p.value === i.priority)?.tone" size="xs" />
             </div>
-            <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-ink-4">
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-4">
               <span>{{ projName(i.projectId) }}</span>
               <span>发现人：{{ empName(i.finderId) }}</span>
               <span>责任人：{{ empName(i.ownerId ?? '') }}</span>
@@ -187,7 +187,7 @@ async function remove(i: Issue) {
             </GlassButton>
             <button
               type="button"
-              class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
+              class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
               title="删除"
               @click="remove(i)"
             >

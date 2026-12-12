@@ -178,7 +178,7 @@ async function save() {
       <div class="flex items-center gap-2">
         <FileSpreadsheet class="h-4 w-4 text-accent" :stroke-width="2.2" />
         <span class="text-[13px] font-medium text-ink-1">一键月报</span>
-        <span class="text-[11.5px] text-ink-3">本月度项目综合报表</span>
+        <span class="text-[12px] text-ink-3">本月度项目综合报表</span>
       </div>
       <GlassInput :model-value="month" placeholder="YYYY-MM" class="!w-32" @update:model-value="month = String($event)" />
       <GlassButton size="sm" variant="secondary" :loading="exporting" @click="doMonthly">导出 Excel</GlassButton>
@@ -189,7 +189,7 @@ async function save() {
       <div class="flex items-center gap-2">
         <Archive class="h-4 w-4 text-accent" :stroke-width="2.2" />
         <span class="text-[13px] font-medium text-ink-1">数字档案</span>
-        <span class="text-[11.5px] text-ink-3" v-if="archive">齐备 {{ archive.ready }}/{{ archive.total }} 项</span>
+        <span class="text-[12px] text-ink-3" v-if="archive">齐备 {{ archive.ready }}/{{ archive.total }} 项</span>
       </div>
       <GlassButton size="sm" variant="ghost" @click="archiveOpen = true">查看清单</GlassButton>
       <GlassButton size="sm" variant="secondary" :loading="exporting" @click="doArchive">导出档案</GlassButton>
@@ -221,11 +221,11 @@ async function save() {
       <GlassCard title="工时统计" padding="lg">
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <p class="text-[11.5px] text-ink-3">累计工时</p>
+            <p class="text-[12px] text-ink-3">累计工时</p>
             <p class="t-num mt-1 text-[22px] font-semibold text-ink-1">{{ Math.round(hours) }}<span class="text-[13px] text-ink-3"> h</span></p>
           </div>
           <div>
-            <p class="text-[11.5px] text-ink-3">人工成本</p>
+            <p class="text-[12px] text-ink-3">人工成本</p>
             <p class="t-num mt-1 text-[22px] font-semibold text-ok">{{ money(cost, true) }}</p>
           </div>
         </div>
@@ -278,14 +278,14 @@ async function save() {
       <ul class="divide-y divide-nv-3">
         <li v-for="(it, idx) in archive?.items ?? []" :key="idx" class="flex items-center gap-3 py-2.5">
           <span
-            class="h-6 w-6 shrink-0 rounded-full text-center text-[11px] leading-6"
+            class="h-6 w-6 shrink-0 rounded-full text-center text-[12px] leading-6"
             :class="it.missing ? 'bg-warn/15 text-warn' : 'bg-ok/15 text-ok'"
           >{{ it.missing ? '!' : '✓' }}</span>
           <div class="min-w-0 flex-1">
             <p class="truncate text-[13px] text-ink-1">{{ it.section }}</p>
-            <p class="truncate text-[11.5px] text-ink-3">{{ it.source }}</p>
+            <p class="truncate text-[12px] text-ink-3">{{ it.source }}</p>
           </div>
-          <span class="text-[11.5px] text-ink-3">{{ it.count }} 条</span>
+          <span class="text-[12px] text-ink-3">{{ it.count }} 条</span>
         </li>
       </ul>
     </div>

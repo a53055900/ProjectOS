@@ -151,7 +151,7 @@ async function remove(d: ProjectDelay) {
                 <GlassBadge :label="`责任：${label(RESP, d.responsible)}`" size="xs" :dot="false" />
                 <span class="text-[13.5px] font-medium text-ink-1">顺延 {{ d.days }} 天</span>
               </div>
-              <p class="t-num mt-1 text-[11.5px] text-ink-4">
+              <p class="t-num mt-1 text-[12px] text-ink-4">
                 原计划 {{ d.planEndDate }} → 延期至 {{ d.expectEndDate }}
               </p>
               <p v-if="d.description" class="mt-1.5 text-[12.5px] text-ink-2">{{ d.description }}</p>

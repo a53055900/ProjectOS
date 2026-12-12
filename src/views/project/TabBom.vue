@@ -118,9 +118,9 @@ const cards = computed(() => {
 
       <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div v-for="c in cards" :key="c.label" class="rounded-[16px] bg-nv-1 p-3">
-          <p class="text-[11.5px] text-ink-3">{{ c.label }}</p>
+          <p class="text-[12px] text-ink-3">{{ c.label }}</p>
           <p class="t-num mt-1 text-[20px] font-semibold leading-none" :style="{ color: c.color }">{{ c.rate }}%</p>
-          <p class="t-num mt-1 text-[11px] text-ink-4">{{ c.qty }} / {{ summary?.planQty ?? 0 }}</p>
+          <p class="t-num mt-1 text-[12px] text-ink-4">{{ c.qty }} / {{ summary?.planQty ?? 0 }}</p>
         </div>
       </div>
     </GlassCard>
@@ -131,7 +131,7 @@ const cards = computed(() => {
       <div v-else class="scroll-thin overflow-x-auto">
         <table class="w-full min-w-[860px] text-[12.5px]">
           <thead>
-            <tr class="border-b border-glass-line text-left text-[11.5px] text-ink-3">
+            <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
               <th class="px-4 py-2.5">名称</th>
               <th class="px-4 py-2.5">类型</th>
               <th class="px-4 py-2.5 text-right">计划</th>
@@ -150,7 +150,7 @@ const cards = computed(() => {
                   <span class="text-ink-1">{{ b.name }}</span>
                   <GlassBadge v-if="b.critical" label="关键" tone="risk" size="xs" />
                 </div>
-                <p class="text-[11px] text-ink-4">{{ [b.brand, b.model].filter(Boolean).join(' ') || '—' }}</p>
+                <p class="text-[12px] text-ink-4">{{ [b.brand, b.model].filter(Boolean).join(' ') || '—' }}</p>
               </td>
               <td class="px-4 py-2.5 text-ink-2">{{ b.kind === 'device' ? '设备' : '材料' }}</td>
               <td class="t-num px-4 py-2.5 text-right text-ink-1">{{ b.planQty }}{{ b.unit }}</td>
@@ -160,7 +160,7 @@ const cards = computed(() => {
               <td class="t-num px-4 py-2.5 text-right text-ink-2">{{ b.acceptedQty }}</td>
               <td class="px-4 py-2.5">
                 <GlassProgress :value="pct(b.installedQty, b.planQty)" size="thin" :tone="pct(b.installedQty, b.planQty) >= 100 ? 'ok' : 'accent'" />
-                <p class="t-num mt-0.5 text-[10.5px] text-ink-4">{{ pct(b.installedQty, b.planQty) }}%</p>
+                <p class="t-num mt-0.5 text-[12px] text-ink-4">{{ pct(b.installedQty, b.planQty) }}%</p>
               </td>
               <td class="px-4 py-2.5 text-right">
                 <button class="rounded-full p-1.5 text-ink-3 transition-colors hover:bg-nv-3 hover:text-ink-1" @click="openEdit(b)">

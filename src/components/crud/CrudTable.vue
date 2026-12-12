@@ -16,7 +16,7 @@ import GlassButton from '@/components/glass/GlassButton.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import GlassSkeleton from '@/components/glass/GlassSkeleton.vue'
 import { filterRowsByKeyword } from '@/utils/crud'
-import { Plus, Search } from '@lucide/vue'
+import { Plus, Search, TriangleAlert } from '@lucide/vue'
 
 interface ColDef {
   key: string
@@ -50,11 +50,14 @@ const props = withDefaults(
     paging?: { page: number; pageSize: number; total: number }
     /** 搜索交给服务端：开启后不再本地过滤，只把关键字上抛给父级请求 */
     serverSearch?: boolean
+    /** 取数失败时的文案：有值就地在位显示「没加载出来 + 重试」，不要把整页顶掉 */
+    error?: string
   }>(),
   { emptyText: '暂无数据', loading: false },
 )
 
 const emit = defineEmits<{
+  retry: []
   new: []
   rowClick: [row: T]
   'update:keyword': [kw: string]
@@ -100,6 +103,16 @@ function onKeyword(v: string | number | undefined) {
 
     <GlassCard padding="none" radius="xl">
       <GlassSkeleton v-if="loading" class="h-40" />
+      <div v-else-if="error" class="flex flex-col items-center gap-3 px-4 py-12 text-center">
+        <span class="grid h-10 w-10 place-items-center rounded-full bg-risk/12 text-risk">
+          <TriangleAlert class="h-4.5 w-4.5" />
+        </span>
+        <div>
+          <p class="text-[13.5px] font-medium text-ink-1">数据没加载出来</p>
+          <p class="mt-1 text-[12px] text-ink-3">{{ error }}</p>
+        </div>
+        <GlassButton size="sm" variant="secondary" @click="emit('retry')">重试</GlassButton>
+      </div>
       <GlassEmpty v-else-if="!shown.length" :text="emptyText" />
 
       <GlassTable

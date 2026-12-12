@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** 玻璃侧边栏：桌面悬浮式，可折叠；顶部含项目快速切换 */
+import { isDemoId } from '@/utils/demoData'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NAV_GROUPS, SETTINGS_ITEM } from '@/config/nav'
@@ -131,6 +132,8 @@ watch(
   { immediate: true },
 )
 
+const isDemoCurrent = computed(() => isDemoId(app.settings.currentProjectId))
+
 const projectOptions = computed(() => [
   { value: '', label: '全部项目' },
   ...app.projects.map((p) => ({ value: p.id, label: p.name })),
@@ -163,19 +166,25 @@ function switchProject(id?: string | number) {
         </div>
         <div v-if="!collapsed" class="min-w-0">
           <p class="t-display truncate text-[14px] font-semibold text-ink-1">弱电项目工作台</p>
-          <p class="truncate text-[10.5px] text-ink-4">天讯未来科技 · 弱电施工</p>
+          <p class="truncate text-[12px] text-ink-4">天讯未来科技 · 弱电施工</p>
         </div>
       </div>
 
       <!-- 当前项目切换 -->
       <div v-if="!collapsed" class="px-3 pb-3">
-        <p class="mb-1.5 px-1 text-[10.5px] font-medium tracking-wide text-ink-4">当前项目</p>
+        <p class="mb-1.5 px-1 text-[12px] font-medium tracking-wide text-ink-4">当前项目</p>
         <GlassInput
           size="sm"
           :model-value="app.settings.currentProjectId"
           :options="projectOptions"
           @update:model-value="switchProject"
         />
+        <span
+          v-if="isDemoCurrent"
+          class="mt-1.5 ml-1 inline-flex items-center gap-1 rounded-full bg-warn/12 px-2 py-[2px] text-[12px] font-medium text-warn"
+        >
+          演示项目 · 不计入统计
+        </span>
       </div>
       <div v-else class="mx-auto mb-2 h-px w-8 bg-nv-5" />
 
@@ -199,7 +208,7 @@ function switchProject(id?: string | number) {
                 v-if="groupHasActive(group.items) && !isGroupOpen(group.title)"
                 class="h-1.5 w-1.5 shrink-0 rounded-full bg-accent shadow-[0_0_8px_#0A84FF]"
               />
-              <span class="shrink-0 rounded-full bg-nv-4 px-1.5 py-[1px] text-[10px] font-medium tabular-nums text-ink-3">{{ group.items.length }}</span>
+              <span class="shrink-0 rounded-full bg-nv-4 px-1.5 py-[1px] text-[12px] font-medium tabular-nums text-ink-3">{{ group.items.length }}</span>
               <ChevronDown
                 class="h-3.5 w-3.5 shrink-0 text-ink-4 transition-transform duration-300"
                 :class="isGroupOpen(group.title) ? 'rotate-180' : ''"
@@ -280,7 +289,7 @@ function switchProject(id?: string | number) {
           <GlassAvatar :name="accountName" :hue="myAvatarHue" :file-id="myAvatarFileId" :size="32" :ring="false" />
           <div v-if="!collapsed" class="min-w-0 flex-1 leading-tight">
             <p class="truncate text-[12.5px] text-ink-1">{{ accountName }}</p>
-            <p class="truncate text-[10.5px] text-ink-3">{{ accountRole }}</p>
+            <p class="truncate text-[12px] text-ink-3">{{ accountRole }}</p>
           </div>
           <ChevronRight v-if="!collapsed" class="h-3.5 w-3.5 shrink-0 text-ink-4" />
           <button

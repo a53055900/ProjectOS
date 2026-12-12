@@ -164,7 +164,7 @@ const statusOpt = (s: ChangeStatus) => CHANGE_STATUS.find((o: Option<ChangeStatu
               </div>
               <p v-if="c.reason" class="mt-1.5 text-[12.5px] leading-relaxed text-ink-3">原因：{{ c.reason }}</p>
 
-              <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px]">
+              <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
                 <span :style="{ color: c.amountImpact < 0 ? TONE_COLOR.risk : TONE_COLOR.ok }">
                   金额影响 {{ money(c.amountImpact) }}
                 </span>

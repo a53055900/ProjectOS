@@ -127,7 +127,11 @@ async function remove(c: ProjectChange) {
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="项目变更" :subtitle="`${summary.count} 条变更记录 · ${summary.pending} 条待审批`" />
+    <PageHeader title="项目变更" :subtitle="`${summary.count} 条变更记录 · ${summary.pending} 条待审批`">
+      <template #actions>
+        <GlassButton v-if="canEdit('change')" variant="primary" size="sm" @click="openNew">新增变更</GlassButton>
+      </template>
+    </PageHeader>
 
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <GlassStat label="变更总数" :value="summary.count" unit="条" tone="accent" hint="当前筛选结果" />
@@ -164,7 +168,6 @@ async function remove(c: ProjectChange) {
       :rows="filtered"
       :loading="loading"
       :row-key="(r) => r.id"
-      :new-label="canEdit('change') ? '新增变更' : undefined"
       empty-text="暂无变更"
       @new="openNew"
       @row-click="(r: ProjectChange) => openDetail(r)"
@@ -190,7 +193,7 @@ async function remove(c: ProjectChange) {
             <div class="flex items-center gap-1.5">
               <button
                 type="button"
-                class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-accent/12 hover:text-accent"
+                class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-accent/12 hover:text-accent"
                 title="查看详情"
                 @click.stop="openDetail(row)"
               >
@@ -199,7 +202,7 @@ async function remove(c: ProjectChange) {
               <button
                 v-if="canEdit('change')"
                 type="button"
-                class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+                class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
                 title="编辑"
                 @click.stop="openEdit(row)"
               >
@@ -208,7 +211,7 @@ async function remove(c: ProjectChange) {
               <button
                 v-if="canEdit('change')"
                 type="button"
-                class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
+                class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
                 title="删除"
                 @click.stop="remove(row)"
               >
@@ -223,7 +226,7 @@ async function remove(c: ProjectChange) {
               <span class="min-w-0 flex-1 truncate text-[14px] font-medium text-ink-1">{{ row.title }}</span>
               <GlassBadge :label="labelOf(CHANGE_STATUS, row.status)" :tone="CHANGE_STATUS.find((s) => s.value === row.status)?.tone" size="xs" />
             </div>
-            <div class="mt-1 truncate text-[11.5px] text-ink-4">{{ projName(row.projectId) }} · {{ labelOf(CHANGE_TYPE, row.type) }}</div>
+            <div class="mt-1 truncate text-[12px] text-ink-4">{{ projName(row.projectId) }} · {{ labelOf(CHANGE_TYPE, row.type) }}</div>
             <div class="mt-2 flex items-center justify-between text-[12px]">
               <span class="t-num" :class="row.amountImpact >= 0 ? 'text-ok' : 'text-risk'">
                 {{ row.amountImpact >= 0 ? '+' : '' }}{{ money(row.amountImpact) }}
@@ -245,29 +248,29 @@ async function remove(c: ProjectChange) {
 
         <div class="grid gap-3 sm:grid-cols-2">
           <div class="rounded-[18px] bg-nv-1 p-4">
-            <div class="mb-1.5 text-[11.5px] text-ink-4">变更前</div>
+            <div class="mb-1.5 text-[12px] text-ink-4">变更前</div>
             <p class="text-[13px] leading-relaxed text-ink-2">{{ detail.before || '—' }}</p>
           </div>
           <div class="rounded-[18px] bg-accent/[0.07] p-4">
-            <div class="mb-1.5 text-[11.5px] text-accent">变更后</div>
+            <div class="mb-1.5 text-[12px] text-accent">变更后</div>
             <p class="text-[13px] leading-relaxed text-ink-1">{{ detail.after || '—' }}</p>
           </div>
         </div>
 
         <div class="rounded-[18px] bg-nv-1 p-4">
-          <div class="mb-1.5 text-[11.5px] text-ink-4">变更原因</div>
+          <div class="mb-1.5 text-[12px] text-ink-4">变更原因</div>
           <p class="text-[13px] leading-relaxed text-ink-2">{{ detail.reason || '—' }}</p>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div class="rounded-[18px] bg-nv-1 p-4">
-            <div class="text-[11.5px] text-ink-4">金额影响</div>
+            <div class="text-[12px] text-ink-4">金额影响</div>
             <div class="t-num mt-1 text-[18px] font-semibold" :class="detail.amountImpact >= 0 ? 'text-ok' : 'text-risk'">
               {{ detail.amountImpact >= 0 ? '+' : '' }}{{ money(detail.amountImpact) }}
             </div>
           </div>
           <div class="rounded-[18px] bg-nv-1 p-4">
-            <div class="text-[11.5px] text-ink-4">工期影响</div>
+            <div class="text-[12px] text-ink-4">工期影响</div>
             <div class="t-num mt-1 text-[18px] font-semibold" :class="detail.daysImpact <= 0 ? 'text-ink-1' : 'text-risk'">
               {{ detail.daysImpact > 0 ? '+' : '' }}{{ detail.daysImpact }} 天
             </div>

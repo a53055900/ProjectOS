@@ -145,7 +145,7 @@ const deviceOptions = () => devices.value.map((d) => ({ value: d.id, label: d.na
               <span class="text-[13.5px] font-medium text-ink-1">{{ t.customerName }}</span>
             </div>
             <p class="mt-1.5 text-[12.5px] leading-relaxed text-ink-3">{{ t.problem }}</p>
-            <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-ink-4">
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-4">
               <span v-if="t.deviceId" class="inline-flex items-center gap-1.5">
                 <Wrench class="h-3.5 w-3.5" />{{ deviceMap[t.deviceId] ?? '设备' }}
               </span>

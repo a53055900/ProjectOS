@@ -116,7 +116,7 @@ async function remove(r: Risk) {
                 <GlassBadge :label="labelOf(RISK_STATUS, r.status)" size="xs" :dot="false" />
                 <span class="text-[13.5px] font-medium text-ink-1">{{ r.title }}</span>
               </div>
-              <p class="t-num mt-1 text-[11.5px] text-ink-4">发现 {{ r.foundAt }}<template v-if="r.dueDate"> · 应对期限 {{ r.dueDate }}</template></p>
+              <p class="t-num mt-1 text-[12px] text-ink-4">发现 {{ r.foundAt }}<template v-if="r.dueDate"> · 应对期限 {{ r.dueDate }}</template></p>
               <p v-if="r.description" class="mt-1.5 text-[12.5px] text-ink-2">{{ r.description }}</p>
               <p v-if="r.measure" class="mt-1 text-[12px] text-accent">措施：{{ r.measure }}</p>
             </div>

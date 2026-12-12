@@ -189,7 +189,7 @@ function go(t: TodoItem) {
         <GlassSegmented v-model="filter" :options="tabs" size="sm" />
         <button
           type="button"
-          class="ml-auto rounded-full bg-nv-2 px-3 py-1.5 text-[11.5px] text-ink-3 transition-colors hover:text-ink-1"
+          class="ml-auto rounded-full bg-nv-2 px-3 py-1.5 text-[12px] text-ink-3 transition-colors hover:text-ink-1"
           @click="mode = mode === 'list' ? 'deck' : 'list'"
         >
           {{ mode === 'list' ? '卡片模式' : '列表模式' }}
@@ -223,7 +223,7 @@ function go(t: TodoItem) {
         >
           <div class="flex items-center gap-2">
             <GlassBadge :label="labelOf(PRIORITY, t.priority)" :tone="PRI_TONE[t.priority]" size="xs" />
-            <span class="text-[11px] text-ink-4">右滑处理 · 左滑跳过</span>
+            <span class="text-[12px] text-ink-4">右滑处理 · 左滑跳过</span>
           </div>
           <p class="mt-2 text-[15px] font-medium text-ink-1">{{ t.title }}</p>
           <p class="mt-1 text-[12.5px] leading-relaxed text-ink-3">{{ t.desc }}</p>
@@ -279,13 +279,13 @@ function go(t: TodoItem) {
           <button
             v-if="filter !== 'done'"
             type="button"
-            class="rounded-full bg-nv-2 px-2 py-1 text-[11px] text-ink-3 hover:text-ok"
+            class="rounded-full bg-nv-2 px-2 py-1 text-[12px] text-ink-3 hover:text-ok"
             @click="markDone(t, $event)"
           >标记已处理</button>
           <button
             v-else
             type="button"
-            class="rounded-full bg-nv-2 px-2 py-1 text-[11px] text-ink-3 hover:text-accent"
+            class="rounded-full bg-nv-2 px-2 py-1 text-[12px] text-ink-3 hover:text-accent"
             @click="undoDone(t, $event)"
           >恢复</button>
           <ArrowRight class="h-4 w-4 text-ink-4" />

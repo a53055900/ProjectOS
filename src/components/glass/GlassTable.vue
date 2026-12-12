@@ -244,7 +244,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
     <div class="relative mb-2 hidden items-center justify-end gap-2 md:flex">
       <button
         type="button"
-        class="focus-ring touch-target inline-flex items-center gap-1 rounded-full border border-hairline bg-surface-2/60 px-2.5 py-1 text-[11.5px] text-ink-2 transition-colors hover:bg-surface-2"
+        class="focus-ring touch-target inline-flex items-center gap-1 rounded-full border border-hairline bg-surface-2/60 px-2.5 py-1 text-[12px] text-ink-2 transition-colors hover:bg-surface-2"
         :aria-expanded="showColSettings"
         aria-label="设置表格显示列"
         @click="showColSettings = !showColSettings"
@@ -270,7 +270,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
         </div>
         <button
           type="button"
-          class="focus-ring mt-2 w-full rounded-lg bg-surface-2 py-1 text-[11.5px] text-ink-2 hover:bg-surface-3"
+          class="focus-ring mt-2 w-full rounded-lg bg-surface-2 py-1 text-[12px] text-ink-2 hover:bg-surface-3"
           @click="resetCols"
         >重置默认</button>
       </div>
@@ -285,7 +285,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
               v-for="c in visibleColumns"
               :key="c.key"
               scope="col"
-              class="whitespace-nowrap px-4 py-3 text-[11.5px] font-medium tracking-wide text-ink-3"
+              class="whitespace-nowrap px-4 py-3 text-[12px] font-medium tracking-wide text-ink-3"
               :class="[c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left']"
               :aria-sort="ariaSort(c)"
               :style="{ width: c.width }"
@@ -299,7 +299,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
                 @click="toggleSort(c)"
               >
                 {{ c.label }}
-                <span class="inline-flex flex-col text-[8px] leading-none" aria-hidden="true">
+                <span class="inline-flex flex-col text-[10px] leading-none" aria-hidden="true">
                   <ChevronUp class="h-2.5 w-2.5" :class="sortKey === c.key && sortDir === 'asc' ? 'text-accent' : 'text-ink-3/50'" />
                   <ChevronDown class="h-2.5 w-2.5" :class="sortKey === c.key && sortDir === 'desc' ? 'text-accent' : 'text-ink-3/50'" />
                 </span>

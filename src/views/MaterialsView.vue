@@ -93,6 +93,7 @@ watch([docKeyword, docKindFilter], () => {
 watch([docPage, docPageSize], () => void loadDocs())
 const ov = ref<{ sku: number; quantity: number; value: number; low: number }>({ sku: 0, quantity: 0, value: 0, low: 0 })
 const loading = ref(false)
+const loadError = ref('')
 
 const contactMap = computed(() => new Map(contacts.value.map((c) => [c.id, c])))
 const matMap = computed(() => new Map(materials.value.map((m) => [m.id, m])))
@@ -214,14 +215,22 @@ const panelColumns = [
 /* ----------------------------- 数据加载 ----------------------------- */
 async function load() {
   loading.value = true
-  const [mats, cts, emps, o, allTx, pos] = await Promise.all([
+  loadError.value = ''
+  let mats, cts, emps, o, allTx, pos
+  try {
+    ;[mats, cts, emps, o, allTx, pos] = await Promise.all([
     materialService.list(),
     contactService.list(),
     employeeService.list(),
     materialService.overview(),
     materialService.transactions(),
     purchaseService.list(),
-  ])
+    ])
+  } catch (e) {
+    loadError.value = e instanceof Error ? e.message : '请稍后重试'
+    loading.value = false
+    return
+  }
   materials.value = mats
   contacts.value = cts
   employees.value = emps
@@ -463,6 +472,7 @@ function doExport() {
       :subtitle="`${materials.length} 项物料 · ${ov.low} 项库存预警 · 当前筛选 ${filtered.length} 项`"
     >
       <template #actions>
+        <GlassButton v-if="canEdit('material')" variant="primary" size="sm" @click="openNewMat">新增物料</GlassButton>
         <GlassButton v-if="canEdit('material')" size="sm" variant="secondary" @click="openDoc('in')">
           <ArrowDownToLine class="h-3.5 w-3.5" />入库单
         </GlassButton>
@@ -532,18 +542,19 @@ function doExport() {
               <RotateCcw class="h-3.5 w-3.5" />重置
             </GlassButton>
           </MobileFilterGroup>
-          <span class="ml-auto hidden text-[11.5px] text-ink-3 sm:block">共 {{ filtered.length }} / {{ materials.length }} 项</span>
+          <span class="ml-auto hidden text-[12px] text-ink-3 sm:block">共 {{ filtered.length }} / {{ materials.length }} 项</span>
         </div>
-        <p class="mt-2 text-[11.5px] text-ink-3 sm:hidden">共 {{ filtered.length }} / {{ materials.length }} 项物料</p>
+        <p class="mt-2 text-[12px] text-ink-3 sm:hidden">共 {{ filtered.length }} / {{ materials.length }} 项物料</p>
       </GlassCard>
 
       <!-- 物料列表 -->
       <CrudTable
+        :error="loadError"
+        @retry="load"
         :columns="columns"
         :rows="filtered"
         :loading="loading"
         :row-key="(r) => r.id"
-        :new-label="canEdit('material') ? '新增物料' : undefined"
         empty-text="暂无物料"
         @new="openNewMat"
         @row-click="(r: Material) => canEdit('material') && openEditMat(r)"
@@ -575,7 +586,7 @@ function doExport() {
               <GlassButton size="xs" variant="ghost" @click.stop="openLifecycle(row)"><History class="h-3.5 w-3.5" />生命周期</GlassButton>
               <button
                 type="button"
-                class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
+                class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
                 title="删除"
                 @click.stop="removeMat(row)"
               >
@@ -643,13 +654,15 @@ function doExport() {
       <GlassCard padding="sm" class="mb-3">
         <div class="flex items-center gap-2.5">
           <span class="text-[13px] font-medium text-ink-1">{{ labelOf(STOCK_TX_TYPE, module as StockTxType) }}共 {{ panelTxs.length }} 条</span>
-          <span class="ml-auto text-[11.5px] text-ink-3">合计数量 {{ panelTxs.reduce((a, t) => a + t.quantity, 0) }}</span>
+          <span class="ml-auto text-[12px] text-ink-3">合计数量 {{ panelTxs.reduce((a, t) => a + t.quantity, 0) }}</span>
           <GlassButton v-if="canEdit('material')" size="sm" variant="primary" @click="openPick(module)">
             <ArrowDownToLine class="h-3.5 w-3.5" />新增记录
           </GlassButton>
         </div>
       </GlassCard>
       <CrudTable
+        :error="loadError"
+        @retry="load"
         :columns="panelColumns"
         :rows="panelTxs"
         :loading="loading"
@@ -674,7 +687,7 @@ function doExport() {
           <td class="px-4 py-3 text-ink-3">{{ row.remark || '—' }}</td>
           <td class="px-4 py-3">
             <button v-if="row.docCode" type="button" class="text-[12px] font-medium text-accent hover:opacity-70" @click.stop="openDocByTx(row)">{{ row.docCode }}</button>
-            <button v-else type="button" class="text-[11.5px] text-accent hover:opacity-70" @click.stop="attachTx(row)">补挂单据</button>
+            <button v-else type="button" class="text-[12px] text-accent hover:opacity-70" @click.stop="attachTx(row)">补挂单据</button>
           </td>
           <td class="px-4 py-3">
             <GlassButton v-if="canEdit('material')" size="xs" variant="ghost" @click.stop="removeTx(row)">
@@ -760,15 +773,15 @@ function doExport() {
       <div v-if="lifeMat" class="space-y-1">
         <div class="mb-3 grid grid-cols-3 gap-2 text-center">
           <div class="glass rounded-[14px] py-2.5">
-            <p class="text-[11px] text-ink-4">当前库存</p>
+            <p class="text-[12px] text-ink-4">当前库存</p>
             <p class="t-num text-[16px] font-semibold text-ink-1">{{ lifeMat.stock }}{{ lifeMat.unit }}</p>
           </div>
           <div class="glass rounded-[14px] py-2.5">
-            <p class="text-[11px] text-ink-4">安全库存</p>
+            <p class="text-[12px] text-ink-4">安全库存</p>
             <p class="t-num text-[16px] font-semibold text-ink-1">{{ lifeMat.safeStock }}{{ lifeMat.unit }}</p>
           </div>
           <div class="glass rounded-[14px] py-2.5">
-            <p class="text-[11px] text-ink-4">库存价值</p>
+            <p class="text-[12px] text-ink-4">库存价值</p>
             <p class="t-num text-[16px] font-semibold text-ink-1">{{ money(lifeMat.stock * lifeMat.unitPrice) }}</p>
           </div>
         </div>
@@ -796,7 +809,7 @@ function doExport() {
               <span class="text-ink-4"> · 经办 {{ e.operator || '—' }}</span>
               <button v-if="e.docCode" type="button" class="text-[12px] text-accent hover:opacity-70" @click="openDocByTx(e)"> · 单据 {{ e.docCode }}</button>
             </div>
-            <div v-if="e.remark" class="mt-0.5 text-[11.5px] text-ink-4">{{ e.remark }}</div>
+            <div v-if="e.remark" class="mt-0.5 text-[12px] text-ink-4">{{ e.remark }}</div>
           </li>
         </ol>
       </div>
@@ -838,15 +851,15 @@ function doExport() {
         />
         <div v-if="countMat" class="grid grid-cols-3 gap-2 rounded-xl bg-nv-1 px-3 py-2.5 text-center">
           <div>
-            <p class="text-[10.5px] text-ink-4">账面</p>
+            <p class="text-[12px] text-ink-4">账面</p>
             <p class="t-num text-[13px] text-ink-1">{{ countMat.stock }} {{ countMat.unit }}</p>
           </div>
           <div>
-            <p class="text-[10.5px] text-ink-4">实盘</p>
+            <p class="text-[12px] text-ink-4">实盘</p>
             <p class="t-num text-[13px] text-accent">{{ countForm.realStock }} {{ countMat.unit }}</p>
           </div>
           <div>
-            <p class="text-[10.5px] text-ink-4">差异</p>
+            <p class="text-[12px] text-ink-4">差异</p>
             <p class="t-num text-[13px]" :class="countDiff === 0 ? 'text-ok' : countDiff > 0 ? 'text-warn' : 'text-risk'">
               {{ countDiff > 0 ? '+' : '' }}{{ countDiff }}
             </p>
@@ -854,7 +867,7 @@ function doExport() {
         </div>
         <GlassInput v-model="countForm.realStock" type="number" label="实盘数量" />
         <GlassInput v-model="countForm.remark" label="盘点备注" placeholder="选填，如 月末盘点 / 现场复核" />
-        <p class="text-[11px] text-ink-4">盘盈记为进货、盘亏记为出库，均不挂项目、不计入项目成本，只调库存与流水。</p>
+        <p class="text-[12px] text-ink-4">盘盈记为进货、盘亏记为出库，均不挂项目、不计入项目成本，只调库存与流水。</p>
         <div class="flex items-center gap-2 pt-1">
           <GlassButton class="flex-1" @click="submitCount"><ClipboardCheck class="h-4 w-4" />确认盘点</GlassButton>
           <GlassButton variant="ghost" @click="countOpen = false">取消</GlassButton>

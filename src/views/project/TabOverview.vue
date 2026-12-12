@@ -52,7 +52,7 @@ onMounted(async () => {
           <dd class="mt-1 flex items-center gap-2">
             <GlassAvatar :name="empName(project.ownerId)" :hue="empOf(project.ownerId)?.avatarHue ?? 210" :size="24" />
             <span class="text-[13.5px] text-ink-1">{{ empName(project.ownerId) }}</span>
-            <span class="text-[11.5px] text-ink-4">{{ empOf(project.ownerId)?.position }}</span>
+            <span class="text-[12px] text-ink-4">{{ empOf(project.ownerId)?.position }}</span>
           </dd>
         </div>
         <div>
@@ -102,7 +102,7 @@ onMounted(async () => {
             <GlassAvatar :name="c.name" :hue="(c.name.charCodeAt(0) * 31) % 360" :size="24" :ring="false" />
             <div class="min-w-0">
               <p class="text-[12.5px] text-ink-1">{{ c.name }}</p>
-              <p class="t-num text-[11px] text-ink-3">{{ c.phone }}</p>
+              <p class="t-num text-[12px] text-ink-3">{{ c.phone }}</p>
             </div>
             <GlassBadge :label="labelOf(CONTACT_CATEGORY, c.category)" size="xs" :dot="false" />
           </div>
@@ -124,7 +124,7 @@ onMounted(async () => {
           ]" :key="k.label" class="rounded-[16px] bg-nv-1 p-3">
             <component :is="k.icon" class="h-4 w-4" :style="{ color: k.color }" :stroke-width="1.9" />
             <p class="t-num mt-2 text-[20px] font-semibold leading-none text-ink-1">{{ k.value }}</p>
-            <p class="mt-1 text-[11.5px] text-ink-3">{{ k.label }}</p>
+            <p class="mt-1 text-[12px] text-ink-3">{{ k.label }}</p>
           </div>
         </div>
       </GlassCard>

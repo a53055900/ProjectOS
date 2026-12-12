@@ -80,30 +80,30 @@ function patch(i: number, key: keyof WorkQuantity, value: unknown) {
   <div class="space-y-2">
     <div v-for="(r, i) in rows" :key="i" class="flex flex-wrap items-end gap-2 rounded-[14px] bg-nv-1 px-2.5 py-2">
       <div class="min-w-[168px] flex-1">
-        <p class="mb-1 text-[11px] text-ink-3">清单项</p>
+        <p class="mb-1 text-[12px] text-ink-3">清单项</p>
         <GlassInput :model-value="r.bomItemId" :options="bomOptions()" placeholder="选择 BOM 条目" @update:model-value="patch(i, 'bomItemId', $event)" />
       </div>
       <div class="min-w-[120px] flex-1">
-        <p class="mb-1 text-[11px] text-ink-3">施工对象</p>
+        <p class="mb-1 text-[12px] text-ink-3">施工对象</p>
         <GlassInput :model-value="r.target" placeholder="如：摄像机" @update:model-value="patch(i, 'target', $event)" />
       </div>
       <div class="w-[92px]">
-        <p class="mb-1 text-[11px] text-ink-3">数量</p>
+        <p class="mb-1 text-[12px] text-ink-3">数量</p>
         <GlassInput type="number" :model-value="r.quantity" @update:model-value="patch(i, 'quantity', Number($event) || 0)" />
       </div>
       <div class="w-[76px]">
-        <p class="mb-1 text-[11px] text-ink-3">单位</p>
+        <p class="mb-1 text-[12px] text-ink-3">单位</p>
         <GlassInput :model-value="r.unit" @update:model-value="patch(i, 'unit', $event)" />
       </div>
       <div class="min-w-[110px] flex-1">
-        <p class="mb-1 text-[11px] text-ink-3">部位</p>
+        <p class="mb-1 text-[12px] text-ink-3">部位</p>
         <GlassInput :model-value="r.location" placeholder="如：一层弱电间" @update:model-value="patch(i, 'location', $event)" />
       </div>
       <GlassButton size="sm" variant="ghost" @click="del(i)"><Trash2 class="h-3.5 w-3.5" /></GlassButton>
     </div>
 
     <div class="flex items-center justify-between">
-      <p class="text-[11.5px] text-ink-4">
+      <p class="text-[12px] text-ink-4">
         {{ rows.length ? `已录 ${rows.length} 行，保存后自动累加到设备 / 材料完成量` : '可录入本次完成的安装、布线等实物工作量' }}
       </p>
       <GlassButton size="sm" variant="secondary" @click="add"><Plus class="h-3.5 w-3.5" />加一行</GlassButton>

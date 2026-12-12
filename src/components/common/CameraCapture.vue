@@ -181,8 +181,8 @@ const canShoot = computed(() => Boolean(video.value) || Boolean(stream.value))
         </div>
         <div v-else-if="starting" class="absolute inset-0 grid place-items-center text-[13px] text-white/70">正在打开摄像头…</div>
         <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-3 pb-2 pt-8">
-          <p class="truncate text-[11px] text-white/85">{{ lines[0] }}</p>
-          <p class="truncate text-[10.5px] text-white/70">{{ lines[1] }}</p>
+          <p class="truncate text-[12px] text-white/85">{{ lines[0] }}</p>
+          <p class="truncate text-[12px] text-white/70">{{ lines[1] }}</p>
         </div>
       </div>
 

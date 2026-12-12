@@ -99,7 +99,7 @@ const countOf = (t: string) => list.value.filter((r) => r.type === t).length
               <GlassBadge :label="labelOf(WORK_RECORD_TYPE, r.type)" size="xs" />
               <span class="text-[13.5px] font-medium text-ink-1">{{ r.title }}</span>
             </div>
-            <p class="t-num mt-1 text-[11.5px] text-ink-4">{{ r.date }} · {{ r.location || '未填写地点' }}</p>
+            <p class="t-num mt-1 text-[12px] text-ink-4">{{ r.date }} · {{ r.location || '未填写地点' }}</p>
             <p class="mt-1.5 line-clamp-2 text-[12.5px] text-ink-2">{{ r.content }}</p>
             <p v-if="r.conclusion" class="mt-1.5 text-[12px] text-ok">结论：{{ r.conclusion }}</p>
           </div>

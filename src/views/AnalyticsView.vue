@@ -368,38 +368,38 @@ watch(chartTheme, buildOptions, { deep: true })
       <h3 class="mb-3 text-[14px] font-medium text-ink-1">公司项目总览（自动汇总）</h3>
       <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
-          <p class="text-[11px] text-ink-3">项目总数</p>
+          <p class="text-[12px] text-ink-3">项目总数</p>
           <p class="t-num mt-0.5 text-[15px] font-semibold text-ink-1">{{ overview.project.total }}</p>
         </div>
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
-          <p class="text-[11px] text-ink-3">在建 / 延期</p>
+          <p class="text-[12px] text-ink-3">在建 / 延期</p>
           <p class="t-num mt-0.5 text-[15px] font-semibold text-ink-1">
             {{ overview.project.building }} / <span class="text-warn">{{ overview.project.delayed }}</span>
           </p>
         </div>
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
-          <p class="text-[11px] text-ink-3">合同总额</p>
+          <p class="text-[12px] text-ink-3">合同总额</p>
           <p class="t-num mt-0.5 text-[15px] font-semibold text-accent">{{ cell(overview.amount.contract, 'amount') }}</p>
         </div>
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
-          <p class="text-[11px] text-ink-3">已回款 / 未回款</p>
+          <p class="text-[12px] text-ink-3">已回款 / 未回款</p>
           <p class="t-num mt-0.5 text-[15px] font-semibold text-ink-1">
             {{ cell(overview.amount.received, 'amount') }} /
             <span class="text-warn">{{ cell(overview.amount.outstanding, 'amount') }}</span>
           </p>
         </div>
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
-          <p class="text-[11px] text-ink-3">总成本</p>
+          <p class="text-[12px] text-ink-3">总成本</p>
           <p class="t-num mt-0.5 text-[15px] font-semibold text-warn">{{ cell(overview.cost.total, 'cost') }}</p>
         </div>
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
-          <p class="text-[11px] text-ink-3">预计利润 / 利润率</p>
+          <p class="text-[12px] text-ink-3">预计利润 / 利润率</p>
           <p class="t-num mt-0.5 text-[15px] font-semibold" :class="overview.profit.forecast >= 0 ? 'text-ok' : 'text-risk'">
             {{ cell(overview.profit.forecast, 'profit') }} · {{ overview.profit.margin }}%
           </p>
         </div>
       </div>
-      <p class="mt-2.5 text-[11.5px] text-ink-4">
+      <p class="mt-2.5 text-[12px] text-ink-4">
         累计工时 {{ overview.hours.total }} 小时 · 本月 {{ overview.hours.month }} 小时 · 风险项目
         {{ overview.project.risk }} 个
       </p>

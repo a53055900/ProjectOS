@@ -354,8 +354,11 @@ function doExport() {
   <div class="page-surface anim-in">
     <PageHeader
       title="人员管理"
-      :subtitle="`${summary.total} 名员工 · ${summary.active} 人在职 · 累计 ${n2(summary.hours)} 工时 · 当前筛选 ${filtered.length} 人`"
-    />
+      :subtitle="`${summary.total} 名员工 · ${summary.active} 人在职 · 累计 ${n2(summary.hours)} 工时 · 当前筛选 ${filtered.length} 人`">
+      <template #actions>
+        <GlassButton v-if="canEdit('employee')" variant="primary" size="sm" @click="openNew">新增员工</GlassButton>
+      </template>
+    </PageHeader>
 
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
       <GlassStat label="员工总数" :value="summary.total" unit="人" tone="accent" hint="含离职 / 休假" />
@@ -384,7 +387,7 @@ function doExport() {
           <GlassInput v-model="report.filterState.skill" size="sm" placeholder="技术方向" class="sm:max-w-[120px]" />
           <GlassInput v-model="pid" size="sm" :options="PROJ_OPTS" class="sm:max-w-[160px]" />
           <div class="col-span-2 flex items-center gap-2 sm:col-span-1">
-            <span class="shrink-0 text-[11.5px] text-ink-3">入职</span>
+            <span class="shrink-0 text-[12px] text-ink-3">入职</span>
             <GlassInput
               :model-value="report.getDateRange('hireDate')[0]"
               type="date"
@@ -392,7 +395,7 @@ function doExport() {
               class="min-w-0 flex-1 sm:max-w-[140px]"
               @update:model-value="(v) => report.setDateRange('hireDate', [String(v ?? ''), report.getDateRange('hireDate')[1]])"
             />
-            <span class="text-[11.5px] text-ink-4">至</span>
+            <span class="text-[12px] text-ink-4">至</span>
             <GlassInput
               :model-value="report.getDateRange('hireDate')[1]"
               type="date"
@@ -405,11 +408,11 @@ function doExport() {
             <RotateCcw class="h-3.5 w-3.5" />重置筛选
           </GlassButton>
         </MobileFilterGroup>
-        <span class="ml-auto hidden text-[11.5px] text-ink-3 sm:block">
+        <span class="ml-auto hidden text-[12px] text-ink-3 sm:block">
           共 {{ filtered.length }} / {{ employees.length }} 条
         </span>
       </div>
-      <p class="mt-2 text-[11.5px] text-ink-3 sm:hidden">共 {{ filtered.length }} / {{ employees.length }} 人</p>
+      <p class="mt-2 text-[12px] text-ink-3 sm:hidden">共 {{ filtered.length }} / {{ employees.length }} 人</p>
     </GlassCard>
 
     <CrudTable
@@ -417,7 +420,6 @@ function doExport() {
       :rows="filtered"
       :loading="loading"
       :row-key="(r) => r.id"
-      :new-label="canEdit('employee') ? '新增员工' : undefined"
       @new="openNew"
       @row-click="(r: Employee) => router.push(`/employees/${r.id}`)"
     >
@@ -441,7 +443,7 @@ function doExport() {
                     :dot="false"
                   />
                 </div>
-                <div class="t-num text-[11px] text-ink-4">{{ n2(hourMap.get(row.id) ?? 0) }} 工时</div>
+                <div class="t-num text-[12px] text-ink-4">{{ n2(hourMap.get(row.id) ?? 0) }} 工时</div>
               </div>
             </div>
           </td>
@@ -477,7 +479,7 @@ function doExport() {
               <GlassButton size="xs" variant="ghost" @click.stop="openEdit(row)">编辑</GlassButton>
               <button
                 type="button"
-                class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
+                class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
                 title="删除"
                 @click.stop="remove(row)"
               >
@@ -499,10 +501,10 @@ function doExport() {
               </div>
               <div class="text-right">
                 <div class="t-num text-[13px] font-medium text-ink-1">{{ n2(hourMap.get(row.id) ?? 0) }}h</div>
-                <div class="text-[11px] text-ink-4">累计工时</div>
+                <div class="text-[12px] text-ink-4">累计工时</div>
               </div>
             </div>
-            <div class="mt-2 flex items-center gap-3 text-[11.5px] text-ink-4">
+            <div class="mt-2 flex items-center gap-3 text-[12px] text-ink-4">
               <span class="inline-flex items-center gap-1"><Phone class="h-3 w-3" />{{ row.phone || '—' }}</span>
               <span class="inline-flex items-center gap-1"><Users2 class="h-3 w-3" />{{ row.projectIds.length }} 个项目</span>
             </div>
@@ -563,7 +565,7 @@ function doExport() {
               {{ project.label }}
             </option>
           </select>
-          <p class="mt-1 text-[11px] text-ink-4">按住 Ctrl / Command 可多选项目</p>
+          <p class="mt-1 text-[12px] text-ink-4">按住 Ctrl / Command 可多选项目</p>
         </GlassField>
         <GlassField label="备注" :span="2">
           <GlassInput type="textarea" :rows="2" :model-value="form.remark" @update:model-value="(v) => patch('remark', v)" />
@@ -578,7 +580,7 @@ function doExport() {
     <GlassSheet :open="permissionSheetOpen" :title="`权限配置 · ${permissionTarget?.name ?? ''}`" subtitle="控制员工可查看和编辑的业务模块" size="full" @close="permissionSheetOpen = false">
       <div class="space-y-2">
         <!-- 三列栅格：模块名占满剩余，两个开关各占 56px 且水平居中，表头与开关严格同列对齐 -->
-        <div class="grid grid-cols-[minmax(0,1fr)_56px_56px] items-center gap-3 border-b border-glass-line px-3 pb-2 text-[11.5px] text-ink-3">
+        <div class="grid grid-cols-[minmax(0,1fr)_56px_56px] items-center gap-3 border-b border-glass-line px-3 pb-2 text-[12px] text-ink-3">
           <span>业务模块</span>
           <span class="text-center">查看</span>
           <span class="text-center">编辑</span>
@@ -602,14 +604,14 @@ function doExport() {
     <GlassModal :open="!!activationInfo" title="员工账号已准备" subtitle="请将此激活信息安全地交给员工；关闭后激活码不再显示" width="460px" @close="activationInfo = null">
       <div v-if="activationInfo" class="space-y-3 rounded-[16px] border border-glass-line bg-nv-1 p-4">
         <div>
-          <p class="text-[11.5px] text-ink-3">登录名</p>
+          <p class="text-[12px] text-ink-3">登录名</p>
           <p class="mt-1 select-all text-[15px] font-semibold text-ink-1">{{ activationInfo.username }}</p>
         </div>
         <div>
-          <p class="text-[11.5px] text-ink-3">首次激活码</p>
+          <p class="text-[12px] text-ink-3">首次激活码</p>
           <p class="mt-1 break-all font-mono text-[14px] font-semibold text-accent">{{ activationInfo.activationCode }}</p>
         </div>
-        <p class="text-[11.5px] leading-relaxed text-ink-3">员工首次使用姓名和激活码登录后，需要自行设置一个非空密码。激活码仅显示这一次。</p>
+        <p class="text-[12px] leading-relaxed text-ink-3">员工首次使用姓名和激活码登录后，需要自行设置一个非空密码。激活码仅显示这一次。</p>
       </div>
       <template #footer>
         <GlassButton variant="ghost" @click="activationInfo = null">关闭</GlassButton>

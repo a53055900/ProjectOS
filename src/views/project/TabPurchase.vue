@@ -67,7 +67,7 @@ const progressOf = (o: PurchaseOrder) => {
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0">
             <p class="text-[13.5px] font-medium text-ink-1">{{ o.code }} · {{ o.supplierName }}</p>
-            <p class="t-num mt-0.5 text-[11.5px] text-ink-4">
+            <p class="t-num mt-0.5 text-[12px] text-ink-4">
               {{ o.orderDate }} · 要求到货 {{ o.expectDate || '—' }} · {{ (itemsMap[o.id] ?? []).length }} 项
             </p>
           </div>
@@ -81,7 +81,7 @@ const progressOf = (o: PurchaseOrder) => {
           <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-nv-4">
             <div class="h-full rounded-full bg-teal" :style="{ width: progressOf(o) + '%' }" />
           </div>
-          <span class="t-num text-[11.5px] text-ink-3">到货 {{ progressOf(o) }}%</span>
+          <span class="t-num text-[12px] text-ink-3">到货 {{ progressOf(o) }}%</span>
           <GlassButton v-if="o.status === 'pending'" size="sm" variant="secondary" @click="approve(o)">批准</GlassButton>
           <GlassButton v-if="progressOf(o) < 100" size="sm" variant="ghost" @click="receiveAll(o)">
             <Truck class="h-3.5 w-3.5" />全部到货

@@ -105,7 +105,7 @@ function run(a: Action) {
         >
           <component :is="a.icon" class="h-5.5 w-5.5" :style="{ color: a.color }" :stroke-width="1.9" />
         </span>
-        <span class="text-[11.5px] font-medium text-ink-2 group-hover:text-ink-1">{{ a.label }}</span>
+        <span class="text-[12px] font-medium text-ink-2 group-hover:text-ink-1">{{ a.label }}</span>
       </button>
     </div>
   </GlassSheet>

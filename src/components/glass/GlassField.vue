@@ -12,7 +12,7 @@ defineProps<{ label: string; required?: boolean; hint?: string; span?: 1 | 2; er
     <div :class="error ? 'rounded-[14px] ring-1 ring-risk/60' : ''">
       <slot />
     </div>
-    <span v-if="error" class="mt-1 block text-[11px] text-risk">{{ error }}</span>
-    <span v-else-if="hint" class="mt-1 block text-[11px] text-ink-4">{{ hint }}</span>
+    <span v-if="error" class="mt-1 block text-[12px] text-risk">{{ error }}</span>
+    <span v-else-if="hint" class="mt-1 block text-[12px] text-ink-4">{{ hint }}</span>
   </label>
 </template>

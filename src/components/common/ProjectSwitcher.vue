@@ -38,7 +38,7 @@ function pick(id: string) {
           {{ current?.name ?? '暂无项目' }}
         </span>
       </span>
-      <span v-if="current" class="t-num hidden shrink-0 text-[11.5px] text-ink-3 sm:block">
+      <span v-if="current" class="t-num hidden shrink-0 text-[12px] text-ink-3 sm:block">
         ¥{{ moneyShort(current.contractAmount) }}
       </span>
       <ChevronDown
@@ -52,7 +52,7 @@ function pick(id: string) {
         v-if="open"
         class="glass glass-strong absolute left-0 top-[calc(100%+8px)] z-50 w-[min(92vw,440px)] overflow-hidden rounded-[20px] p-1.5"
       >
-        <p class="px-2.5 py-1.5 text-[10.5px] font-medium tracking-wider text-ink-4">切换当前项目</p>
+        <p class="px-2.5 py-1.5 text-[12px] font-medium tracking-wider text-ink-4">切换当前项目</p>
         <div class="scroll-thin max-h-[46vh] overflow-y-auto">
           <button
             v-for="p in app.projects"
@@ -64,7 +64,7 @@ function pick(id: string) {
           >
             <span class="min-w-0 flex-1">
               <span class="block break-words text-[13px] leading-snug text-ink-1">{{ p.name }}</span>
-              <span class="block break-words text-[11px] leading-snug text-ink-3">{{ p.customer }}</span>
+              <span class="block break-words text-[12px] leading-snug text-ink-3">{{ p.customer }}</span>
             </span>
             <Check v-if="p.id === app.settings.currentProjectId" class="h-4 w-4 shrink-0 text-accent" />
           </button>

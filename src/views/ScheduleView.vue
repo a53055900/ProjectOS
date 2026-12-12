@@ -184,23 +184,23 @@ function goProject(id: string) {
     <!-- 概览三联 -->
     <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
       <GlassCard padding="sm" class="min-w-0">
-        <p class="text-[11px] text-ink-3">任务条</p>
+        <p class="text-[12px] text-ink-3">任务条</p>
         <p class="mt-0.5 text-[20px] font-semibold leading-tight text-ink-1">{{ model.barCount }}</p>
       </GlassCard>
       <GlassCard padding="sm" class="min-w-0">
-        <p class="text-[11px] text-ink-3">逾期</p>
+        <p class="text-[12px] text-ink-3">逾期</p>
         <p class="mt-0.5 text-[20px] font-semibold leading-tight" :class="model.overdueCount ? 'text-risk' : 'text-ink-1'">
           {{ model.overdueCount }}
         </p>
       </GlassCard>
       <GlassCard padding="sm" class="min-w-0">
-        <p class="text-[11px] text-ink-3">人力冲突</p>
+        <p class="text-[12px] text-ink-3">人力冲突</p>
         <p class="mt-0.5 text-[20px] font-semibold leading-tight" :class="conflicts.length ? 'text-warn' : 'text-ok'">
           {{ conflictStat.people }}
         </p>
       </GlassCard>
       <GlassCard padding="sm" class="min-w-0">
-        <p class="text-[11px] text-ink-3">排期跨度</p>
+        <p class="text-[12px] text-ink-3">排期跨度</p>
         <p class="mt-0.5 text-[20px] font-semibold leading-tight text-ink-1">{{ model.totalDays }}<span class="ml-0.5 text-[12px] font-normal text-ink-3">天</span></p>
       </GlassCard>
     </div>
@@ -220,7 +220,7 @@ function goProject(id: string) {
       <GlassButton size="sm" variant="ghost" title="定位到今天 / 最早未完成任务" @click="scrollToFocus()">
         <CalendarClock class="h-3.5 w-3.5" />定位
       </GlassButton>
-      <span class="ml-auto hidden items-center gap-1 text-[11.5px] text-ink-3 sm:flex">
+      <span class="ml-auto hidden items-center gap-1 text-[12px] text-ink-3 sm:flex">
         <CalendarClock class="h-3.5 w-3.5" />
         {{ model.from }} ~ {{ model.to }}
       </span>
@@ -273,7 +273,7 @@ function goProject(id: string) {
               <div class="gantt-row is-group">
                 <div class="gantt-left" @click="goProject(g.projectId)">
                   <span class="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-ink-1" :title="g.projectName">{{ g.projectName }}</span>
-                  <span class="shrink-0 text-[11px] tabular-nums text-ink-3">{{ g.progress }}%</span>
+                  <span class="shrink-0 text-[12px] tabular-nums text-ink-3">{{ g.progress }}%</span>
                 </div>
                 <div class="gantt-right track" :style="{ width: totalWidth + 'px' }">
                   <div class="span-bar" :style="barStyle({ offsetDays: g.offsetDays, spanDays: g.spanDays })">
@@ -290,7 +290,7 @@ function goProject(id: string) {
                     :class="{ 'dot-risk': b.overdue, 'dot-warn': !b.overdue && conflictBarIds.has(b.id) }"
                   />
                   <span class="min-w-0 flex-1 truncate text-[12px] text-ink-1">{{ b.name }}</span>
-                  <span class="shrink-0 text-[10.5px] text-ink-3">{{ b.ownerName }}</span>
+                  <span class="shrink-0 text-[12px] text-ink-3">{{ b.ownerName }}</span>
                 </div>
                 <div class="gantt-right track" :style="{ width: totalWidth + 'px' }">
                   <div
@@ -314,7 +314,7 @@ function goProject(id: string) {
       </div>
 
       <!-- 图例 -->
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-glass-line px-4 py-2 text-[11px] text-ink-3">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-glass-line px-4 py-2 text-[12px] text-ink-3">
         <span class="flex items-center gap-1"><i class="lg lg-doing" />进行中</span>
         <span class="flex items-center gap-1"><i class="lg lg-todo" />待开始</span>
         <span class="flex items-center gap-1"><i class="lg lg-late" />该动工未动</span>
@@ -342,13 +342,13 @@ function goProject(id: string) {
               <Users class="h-3.5 w-3.5 shrink-0 text-warn" />
               <span class="text-[13px] font-semibold text-ink-1">{{ c.employeeName }}</span>
               <GlassBadge :label="`${c.days} 天重叠`" tone="warn" size="xs" />
-              <span class="text-[11.5px] text-ink-3">{{ c.start }} → {{ c.end }}</span>
+              <span class="text-[12px] text-ink-3">{{ c.start }} → {{ c.end }}</span>
             </div>
             <div class="flex flex-col gap-0.5 pl-5">
               <button
                 v-for="it in c.items"
                 :key="it.taskId"
-                class="group flex min-w-0 items-center gap-1 text-left text-[11.5px] text-ink-2 hover:text-accent"
+                class="group flex min-w-0 items-center gap-1 text-left text-[12px] text-ink-2 hover:text-accent"
                 :title="`${it.projectName} · ${it.taskName}`"
                 @click="goProject(it.projectId)"
               >
@@ -430,7 +430,7 @@ function goProject(id: string) {
 .day-cell {
   width: var(--dw);
   flex: 0 0 var(--dw);
-  font-size: 9.5px;
+  font-size: 10.5px;
   line-height: 20px;
   text-align: center;
   color: var(--color-ink-3, #86868b);
@@ -499,7 +499,7 @@ function goProject(id: string) {
 }
 .bar-text {
   position: relative;
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.94);
   padding-left: 5px;

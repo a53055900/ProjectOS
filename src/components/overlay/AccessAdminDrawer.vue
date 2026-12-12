@@ -185,12 +185,12 @@ function openScope(a: AccessAccount) {
                 {{ a.name }}
                 <span
                   v-if="a.account?.username && a.account.username !== a.name"
-                  class="ml-1 text-[11.5px] text-ink-4"
+                  class="ml-1 text-[12px] text-ink-4"
                 >{{ a.account.username }}</span>
-                <span v-else-if="!a.account" class="ml-1 text-[11.5px] text-ink-4">未开通账号</span>
+                <span v-else-if="!a.account" class="ml-1 text-[12px] text-ink-4">未开通账号</span>
                 <GlassBadge v-if="a.account && !a.account.hasPassword" label="待激活" size="xs" tone="warn" class="ml-1" />
               </div>
-              <div class="mt-0.5 text-[11.5px] text-ink-4">
+              <div class="mt-0.5 text-[12px] text-ink-4">
                 {{ a.department || '未分组' }} · 项目范围：{{ scopeText(a) }}
               </div>
             </div>
@@ -223,7 +223,7 @@ function openScope(a: AccessAccount) {
               <button
                 v-for="p in projects"
                 :key="p.id"
-                class="rounded-[10px] px-2 py-1 text-[11.5px]"
+                class="rounded-[10px] px-2 py-1 text-[12px]"
                 :class="(draftScope[a.employeeId] ?? []).includes(p.id) ? 'bg-accent/15 text-accent' : 'bg-nv-3 text-ink-3'"
                 @click="toggleProject(a.employeeId, p.id)"
               >
@@ -246,7 +246,7 @@ function openScope(a: AccessAccount) {
         </div>
       </div>
 
-      <p class="mt-3 text-[11.5px] text-ink-4">
+      <p class="mt-3 text-[12px] text-ink-4">
         改角色立即生效（对方下次刷新页面即可）；「待激活」表示该账号还没设密码，需把激活码发给本人。
       </p>
     </template>

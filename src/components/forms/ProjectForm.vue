@@ -124,7 +124,7 @@ defineExpose({ validate })
         <div class="space-y-2">
           <GlassInput :model-value="form.customer" placeholder="甲方单位名称（可输入新客户，或从库中选择）" @update:model-value="patch('customer', $event)" />
           <div v-if="customerOptions.length" class="flex flex-wrap items-center gap-1.5">
-            <span class="text-[11.5px] text-ink-4">从客户库：</span>
+            <span class="text-[12px] text-ink-4">从客户库：</span>
             <button
               v-for="c in customerOptions"
               :key="c.value"
@@ -174,7 +174,7 @@ defineExpose({ validate })
       <div class="mb-2.5 flex items-center justify-between">
         <div>
           <p class="text-[13px] font-medium text-ink-1">阶段与权重</p>
-          <p class="mt-0.5 text-[11.5px] text-ink-3">
+          <p class="mt-0.5 text-[12px] text-ink-3">
             项目总进度 = Σ(阶段权重 × 阶段完成率) ÷ Σ权重，当前权重合计 {{ weightSum() }}
           </p>
         </div>
@@ -214,7 +214,7 @@ defineExpose({ validate })
           <div class="col-span-2 sm:col-span-1 text-right">
             <button
               type="button"
-              class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
+              class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
               @click="removePhase(i)"
             >
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">

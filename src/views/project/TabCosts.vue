@@ -170,7 +170,7 @@ const columns = [
                 <span class="truncate text-[13.5px] font-medium text-ink-1">{{ row.title }}</span>
                 <GlassBadge :label="labelOf(COST_CATEGORY, row.category)" tone="idle" size="xs" />
               </div>
-              <p class="t-num mt-1 text-[11.5px] text-ink-4">{{ row.date }}</p>
+              <p class="t-num mt-1 text-[12px] text-ink-4">{{ row.date }}</p>
             </div>
             <div class="flex shrink-0 items-center gap-1.5">
               <span class="t-num text-[13.5px] text-ink-1">{{ money(row.amount) }}</span>

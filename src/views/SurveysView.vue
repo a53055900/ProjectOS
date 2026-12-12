@@ -55,10 +55,10 @@ onMounted(async () => {
             size="xs"
             :tone="s.status === 'approved' ? 'ok' : 'idle'"
           />
-          <span v-if="s.generated" class="text-[10.5px] text-accent">已生成准备</span>
+          <span v-if="s.generated" class="text-[12px] text-accent">已生成准备</span>
         </div>
         <p class="mt-2 truncate text-[14px] font-semibold text-ink-1">{{ projName(s.projectId) }}</p>
-        <p class="t-num mt-1 text-[11.5px] text-ink-4">勘察日期 {{ s.date }} · {{ s.surveyors }}</p>
+        <p class="t-num mt-1 text-[12px] text-ink-4">勘察日期 {{ s.date }} · {{ s.surveyors }}</p>
         <p class="mt-1.5 text-[12px] text-ink-3">点位 {{ s.pointCount ?? '—' }} · 初步材料 {{ s.materials.length }} 项</p>
       </GlassCard>
     </div>

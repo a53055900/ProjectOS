@@ -149,7 +149,7 @@ async function submit() {
           v-for="t in tasks"
           :key="t.id"
           type="button"
-          class="rounded-full border px-2.5 py-1 text-[11.5px] transition-colors"
+          class="rounded-full border px-2.5 py-1 text-[12px] transition-colors"
           :class="picked.includes(t.id) ? 'border-accent/60 bg-accent/10 text-accent' : 'border-glass-line-2 text-ink-3 hover:text-ink-1'"
           @click="toggleTask(t.id)"
         >
@@ -175,7 +175,7 @@ async function submit() {
     </div>
 
     <template #footer>
-      <span class="mr-auto text-[11.5px]" :class="online ? 'text-ink-4' : 'text-warn'">
+      <span class="mr-auto text-[12px]" :class="online ? 'text-ink-4' : 'text-warn'">
         {{ online ? '提交后会自动核算人工成本' : '当前离线，提交后先存本机' }}
       </span>
       <GlassButton variant="ghost" @click="emit('close')">取消</GlassButton>

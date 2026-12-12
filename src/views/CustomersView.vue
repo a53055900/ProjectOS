@@ -106,18 +106,18 @@ async function remove(c: Customer & { count: number; amount: number; doing: numb
         <div class="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-nv-1 p-3 text-center">
           <div>
             <p class="t-num text-[18px] font-semibold text-ink-1">{{ c.count }}</p>
-            <p class="text-[11px] text-ink-3">项目数</p>
+            <p class="text-[12px] text-ink-3">项目数</p>
           </div>
           <div>
             <p class="t-num text-[18px] font-semibold text-ink-1">{{ c.doing }}/{{ c.done }}</p>
-            <p class="text-[11px] text-ink-3">进行/完成</p>
+            <p class="text-[12px] text-ink-3">进行/完成</p>
           </div>
           <div>
             <p class="t-num text-[15px] font-semibold text-accent">{{ money(c.amount, true) }}</p>
-            <p class="text-[11px] text-ink-3">合同总额</p>
+            <p class="text-[12px] text-ink-3">合同总额</p>
           </div>
         </div>
-        <p v-if="c.address" class="mt-2 truncate text-[11.5px] text-ink-4">{{ c.address }}</p>
+        <p v-if="c.address" class="mt-2 truncate text-[12px] text-ink-4">{{ c.address }}</p>
       </GlassCard>
 
       <div v-if="!loading && !filtered.length" class="col-span-full rounded-2xl bg-nv-1 p-10 text-center text-[12.5px] text-ink-4">

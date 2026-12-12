@@ -216,6 +216,7 @@ async function remove(t: Tool) {
   <div class="page-surface anim-in">
     <PageHeader title="工具管理" :subtitle="`${stats.total} 件工具 · ${stats.active} 件在借 · ${overdueCount} 件超期`">
       <template #actions>
+        <GlassButton variant="primary" size="sm" @click="openNew">新增工具</GlassButton>
         <GlassButton variant="secondary" size="sm" @click="openBorrow">
           <ArrowLeftRight class="h-4 w-4" />借出工具
         </GlassButton>
@@ -254,7 +255,6 @@ async function remove(t: Tool) {
       :rows="filteredTools"
       :loading="loading"
       :row-key="(r) => r.id"
-      new-label="新增工具"
       empty-text="暂无工具"
       @new="openNew"
       @row-click="(r: Tool) => openEdit(r)"
@@ -282,7 +282,7 @@ async function remove(t: Tool) {
               </GlassButton>
               <button
                 type="button"
-                class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
+                class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
                 title="删除"
                 @click.stop="remove(row)"
               >
@@ -296,11 +296,11 @@ async function remove(t: Tool) {
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="truncate text-[14px] font-medium text-ink-1">{{ row.name }}</div>
-                <div class="t-num mt-0.5 text-[11.5px] text-ink-4">{{ row.code || '—' }} · {{ row.category || '—' }}</div>
+                <div class="t-num mt-0.5 text-[12px] text-ink-4">{{ row.code || '—' }} · {{ row.category || '—' }}</div>
               </div>
               <GlassBadge :label="labelOf(TOOL_STATUS, row.status)" :tone="TOOL_STATUS.find((s) => s.value === row.status)?.tone" size="xs" />
             </div>
-            <div class="mt-2 flex items-center justify-between text-[11.5px] text-ink-3">
+            <div class="mt-2 flex items-center justify-between text-[12px] text-ink-3">
               <span>保管：{{ empName(row.keeperId ?? '') }}</span>
               <span class="t-num text-ink-1">{{ money(row.price) }}</span>
             </div>
@@ -330,7 +330,7 @@ async function remove(t: Tool) {
             <GlassButton v-if="!row.actualReturnAt" size="xs" variant="ghost" @click.stop="returnLoan(row)">
               <Undo2 class="h-3.5 w-3.5" />归还
             </GlassButton>
-            <span v-else class="text-[11.5px] text-ink-4">已完成</span>
+            <span v-else class="text-[12px] text-ink-4">已完成</span>
           </td>
         </template>
         <template #card="{ row }">
@@ -338,11 +338,11 @@ async function remove(t: Tool) {
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="truncate text-[14px] font-medium text-ink-1">{{ toolName(row.toolId) }}</div>
-                <div class="mt-0.5 text-[11.5px] text-ink-3">{{ empName(row.employeeId) }} · {{ row.projectId ? projName(row.projectId) : '未关联项目' }}</div>
+                <div class="mt-0.5 text-[12px] text-ink-3">{{ empName(row.employeeId) }} · {{ row.projectId ? projName(row.projectId) : '未关联项目' }}</div>
               </div>
               <GlassBadge :label="loanState(row).label" :tone="loanState(row).tone" size="xs" />
             </div>
-            <div class="mt-2 flex items-center justify-between text-[11.5px] text-ink-4">
+            <div class="mt-2 flex items-center justify-between text-[12px] text-ink-4">
               <span class="t-num">{{ fmtDate(row.borrowAt) }} → {{ fmtDate(row.expectReturnAt) }}</span>
               <GlassButton v-if="!row.actualReturnAt" size="xs" variant="ghost" @click.stop="returnLoan(row)">归还</GlassButton>
             </div>

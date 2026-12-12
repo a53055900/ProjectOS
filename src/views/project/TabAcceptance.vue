@@ -131,7 +131,7 @@ function onMember(val: string | number | undefined) {
                 class="inline-flex items-center gap-1.5 rounded-full bg-nv-2 py-1 pl-1 pr-2.5"
               >
                 <GlassAvatar :name="empName(m)" :hue="empOf(m)?.avatarHue ?? 210" :size="18" :ring="false" />
-                <span class="text-[11.5px] text-ink-2">{{ empName(m) }}</span>
+                <span class="text-[12px] text-ink-2">{{ empName(m) }}</span>
               </span>
             </div>
 
@@ -141,7 +141,7 @@ function onMember(val: string | number | undefined) {
               <span
                 v-for="(r, i) in a.rectifications"
                 :key="i"
-                class="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] text-warn"
+                class="rounded-full bg-warn/10 px-2 py-0.5 text-[12px] text-warn"
               >
                 {{ r }}
               </span>

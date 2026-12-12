@@ -118,7 +118,7 @@ function onKey(e: KeyboardEvent) {
             />
             <button
               type="button"
-              class="grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+              class="grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
               @click="emit('close')"
             >
               <X class="h-4 w-4" />
@@ -135,7 +135,7 @@ function onKey(e: KeyboardEvent) {
             </p>
 
             <div v-for="[kind, list] in grouped" :key="kind" class="mb-1">
-              <p class="px-3 py-1.5 text-[10.5px] font-medium tracking-wider text-ink-4">
+              <p class="px-3 py-1.5 text-[12px] font-medium tracking-wider text-ink-4">
                 {{ KIND_LABEL[kind] }}
               </p>
               <button
@@ -148,7 +148,7 @@ function onKey(e: KeyboardEvent) {
                 @mouseenter="active = results.findIndex((x) => x.id === r.id)"
               >
                 <span
-                  class="h-7 w-7 shrink-0 rounded-[10px] text-[10.5px] font-medium leading-7"
+                  class="h-9 w-9 shrink-0 rounded-[10px] text-[12px] font-medium leading-7"
                   :style="{
                     background: KIND_COLOR[kind] + '24',
                     color: KIND_COLOR[kind],
@@ -159,9 +159,9 @@ function onKey(e: KeyboardEvent) {
                 </span>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-[13.5px] text-ink-1">{{ r.title }}</span>
-                  <span class="block truncate text-[11.5px] text-ink-3">{{ r.subtitle }}</span>
+                  <span class="block truncate text-[12px] text-ink-3">{{ r.subtitle }}</span>
                 </span>
-                <span v-if="r.meta" class="t-num hidden shrink-0 text-[11px] text-ink-4 sm:block">{{ r.meta }}</span>
+                <span v-if="r.meta" class="t-num hidden shrink-0 text-[12px] text-ink-4 sm:block">{{ r.meta }}</span>
                 <CornerDownLeft class="h-3.5 w-3.5 shrink-0 text-ink-4" />
               </button>
             </div>

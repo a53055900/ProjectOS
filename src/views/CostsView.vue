@@ -42,6 +42,7 @@ const { canEdit } = usePermission()
 const list = ref<ProjectCost[]>([])
 const ranking = ref<ProfitRow[]>([])
 const loading = ref(true)
+const loadError = ref('')
 const sel = ref<string>(app.settings.currentProjectId)
 const newOpen = ref(false)
 
@@ -106,7 +107,15 @@ async function loadAlerts() {
 async function load() {
   const target = pid.value
   loading.value = true
-  const all = await db.costs.toArray()
+  loadError.value = ''
+  let all: ProjectCost[] = []
+  try {
+    all = await db.costs.toArray()
+  } catch (e) {
+    loadError.value = e instanceof Error ? e.message : '请稍后重试'
+    loading.value = false
+    return
+  }
   if (pid.value !== target) return // 等待期间又切了项目，丢弃这次的旧数据
   list.value = target ? all.filter((c) => c.projectId === target) : all
 
@@ -170,13 +179,18 @@ async function remove(c: ProjectCost) {
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="成本总览" subtitle="跨项目成本与利润分析" />
+    <PageHeader title="成本总览" subtitle="跨项目成本与利润分析">
+      <template #actions>
+        <GlassButton v-if="canEdit('cost')" variant="primary" size="sm" @click="newOpen = true">新增成本</GlassButton>
+      </template>
+    </PageHeader>
 
     <section class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <GlassStat label="总成本" :value="money(totalCost, true)" tone="accent" />
-      <GlassStat label="合同总收入" :value="money(totalIncome, true)" tone="ok" />
-      <GlassStat label="总毛利润" :value="money(totalProfit, true)" :tone="totalProfit >= 0 ? 'ok' : 'risk'" />
-      <GlassStat label="平均毛利率" :value="percent(avgMargin)" tone="violet" />
+      <!-- 金额一律用完整 ¥ 千分位，和下面表格同口径；原来这里用「万」，同一个数两种写法 -->
+      <GlassStat label="总成本" :value="money(totalCost)" tone="accent" />
+      <GlassStat label="合同总收入" :value="money(totalIncome)" tone="ok" />
+      <GlassStat label="总毛利润" :value="money(totalProfit)" :tone="totalProfit >= 0 ? 'ok' : 'risk'" />
+      <GlassStat label="平均毛利率" :value="percent(avgMargin)" tone="violet" :hint="avgMargin > 40 ? '成本可能没录全，见下方预警' : undefined" />
     </section>
 
     <GlassCard padding="sm" class="mb-3">
@@ -188,7 +202,7 @@ async function remove(c: ProjectCost) {
         <component :is="alerts.length ? TriangleAlert : ShieldCheck" class="h-4 w-4" :class="alerts.length ? 'text-warn' : 'text-ok'" />
         <h3 class="text-[14px] font-semibold text-ink-1">成本异常预警</h3>
         <GlassBadge v-if="alertStat.total" :label="String(alertStat.total)" size="xs" :tone="alertStat.risk ? 'risk' : 'warn'" />
-        <span class="ml-auto text-[11.5px] text-ink-4">{{ alertSub }}</span>
+        <span class="ml-auto text-[12px] text-ink-4">{{ alertSub }}</span>
       </div>
 
       <div v-if="alertsLoading" class="grid gap-2">
@@ -205,8 +219,8 @@ async function remove(c: ProjectCost) {
           </span>
           <div class="min-w-0 flex-1">
             <p class="text-[13px] font-medium leading-snug text-ink-1">{{ a.title }}</p>
-            <p class="mt-0.5 text-[11.5px] leading-snug text-ink-3">{{ a.detail }}</p>
-            <p v-if="a.action" class="mt-1 text-[11.5px] text-accent">建议：{{ a.action }}</p>
+            <p class="mt-0.5 text-[12px] leading-snug text-ink-3">{{ a.detail }}</p>
+            <p v-if="a.action" class="mt-1 text-[12px] text-accent">建议：{{ a.action }}</p>
           </div>
           <GlassButton v-if="a.projectId" variant="ghost" size="sm" @click="openProject(a.projectId)">查看</GlassButton>
         </li>
@@ -227,12 +241,13 @@ async function remove(c: ProjectCost) {
     </GlassCard>
 
     <CrudTable
+      :error="loadError"
+      @retry="load"
       :columns="costCols"
       :rows="list"
       :loading="loading"
       row-key="id"
       hoverable
-      :new-label="canEdit('cost') ? '新增成本' : undefined"
       empty-text="暂无成本记录"
       @new="newOpen = true"
     >
@@ -259,7 +274,7 @@ async function remove(c: ProjectCost) {
               <span class="truncate text-[13.5px] font-medium text-ink-1">{{ row.title }}</span>
               <span class="t-num text-[13px] font-medium text-ink-1">{{ money(row.amount) }}</span>
             </div>
-            <div class="mt-1.5 flex items-center gap-2 text-[11.5px] text-ink-3">
+            <div class="mt-1.5 flex items-center gap-2 text-[12px] text-ink-3">
               <GlassBadge :label="labelOf(COST_CATEGORY, row.category)" :color="colorOf(COST_CATEGORY, row.category)" size="xs" />
               <span>{{ projName(row.projectId) }}</span>
               <span>{{ fmtDate(row.date) }}</span>

@@ -35,29 +35,29 @@ const tone = computed(() => (props.receivables.overdue > 0 ? 'risk' : props.rece
 
     <div class="grid grid-cols-3 gap-2 text-center">
       <div class="rounded-[12px] bg-nv-2/60 py-2">
-        <div class="text-[11px] text-ink-4">已逾期</div>
+        <div class="text-[12px] text-ink-4">已逾期</div>
         <div class="t-num mt-0.5 text-[13.5px] font-semibold" :class="receivables.overdue > 0 ? 'text-risk' : 'text-ink-1'">
           {{ money(receivables.overdue) }}
         </div>
       </div>
       <div class="rounded-[12px] bg-nv-2/60 py-2">
-        <div class="text-[11px] text-ink-4">今日到期</div>
+        <div class="text-[12px] text-ink-4">今日到期</div>
         <div class="t-num mt-0.5 text-[13.5px] font-semibold" :class="receivables.dueToday > 0 ? 'text-warn' : 'text-ink-1'">
           {{ money(receivables.dueToday) }}
         </div>
       </div>
       <div class="rounded-[12px] bg-nv-2/60 py-2">
-        <div class="text-[11px] text-ink-4">质保金待收回</div>
+        <div class="text-[12px] text-ink-4">质保金待收回</div>
         <div class="t-num mt-0.5 text-[13.5px] font-semibold text-ink-1">{{ money(receivables.warranty) }}</div>
       </div>
     </div>
 
-    <div v-if="!has" class="mt-2 rounded-[12px] bg-nv-2/50 px-3 py-2 text-[11.5px] text-ink-4">
+    <div v-if="!has" class="mt-2 rounded-[12px] bg-nv-2/50 px-3 py-2 text-[12px] text-ink-4">
       暂无待收款项：合同的回款计划都还没有到期，或已全部收齐。
     </div>
 
     <div v-if="receivables.upcoming.length" class="mt-2 space-y-1">
-      <div v-for="p in receivables.upcoming" :key="p.id" class="flex items-center gap-2 text-[11.5px] text-ink-3">
+      <div v-for="p in receivables.upcoming" :key="p.id" class="flex items-center gap-2 text-[12px] text-ink-3">
         <span class="text-ink-4">{{ p.planDate }}</span>
         <span class="truncate">{{ projName(p.projectId) }}</span>
         <span class="text-ink-4">{{ KIND_LABEL[p.kind] ?? p.kind }}</span>

@@ -134,7 +134,7 @@ const totalReceived = () => n2(payments.value.reduce((a, p) => a + p.received, 0
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="text-[13.5px] font-medium text-ink-1">{{ c.name }}</p>
-              <p class="t-num mt-0.5 text-[11.5px] text-ink-4">{{ c.code }} · {{ c.customerName }} · {{ c.signDate }}</p>
+              <p class="t-num mt-0.5 text-[12px] text-ink-4">{{ c.code }} · {{ c.customerName }} · {{ c.signDate }}</p>
             </div>
             <div class="flex items-center gap-2">
               <GlassBadge :label="labelOf(CONTRACT_STATUS, c.status)" size="xs" />

@@ -173,7 +173,7 @@ const colCount = computed(() => Math.max(0, ...(sheets.value[activeSheet.value]?
   <GlassModal :open="open" :title="title" width="1080px" @close="close">
     <div class="min-h-[120px]">
       <div class="mb-3 flex flex-wrap items-center gap-2 text-[12px] text-ink-3">
-        <span class="rounded-full px-2 py-0.5 text-[11px] font-medium" :style="{ background: meta.color + '1f', color: meta.color }">
+        <span class="rounded-full px-2 py-0.5 text-[12px] font-medium" :style="{ background: meta.color + '1f', color: meta.color }">
           {{ meta.label }}
         </span>
         <span class="truncate text-[13px] font-medium text-ink-1">{{ name }}</span>
@@ -240,7 +240,7 @@ const colCount = computed(() => Math.max(0, ...(sheets.value[activeSheet.value]?
           <table class="w-full border-collapse text-[12.5px]">
             <tbody>
               <tr v-for="(row, ri) in sheets[activeSheet]?.rows ?? []" :key="ri" :class="ri === 0 ? 'bg-nv-1 font-medium' : ''">
-                <td class="sticky left-0 z-10 w-10 border-b border-r border-nv-line bg-inherit px-2 py-1 text-center text-[11px] text-ink-4">
+                <td class="sticky left-0 z-10 w-10 border-b border-r border-nv-line bg-inherit px-2 py-1 text-center text-[12px] text-ink-4">
                   {{ ri + 1 }}
                 </td>
                 <td
@@ -255,7 +255,7 @@ const colCount = computed(() => Math.max(0, ...(sheets.value[activeSheet.value]?
             </tbody>
           </table>
         </div>
-        <p v-if="maxRows >= 300 || colCount >= 30" class="border-t border-nv-line px-3 py-2 text-[11.5px] text-ink-4">
+        <p v-if="maxRows >= 300 || colCount >= 30" class="border-t border-nv-line px-3 py-2 text-[12px] text-ink-4">
           表格较大，仅显示前 {{ Math.min(maxRows, 300) }} 行 / 前 {{ Math.min(colCount, 30) }} 列，完整内容请下载查看
         </p>
       </div>
@@ -264,7 +264,7 @@ const colCount = computed(() => Math.max(0, ...(sheets.value[activeSheet.value]?
       <div v-else-if="meta.render === 'slides'" class="max-h-[70vh] overflow-auto rounded-[14px] bg-nv-1 p-3">
         <div class="grid gap-3 sm:grid-cols-2">
           <div v-for="s in slides" :key="s.no" class="rounded-[12px] bg-white p-4 shadow-sm ring-1 ring-nv-line">
-            <div class="mb-2 flex items-center justify-between text-[11px] text-ink-4">
+            <div class="mb-2 flex items-center justify-between text-[12px] text-ink-4">
               <span>第 {{ s.no }} 页</span>
             </div>
             <p v-if="s.lines[0]" class="mb-1.5 text-[14px] font-semibold text-[#1f2328]">{{ s.lines[0] }}</p>
@@ -272,7 +272,7 @@ const colCount = computed(() => Math.max(0, ...(sheets.value[activeSheet.value]?
             <p v-if="!s.lines.length" class="text-[12px] text-ink-4">（本页为图形或表格）</p>
           </div>
         </div>
-        <p class="px-1 pt-2 text-[11.5px] text-ink-4">PPT 在线预览为文字版，版式与动画请下载后用 PowerPoint / WPS 打开</p>
+        <p class="px-1 pt-2 text-[12px] text-ink-4">PPT 在线预览为文字版，版式与动画请下载后用 PowerPoint / WPS 打开</p>
       </div>
     </div>
 

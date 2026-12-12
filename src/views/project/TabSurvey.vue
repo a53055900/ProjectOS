@@ -135,10 +135,10 @@ async function remove(s: Survey) {
                   size="xs"
                   :tone="s.status === 'approved' ? 'ok' : 'idle'"
                 />
-                <span v-if="s.generated" class="rounded-full bg-accent/14 px-2 py-0.5 text-[10.5px] text-accent">已生成准备</span>
-                <span class="t-num text-[11.5px] text-ink-4">勘察日期 {{ s.date }} · {{ s.surveyors }}</span>
+                <span v-if="s.generated" class="rounded-full bg-accent/14 px-2 py-0.5 text-[12px] text-accent">已生成准备</span>
+                <span class="t-num text-[12px] text-ink-4">勘察日期 {{ s.date }} · {{ s.surveyors }}</span>
               </div>
-              <p class="t-num mt-1 text-[11.5px] text-ink-4">
+              <p class="t-num mt-1 text-[12px] text-ink-4">
                 点位 {{ s.pointCount ?? '—' }} · 初步材料 {{ s.materials.length }} 项
                 <template v-if="s.materials.length"> · 估算 {{ Math.round(s.materials.reduce((a, m) => a + m.qty * m.estimatePrice, 0)) }} 元</template>
               </p>

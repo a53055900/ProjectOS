@@ -63,7 +63,7 @@ function pick(key: 'cost' | 'photo' | 'report' | 'access') {
       >
         <component :is="a.icon" class="h-4 w-4" />
         {{ a.label }}
-        <span v-if="a.key === 'photo' && pending" class="rounded-full bg-risk px-1.5 text-[10px] text-white">{{ pending }}</span>
+        <span v-if="a.key === 'photo' && pending" class="rounded-full bg-risk px-1.5 text-[12px] text-white">{{ pending }}</span>
       </button>
     </TransitionGroup>
 
@@ -76,7 +76,7 @@ function pick(key: 'cost' | 'photo' | 'report' | 'access') {
       <span v-if="!expanded" class="text-[18px] leading-none">＋</span>
       <span v-else class="text-[16px] leading-none">✕</span>
       <span class="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white/70" :class="dotTone" />
-      <span v-if="pending" class="absolute -left-1 -top-1 rounded-full bg-risk px-1.5 text-[10px] font-semibold text-white">{{ pending }}</span>
+      <span v-if="pending" class="absolute -left-1 -top-1 rounded-full bg-risk px-1.5 text-[12px] font-semibold text-white">{{ pending }}</span>
     </button>
   </div>
 

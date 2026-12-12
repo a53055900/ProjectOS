@@ -264,9 +264,9 @@ function doExport() {
       </div>
       <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <div v-for="a in aging" :key="a.key" class="rounded-xl border border-nv-line px-3 py-2">
-          <p class="text-[11px] text-ink-3">{{ a.label }}</p>
+          <p class="text-[12px] text-ink-3">{{ a.label }}</p>
           <p class="t-num mt-0.5 text-[14px] font-semibold" :class="a.tone">{{ money(a.amount, true) }}</p>
-          <p class="text-[10.5px] text-ink-4">{{ a.count }} 笔</p>
+          <p class="text-[12px] text-ink-4">{{ a.count }} 笔</p>
         </div>
       </div>
     </GlassCard>
@@ -299,7 +299,7 @@ function doExport() {
         />
       </div>
       <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
-        <span class="text-[11.5px] text-ink-3">签订日期</span>
+        <span class="text-[12px] text-ink-3">签订日期</span>
         <GlassInput
           :model-value="report.getDateRange('signDate')[0]"
           type="date"
@@ -307,7 +307,7 @@ function doExport() {
           class="max-w-[150px]"
           @update:model-value="(v) => report.setDateRange('signDate', [String(v ?? ''), report.getDateRange('signDate')[1]])"
         />
-        <span class="text-[11.5px] text-ink-4">至</span>
+        <span class="text-[12px] text-ink-4">至</span>
         <GlassInput
           :model-value="report.getDateRange('signDate')[1]"
           type="date"
@@ -318,7 +318,7 @@ function doExport() {
         <GlassButton size="xs" variant="ghost" @click="report.reset">
           <RotateCcw class="h-3.5 w-3.5" />重置筛选
         </GlassButton>
-        <span class="ml-auto text-[11.5px] text-ink-3">共 {{ shown.length }} / {{ contracts.length }} 份</span>
+        <span class="ml-auto text-[12px] text-ink-3">共 {{ shown.length }} / {{ contracts.length }} 份</span>
       </div>
     </GlassCard>
 
@@ -330,7 +330,7 @@ function doExport() {
         <div v-else class="scroll-thin overflow-x-auto">
           <table class="w-full min-w-[760px] text-[12.5px]">
             <thead>
-              <tr class="border-b border-glass-line text-left text-[11.5px] text-ink-3">
+              <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
                 <th class="px-4 py-2.5">合同</th>
                 <th class="px-4 py-2.5">项目</th>
                 <th class="px-4 py-2.5">甲方</th>
@@ -348,7 +348,7 @@ function doExport() {
               >
                 <td class="px-4 py-2.5">
                   <p class="text-ink-1">{{ c.name }}</p>
-                  <p class="t-num text-[11px] text-ink-4">{{ c.code }}</p>
+                  <p class="t-num text-[12px] text-ink-4">{{ c.code }}</p>
                 </td>
                 <td class="px-4 py-2.5 text-ink-2">{{ projName(c.projectId) }}</td>
                 <td class="px-4 py-2.5 text-ink-2">{{ c.customerName }}</td>
@@ -366,7 +366,7 @@ function doExport() {
         <div v-else class="scroll-thin overflow-x-auto">
           <table class="w-full min-w-[720px] text-[12.5px]">
             <thead>
-              <tr class="border-b border-glass-line text-left text-[11.5px] text-ink-3">
+              <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
                 <th class="px-4 py-2.5">项目</th>
                 <th class="px-4 py-2.5">款项</th>
                 <th class="px-4 py-2.5">计划日</th>
@@ -399,15 +399,15 @@ function doExport() {
       <div v-if="paying" class="space-y-3 px-5 pb-5">
         <div class="grid grid-cols-3 gap-2 rounded-xl bg-nv-1 px-3 py-2.5 text-center">
           <div>
-            <p class="text-[10.5px] text-ink-4">应收</p>
+            <p class="text-[12px] text-ink-4">应收</p>
             <p class="t-num text-[13px] text-ink-1">{{ money(paying.amount) }}</p>
           </div>
           <div>
-            <p class="text-[10.5px] text-ink-4">已收</p>
+            <p class="text-[12px] text-ink-4">已收</p>
             <p class="t-num text-[13px] text-ok">{{ money(paying.received) }}</p>
           </div>
           <div>
-            <p class="text-[10.5px] text-ink-4">剩余</p>
+            <p class="text-[12px] text-ink-4">剩余</p>
             <p class="t-num text-[13px] text-warn">{{ money(n2(paying.amount - paying.received)) }}</p>
           </div>
         </div>
@@ -421,7 +421,7 @@ function doExport() {
           </GlassButton>
           <GlassButton variant="ghost" @click="payOpen = false">取消</GlassButton>
         </div>
-        <p class="text-[11px] text-ink-4">登记后会写进该笔回款计划，并自动重算项目回款进度。</p>
+        <p class="text-[12px] text-ink-4">登记后会写进该笔回款计划，并自动重算项目回款进度。</p>
       </div>
     </GlassSheet>
   </div>

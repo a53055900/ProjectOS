@@ -278,7 +278,7 @@ function fmtAt(ms: number) {
         </span>
         <div class="min-w-0 flex-1 leading-tight">
           <p class="text-[14px] font-medium text-ink-1">{{ accountName }}</p>
-          <p class="mt-0.5 text-[11.5px] text-ink-3">{{ accountRole }} · 登录状态有效 8 小时</p>
+          <p class="mt-0.5 text-[12px] text-ink-3">{{ accountRole }} · 登录状态有效 8 小时</p>
         </div>
         <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center sm:gap-3">
           <GlassButton variant="secondary" size="sm" block @click="openPwd">修改密码</GlassButton>
@@ -323,13 +323,13 @@ function fmtAt(ms: number) {
           <GlassInput :model-value="role" label="当前角色" :options="ROLE_OPTIONS" @update:model-value="onRoleChange" />
         </div>
         <div class="rounded-[16px] bg-nv-1 p-3.5">
-          <p class="text-[11.5px] text-ink-3">操作人姓名</p>
+          <p class="text-[12px] text-ink-3">操作人姓名</p>
           <div class="mt-1.5">
             <GlassInput v-model="operator" placeholder="导出备注 / 审计用" />
           </div>
         </div>
         <div class="rounded-[16px] bg-nv-1 p-3.5">
-          <p class="text-[11.5px] text-ink-3">当前角色可访问模块</p>
+          <p class="text-[12px] text-ink-3">当前角色可访问模块</p>
           <p class="mt-1.5 text-[14px] font-medium text-ink-1">
             {{ visibleCount }} <span class="text-[12px] font-normal text-ink-4">/ {{ totalModules }} 个</span>
           </p>
@@ -409,7 +409,7 @@ function fmtAt(ms: number) {
             </span>
           </span>
           <span
-            class="block text-[11px] leading-snug text-ink-4 transition-all duration-300"
+            class="block text-[12px] leading-snug text-ink-4 transition-all duration-300"
             :style="{
               maxHeight: app.settings.theme === o.value ? '34px' : '0px',
               opacity: app.settings.theme === o.value ? 1 : 0,
@@ -473,12 +473,12 @@ function fmtAt(ms: number) {
         <div>
           <p class="mb-1.5 text-[12px] text-ink-3">新密码</p>
           <GlassInput v-model="pwdNew" type="password" placeholder="至少 10 位，含字母和数字" autocomplete="new-password" />
-          <p v-if="pwdHint(pwdNew)" class="mt-1 text-[11.5px] text-warn">{{ pwdHint(pwdNew) }}</p>
+          <p v-if="pwdHint(pwdNew)" class="mt-1 text-[12px] text-warn">{{ pwdHint(pwdNew) }}</p>
         </div>
         <div>
           <p class="mb-1.5 text-[12px] text-ink-3">确认新密码</p>
           <GlassInput v-model="pwdConfirm" type="password" placeholder="再输入一次新密码" autocomplete="new-password" />
-          <p v-if="pwdConfirm && pwdConfirm !== pwdNew" class="mt-1 text-[11.5px] text-risk">两次输入不一致</p>
+          <p v-if="pwdConfirm && pwdConfirm !== pwdNew" class="mt-1 text-[12px] text-risk">两次输入不一致</p>
         </div>
       </div>
       <template #footer>

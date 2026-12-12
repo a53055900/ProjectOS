@@ -278,7 +278,7 @@ const matOptions = computed(() => materials.value.map((m) => ({ value: m.id, lab
         />
       </div>
       <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
-        <span class="text-[11.5px] text-ink-3">采购日期</span>
+        <span class="text-[12px] text-ink-3">采购日期</span>
         <GlassInput
           :model-value="report.getDateRange('orderDate')[0]"
           type="date"
@@ -286,7 +286,7 @@ const matOptions = computed(() => materials.value.map((m) => ({ value: m.id, lab
           class="max-w-[150px]"
           @update:model-value="(v) => report.setDateRange('orderDate', [String(v ?? ''), report.getDateRange('orderDate')[1]])"
         />
-        <span class="text-[11.5px] text-ink-4">至</span>
+        <span class="text-[12px] text-ink-4">至</span>
         <GlassInput
           :model-value="report.getDateRange('orderDate')[1]"
           type="date"
@@ -297,7 +297,7 @@ const matOptions = computed(() => materials.value.map((m) => ({ value: m.id, lab
         <GlassButton size="xs" variant="ghost" @click="report.reset">
           <RotateCcw class="h-3.5 w-3.5" />重置筛选
         </GlassButton>
-        <span class="ml-auto text-[11.5px] text-ink-3">共 {{ shown.length }} / {{ orders.length }} 张</span>
+        <span class="ml-auto text-[12px] text-ink-3">共 {{ shown.length }} / {{ orders.length }} 张</span>
       </div>
     </GlassCard>
 
@@ -309,7 +309,7 @@ const matOptions = computed(() => materials.value.map((m) => ({ value: m.id, lab
         <div v-else class="scroll-thin overflow-x-auto">
           <table class="w-full min-w-[860px] text-[12.5px]">
             <thead>
-              <tr class="border-b border-glass-line text-left text-[11.5px] text-ink-3">
+              <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
                 <th class="px-4 py-2.5">单号 / 供应商</th>
                 <th class="px-4 py-2.5">项目</th>
                 <th class="px-4 py-2.5 text-right">金额</th>
@@ -323,7 +323,7 @@ const matOptions = computed(() => materials.value.map((m) => ({ value: m.id, lab
               <tr v-for="o in shown" :key="o.id" class="border-b border-nv-line last:border-0 hover:bg-nv-1">
                 <td class="px-4 py-2.5">
                   <p class="t-num text-ink-1">{{ o.code }}</p>
-                  <p class="text-[11px] text-ink-4">{{ o.supplierName }}</p>
+                  <p class="text-[12px] text-ink-4">{{ o.supplierName }}</p>
                 </td>
                 <td class="px-4 py-2.5 text-ink-2">{{ projName(o.projectId) }}</td>
                 <td class="t-num px-4 py-2.5 text-right font-medium text-ink-1">{{ money(o.amount) }}</td>
@@ -332,7 +332,7 @@ const matOptions = computed(() => materials.value.map((m) => ({ value: m.id, lab
                   <div class="h-1.5 overflow-hidden rounded-full bg-nv-4">
                     <div class="h-full rounded-full bg-teal" :style="{ width: progressOf(o) + '%' }" />
                   </div>
-                  <p class="t-num mt-0.5 text-[10.5px] text-ink-4">{{ progressOf(o) }}%</p>
+                  <p class="t-num mt-0.5 text-[12px] text-ink-4">{{ progressOf(o) }}%</p>
                 </td>
                 <td class="px-4 py-2.5"><GlassBadge :label="labelOf(PURCHASE_STATUS, o.status)" size="xs" /></td>
                 <td class="px-4 py-2.5 text-right">

@@ -131,7 +131,7 @@ function onChange(e: Event) {
       v-if="floatOn && placeholder"
       class="pointer-events-none absolute left-3.5 origin-left text-ink-4 transition-all duration-200"
       :class="[
-        focused || hasValue ? 'top-1.5 text-[10.5px]' : (size === 'sm' ? 'top-1/2 -translate-y-1/2 text-[13px]' : 'top-1/2 -translate-y-1/2 text-[13.5px]'),
+        focused || hasValue ? 'top-1.5 text-[12px]' : (size === 'sm' ? 'top-1/2 -translate-y-1/2 text-[13px]' : 'top-1/2 -translate-y-1/2 text-[13.5px]'),
         $slots.icon && 'left-9',
       ]"
       :style="{ transitionTimingFunction: 'var(--ease-out)' }"
@@ -166,6 +166,6 @@ function onChange(e: Event) {
       </svg>
     </button>
     </div>
-    <p v-if="error" class="m-drop mt-1 pl-1 text-[11.5px] text-risk">{{ error }}</p>
+    <p v-if="error" class="m-drop mt-1 pl-1 text-[12px] text-risk">{{ error }}</p>
   </div>
 </template>

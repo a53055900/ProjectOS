@@ -43,8 +43,8 @@
   /* ---- 文本 ---- */
   --color-ink-1: #1d1d1f;
   --color-ink-2: #6e6e73;
-  --color-ink-3: #86868b;
-  --color-ink-4: #a1a1a6;
+  --color-ink-3: #67676c;
+  --color-ink-4: #76767c;
 
   /* ---- 玻璃 ---- */
   --color-glass: rgba(255, 255, 255, 0.88);
@@ -57,7 +57,7 @@
   --color-accent: #0071e3;
   --color-accent-soft: rgba(0, 113, 227, 0.12);
   --color-ok: #1a8f3c;
-  --color-warn: #e08a00;
+  --color-warn: #9a5c00;
   --color-risk: #e2372d;
   --color-run: #0a84ff;
   --color-idle: #8e8e93;
@@ -86,7 +86,7 @@
   --color-ink-1: #f5f5f7;
   --color-ink-2: #a1a1a6;
   --color-ink-3: #98989d;
-  --color-ink-4: #7c7c81;
+  --color-ink-4: #9a9a9f;
   --color-glass: rgba(28, 28, 30, 0.92);
   --color-glass-2: rgba(44, 44, 46, 0.94);
   --color-glass-3: #2c2c2e;

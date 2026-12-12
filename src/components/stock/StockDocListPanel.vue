@@ -124,7 +124,7 @@ function askVoid(d: StockDoc) {
           size="sm"
         />
         <div class="ml-auto flex items-center gap-2">
-          <span class="text-[11.5px] text-ink-3">共 {{ docRows.length }} 张</span>
+          <span class="text-[12px] text-ink-3">共 {{ docRows.length }} 张</span>
           <GlassButton v-if="canEdit" size="sm" variant="primary" @click="emit('create-in')">
             <ArrowDownToLine class="h-3.5 w-3.5" />入库单
           </GlassButton>
@@ -152,19 +152,19 @@ function askVoid(d: StockDoc) {
             class="text-[12.5px] font-medium whitespace-nowrap text-accent hover:opacity-70"
             @click.stop="emit('view', row)"
           >{{ row.code }}</button>
-          <p class="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-4">
+          <p class="mt-0.5 flex items-center gap-1.5 text-[12px] text-ink-4">
             <span>{{ row.date }}</span>
-            <span v-if="row.voidedAt" class="rounded-full bg-nv-4 px-1.5 py-0.5 text-[10.5px] text-ink-3">已作废</span>
+            <span v-if="row.voidedAt" class="rounded-full bg-nv-4 px-1.5 py-0.5 text-[12px] text-ink-3">已作废</span>
           </p>
         </td>
         <td class="px-4 py-3">
-          <span class="rounded-full px-2 py-0.5 text-[11.5px] font-medium" :class="row.kind === 'in' ? 'bg-ok/12 text-ok' : 'bg-risk/12 text-risk'">
+          <span class="rounded-full px-2 py-0.5 text-[12px] font-medium" :class="row.kind === 'in' ? 'bg-ok/12 text-ok' : 'bg-risk/12 text-risk'">
             {{ row.kind === 'in' ? '入库' : '出库' }}
           </span>
         </td>
         <td class="px-4 py-3">
           <p class="max-w-[240px] truncate text-[12.5px] text-ink-2">{{ docTarget(row) }}</p>
-          <p class="max-w-[240px] truncate text-[11px] text-ink-4">{{ docSourceLabel(row) }}</p>
+          <p class="max-w-[240px] truncate text-[12px] text-ink-4">{{ docSourceLabel(row) }}</p>
         </td>
         <td class="whitespace-nowrap px-4 py-3 text-right font-semibold" :class="row.voidedAt ? 'text-ink-4 line-through' : row.kind === 'in' ? 'text-ok' : 'text-risk'">
           {{ row.kind === 'in' ? '+' : '-' }}{{ docQty(row) }}
@@ -191,12 +191,12 @@ function askVoid(d: StockDoc) {
           <div class="flex items-center gap-2">
             <span class="text-[13px] font-semibold text-accent">{{ row.code }}</span>
             <span
-              class="rounded-full px-2 py-0.5 text-[11px] font-medium"
+              class="rounded-full px-2 py-0.5 text-[12px] font-medium"
               :class="row.kind === 'in' ? 'bg-ok/12 text-ok' : 'bg-risk/12 text-risk'"
             >
               {{ row.kind === 'in' ? '入库' : '出库' }}
             </span>
-            <span v-if="row.voidedAt" class="rounded-full bg-nv-4 px-1.5 py-0.5 text-[10.5px] text-ink-3">已作废</span>
+            <span v-if="row.voidedAt" class="rounded-full bg-nv-4 px-1.5 py-0.5 text-[12px] text-ink-3">已作废</span>
             <span class="ml-auto text-[13px] font-semibold" :class="row.voidedAt ? 'text-ink-4 line-through' : row.kind === 'in' ? 'text-ok' : 'text-risk'">
               {{ row.kind === 'in' ? '+' : '-' }}{{ docQty(row) }}
             </span>

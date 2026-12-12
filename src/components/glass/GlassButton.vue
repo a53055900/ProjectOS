@@ -41,7 +41,7 @@ const SIZE = {
   lg: 'h-12 text-[15px] gap-2 px-5',
 } as const
 
-const ICON_SIZE = { xs: 'h-7 w-7', sm: 'h-8.5 w-8.5', md: 'h-10 w-10', lg: 'h-12 w-12' } as const
+const ICON_SIZE = { xs: 'h-9 w-9', sm: 'h-8.5 w-8.5', md: 'h-10 w-10', lg: 'h-12 w-12' } as const
 
 const RADIUS = { pill: 'rounded-full', md: 'rounded-[12px]', lg: 'rounded-[16px]' } as const
 </script>

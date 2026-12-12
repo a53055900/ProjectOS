@@ -18,6 +18,8 @@ const props = withDefaults(
     dense?: boolean
     /** 是否允许点击放大（默认允许） */
     expandable?: boolean
+    /** 静默态：0 值或次要指标用，数字收小、去色、不抢注意力 */
+    quiet?: boolean
   }>(),
   { tone: 'accent', expandable: true },
 )
@@ -122,7 +124,7 @@ onUnmounted(() => {
           <span class="text-[12.5px] font-medium text-ink-3">{{ label }}</span>
           <span
             v-if="trend !== undefined"
-            class="t-num shrink-0 rounded-full px-1.5 py-0.5 text-[10.5px] font-medium"
+            class="t-num shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-medium"
             :style="{
               color: trend >= 0 ? '#5EE08A' : '#FF7A72',
               background: trend >= 0 ? 'rgba(48,209,88,0.14)' : 'rgba(255,69,58,0.14)',
@@ -134,8 +136,11 @@ onUnmounted(() => {
 
         <div class="mt-2.5 flex items-end gap-1.5">
           <span
-            class="t-num t-display font-semibold whitespace-nowrap text-ink-1 tabular-nums"
-            :class="dense ? 'text-[clamp(15px,16cqw,26px)]' : 'text-[clamp(17px,17cqw,34px)] leading-none'"
+            class="t-num t-display font-semibold whitespace-nowrap tabular-nums"
+            :class="[
+              quiet ? 'text-ink-3' : 'text-ink-1',
+              quiet ? 'text-[clamp(15px,14cqw,24px)] leading-none' : (dense ? 'text-[clamp(15px,16cqw,26px)]' : 'text-[clamp(17px,17cqw,34px)] leading-none'),
+            ]"
           >
             {{ value }}
           </span>
@@ -143,7 +148,7 @@ onUnmounted(() => {
         </div>
 
         <div class="mt-2 flex items-end justify-between gap-3">
-          <p class="stat-hint truncate text-[11.5px] text-ink-4">{{ hint ?? '—' }}</p>
+          <p class="stat-hint truncate text-[12px] text-ink-4">{{ hint ?? '—' }}</p>
           <svg v-if="spark && spark.length" class="h-7 w-20 shrink-0 overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
             <path
               :d="sparkPath(spark)"
@@ -158,7 +163,8 @@ onUnmounted(() => {
         </div>
 
         <div
-          class="pointer-events-none absolute inset-x-0 -bottom-16 h-28 opacity-70 blur-2xl transition-opacity duration-300 group-hover:opacity-100"
+          class="pointer-events-none absolute inset-x-0 -bottom-16 h-28 blur-2xl transition-opacity duration-300"
+          :class="quiet ? 'opacity-0' : 'opacity-70 group-hover:opacity-100'"
           :style="{ background: `radial-gradient(closest-side, ${TONE[tone]}2E, transparent)` }"
         />
       </GlassCard>
@@ -196,7 +202,7 @@ onUnmounted(() => {
             <p class="mt-4 text-[13.5px] leading-relaxed text-ink-2">{{ hint ?? '这个指标暂时没有更多说明。' }}</p>
 
             <div v-if="spark && spark.length" class="mt-6 rounded-2xl border border-glass-line bg-nv-1 p-4">
-              <p class="mb-2 text-[11.5px] text-ink-4">近 {{ spark.length }} 期走势</p>
+              <p class="mb-2 text-[12px] text-ink-4">近 {{ spark.length }} 期走势</p>
               <svg class="h-[180px] w-full overflow-visible" viewBox="0 0 100 60" preserveAspectRatio="none">
                 <path
                   :d="sparkPath(spark, 58)"
@@ -212,20 +218,20 @@ onUnmounted(() => {
 
             <div class="mt-5 grid flex-1 grid-cols-1 gap-3 content-start sm:grid-cols-2">
               <div class="rounded-2xl border border-glass-line bg-nv-1 p-4">
-                <p class="text-[11.5px] text-ink-4">统计口径</p>
+                <p class="text-[12px] text-ink-4">统计口径</p>
                 <p class="mt-1 text-[12.5px] leading-relaxed text-ink-2">
                   按当前工作区实时汇总，已排除已删除与（若已隐藏）演示数据。
                 </p>
               </div>
               <div class="rounded-2xl border border-glass-line bg-nv-1 p-4">
-                <p class="text-[11.5px] text-ink-4">数据来源</p>
+                <p class="text-[12px] text-ink-4">数据来源</p>
                 <p class="mt-1 text-[12.5px] leading-relaxed text-ink-2">
                   服务器数据库 {{ new Date().toLocaleDateString('zh-CN') }} 实时查询，刷新页面即更新。
                 </p>
               </div>
             </div>
 
-            <p class="mt-4 text-[11.5px] text-ink-4">点击空白处或按 Esc 返回</p>
+            <p class="mt-4 text-[12px] text-ink-4">点击空白处或按 Esc 返回</p>
           </div>
         </div>
       </div>

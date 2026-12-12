@@ -117,12 +117,12 @@ async function remove(r: WorkQuantity) {
         <div v-for="g in grouped" :key="g.name" class="rounded-[16px] bg-nv-1 px-3.5 py-3">
           <div class="flex items-baseline justify-between gap-2">
             <span class="truncate text-[13px] font-medium text-ink-1">{{ g.name }}</span>
-            <span class="t-num shrink-0 text-[15px] font-semibold text-accent">{{ g.qty }}<span class="ml-0.5 text-[11px] text-ink-3">{{ g.unit }}</span></span>
+            <span class="t-num shrink-0 text-[15px] font-semibold text-accent">{{ g.qty }}<span class="ml-0.5 text-[12px] text-ink-3">{{ g.unit }}</span></span>
           </div>
           <div v-if="g.planQty" class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-nv-3">
             <div class="h-full rounded-full bg-accent" :style="{ width: `${Math.min(100, (g.qty / g.planQty) * 100)}%` }" />
           </div>
-          <p v-if="g.planQty" class="t-num mt-1 text-[11px] text-ink-4">计划 {{ g.planQty }}{{ g.unit }} · 完成 {{ Math.round((g.qty / g.planQty) * 100) }}%</p>
+          <p v-if="g.planQty" class="t-num mt-1 text-[12px] text-ink-4">计划 {{ g.planQty }}{{ g.unit }} · 完成 {{ Math.round((g.qty / g.planQty) * 100) }}%</p>
         </div>
       </div>
     </GlassCard>
@@ -133,7 +133,7 @@ async function remove(r: WorkQuantity) {
       <div v-else class="overflow-x-auto">
         <table class="w-full min-w-[680px] text-[12.5px]">
           <thead>
-            <tr class="text-left text-[11.5px] text-ink-3">
+            <tr class="text-left text-[12px] text-ink-3">
               <th class="pb-2 font-normal">日期</th>
               <th class="pb-2 font-normal">人员</th>
               <th class="pb-2 font-normal">施工对象</th>

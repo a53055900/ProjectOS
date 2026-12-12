@@ -74,7 +74,7 @@ watch(() => [props.modelValue, props.options.length], () => nextTick(moveIndicat
       {{ o.label }}
       <span
         v-if="o.badge !== undefined"
-        class="ml-1.5 rounded-full bg-nv-5 px-1.5 py-px text-[11px] text-ink-2"
+        class="ml-1.5 rounded-full bg-nv-5 px-1.5 py-px text-[12px] text-ink-2"
         >{{ o.badge }}</span
       >
     </button>

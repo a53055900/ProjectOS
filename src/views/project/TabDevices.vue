@@ -110,37 +110,37 @@ const statusOpt = (s: DeviceStatus) => DEVICE_STATUS.find((o: Option<DeviceStatu
       <table class="w-full min-w-[760px] border-collapse text-[13px]">
         <thead>
           <tr class="bg-nv-1">
-            <th class="px-3 py-2.5 text-left text-[11.5px] font-medium text-ink-3">设备</th>
-            <th class="px-3 py-2.5 text-left text-[11.5px] font-medium text-ink-3">品牌 / 型号</th>
-            <th class="px-3 py-2.5 text-left text-[11.5px] font-medium text-ink-3">IP</th>
-            <th class="px-3 py-2.5 text-left text-[11.5px] font-medium text-ink-3">安装位置</th>
-            <th class="px-3 py-2.5 text-left text-[11.5px] font-medium text-ink-3">状态</th>
-            <th class="px-3 py-2.5 text-right text-[11.5px] font-medium text-ink-3">操作</th>
+            <th class="px-3 py-2.5 text-left text-[12px] font-medium text-ink-3">设备</th>
+            <th class="px-3 py-2.5 text-left text-[12px] font-medium text-ink-3">品牌 / 型号</th>
+            <th class="px-3 py-2.5 text-left text-[12px] font-medium text-ink-3">IP</th>
+            <th class="px-3 py-2.5 text-left text-[12px] font-medium text-ink-3">安装位置</th>
+            <th class="px-3 py-2.5 text-left text-[12px] font-medium text-ink-3">状态</th>
+            <th class="px-3 py-2.5 text-right text-[12px] font-medium text-ink-3">操作</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="d in devices" :key="d.id" class="hairline-t transition-colors hover:bg-nv-1">
             <td class="px-3 py-2.5">
               <div class="flex items-center gap-2">
-                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-[10px] bg-accent/14 text-accent">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-accent/14 text-accent">
                   <Cpu class="h-3.5 w-3.5" />
                 </span>
                 <div class="min-w-0">
                   <p class="truncate text-[12.5px] text-ink-1">{{ d.name }}</p>
-                  <p class="t-num truncate text-[11px] text-ink-4">{{ d.code }}</p>
+                  <p class="t-num truncate text-[12px] text-ink-4">{{ d.code }}</p>
                 </div>
               </div>
             </td>
             <td class="px-3 py-2.5 text-ink-2">{{ d.brand }} {{ d.model }}</td>
             <td class="t-num px-3 py-2.5 text-ink-2">{{ d.ip || '—' }}</td>
-            <td class="px-3 py-2.5 text-ink-2">{{ d.location || '—' }}<span class="block text-[11px] text-ink-4">{{ empName(d.installerId) !== '—' ? '安装：' + empName(d.installerId) : '' }}</span></td>
+            <td class="px-3 py-2.5 text-ink-2">{{ d.location || '—' }}<span class="block text-[12px] text-ink-4">{{ empName(d.installerId) !== '—' ? '安装：' + empName(d.installerId) : '' }}</span></td>
             <td class="px-3 py-2.5"><GlassBadge :label="labelOf(DEVICE_STATUS, d.status)" :tone="statusOpt(d.status).tone" size="xs" /></td>
             <td class="px-3 py-2.5">
               <div class="flex justify-end gap-1">
-                <button type="button" class="grid h-7 w-7 place-items-center rounded-[10px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1" @click="openEdit(d)">
+                <button type="button" class="grid h-9 w-9 place-items-center rounded-[10px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1" @click="openEdit(d)">
                   <Pencil class="h-3.5 w-3.5" />
                 </button>
-                <button type="button" class="grid h-7 w-7 place-items-center rounded-[10px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk" @click="remove(d)">
+                <button type="button" class="grid h-9 w-9 place-items-center rounded-[10px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk" @click="remove(d)">
                   <Trash2 class="h-3.5 w-3.5" />
                 </button>
               </div>

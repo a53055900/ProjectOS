@@ -72,19 +72,19 @@ async function closeRisk(r: Risk) {
 
     <section class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <div class="glass rounded-[18px] p-3.5">
-        <p class="text-[11.5px] text-ink-3">预警总数</p>
+        <p class="text-[12px] text-ink-3">预警总数</p>
         <p class="t-num mt-1 text-[22px] font-semibold text-ink-1">{{ alerts.length }}</p>
       </div>
       <div class="glass rounded-[18px] p-3.5">
-        <p class="text-[11.5px] text-ink-3">严重</p>
+        <p class="text-[12px] text-ink-3">严重</p>
         <p class="t-num mt-1 text-[22px] font-semibold text-risk">{{ severeCount }}</p>
       </div>
       <div class="glass rounded-[18px] p-3.5">
-        <p class="text-[11.5px] text-ink-3">风险台账</p>
+        <p class="text-[12px] text-ink-3">风险台账</p>
         <p class="t-num mt-1 text-[22px] font-semibold text-warn">{{ risks.length }}</p>
       </div>
       <div class="glass rounded-[18px] p-3.5">
-        <p class="text-[11.5px] text-ink-3">未关闭风险</p>
+        <p class="text-[12px] text-ink-3">未关闭风险</p>
         <p class="t-num mt-1 text-[22px] font-semibold text-ink-1">{{ risks.filter((r) => r.status !== 'closed').length }}</p>
       </div>
     </section>
@@ -121,7 +121,7 @@ async function closeRisk(r: Risk) {
                     size="xs" :tone="a.level === 'severe' ? 'risk' : 'warn'" />
                 </div>
                 <p class="mt-1 text-[12px] text-ink-3">{{ a.desc }}</p>
-                <p v-if="a.projectName" class="mt-1 text-[11.5px] text-ink-4">{{ a.projectName }}</p>
+                <p v-if="a.projectName" class="mt-1 text-[12px] text-ink-4">{{ a.projectName }}</p>
               </div>
               <div class="flex items-center gap-2">
                 <GlassButton v-if="a.projectId" size="sm" variant="ghost" @click="toRisk(a)">转风险</GlassButton>

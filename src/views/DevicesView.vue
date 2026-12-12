@@ -52,6 +52,7 @@ const st = ref<{
   byStatus: {},
 })
 const loading = ref(false)
+const loadError = ref('')
 
 const statusLabel = (s: string) => labelOf(DEVICE_STATUS, s as Device['status'])
 const statusTone = (s: string) => DEVICE_STATUS.find((o) => o.value === s)?.tone ?? 'idle'
@@ -121,10 +122,16 @@ const STATUS_OPTS = computed(() => [{ value: '', label: '全部状态' }, ...DEV
 
 async function load() {
   loading.value = true
-  const [list, s] = await Promise.all([deviceService.list(), deviceService.stats()])
-  devices.value = list
-  st.value = s
-  loading.value = false
+  loadError.value = ''
+  try {
+    const [list, s] = await Promise.all([deviceService.list(), deviceService.stats()])
+    devices.value = list
+    st.value = s
+  } catch (e) {
+    loadError.value = e instanceof Error ? e.message : '请稍后重试'
+  } finally {
+    loading.value = false
+  }
 }
 onMounted(load)
 
@@ -224,8 +231,11 @@ function editFromDetail(d: Device) {
   <div class="page-surface anim-in">
     <PageHeader
       title="设备管理"
-      :subtitle="`${devices.length} 台设备 · ${st.fault} 台故障 · 当前筛选 ${displayList.length} 台`"
-    />
+      :subtitle="`${devices.length} 台设备 · ${st.fault} 台故障 · 当前筛选 ${displayList.length} 台`">
+      <template #actions>
+        <GlassButton v-if="canEdit('device')" variant="primary" size="sm" @click="openNewDev">新增设备</GlassButton>
+      </template>
+    </PageHeader>
 
     <!-- 概览 -->
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -242,7 +252,7 @@ function editFromDetail(d: Device) {
 
     <p
       v-if="st.unpriced > 0"
-      class="mt-2 rounded-[12px] bg-warn/10 px-3 py-2 text-[11.5px] text-warn"
+      class="mt-2 rounded-[12px] bg-warn/10 px-3 py-2 text-[12px] text-warn"
     >
       有 {{ st.unpriced }} 台设备没填单价（占 {{ Math.round((st.unpriced / Math.max(1, st.total)) * 100) }}%），
       库存价值和项目成本都会偏低。补齐单价后，设备类成本才算录全。
@@ -254,7 +264,7 @@ function editFromDetail(d: Device) {
         <div class="flex items-center gap-2">
           <Boxes class="h-4 w-4 text-accent" />
           <h3 class="text-[14px] font-semibold text-ink-1">型号库存看板</h3>
-          <span class="text-[11.5px] text-ink-3">按型号聚合 · {{ pid ? projName(pid) : '全部项目' }}</span>
+          <span class="text-[12px] text-ink-3">按型号聚合 · {{ pid ? projName(pid) : '全部项目' }}</span>
         </div>
         <div class="flex items-center gap-3 text-[12px]">
           <span class="text-ink-3">合计 <b class="t-num text-ink-1">{{ invTotal.total }}</b> 台</span>
@@ -274,28 +284,28 @@ function editFromDetail(d: Device) {
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="truncate text-[13px] font-semibold text-ink-1">{{ g.brand }} {{ g.model }}</p>
-              <p class="truncate text-[11px] text-ink-3">{{ g.category || '—' }}</p>
+              <p class="truncate text-[12px] text-ink-3">{{ g.category || '—' }}</p>
             </div>
-            <span v-if="g.fault" class="shrink-0 rounded-full bg-risk/15 px-1.5 py-0.5 text-[10.5px] text-risk">⚠ {{ g.fault }}</span>
+            <span v-if="g.fault" class="shrink-0 rounded-full bg-risk/15 px-1.5 py-0.5 text-[12px] text-risk">⚠ {{ g.fault }}</span>
           </div>
           <div class="mt-2.5 grid grid-cols-3 gap-1 text-center">
             <div>
               <p class="t-num text-[18px] font-semibold text-ink-1">{{ g.total }}</p>
-              <p class="text-[10.5px] text-ink-3">库存</p>
+              <p class="text-[12px] text-ink-3">库存</p>
             </div>
             <div>
               <p class="t-num text-[18px] font-semibold text-ok">{{ g.onSite }}</p>
-              <p class="text-[10.5px] text-ink-3">安装</p>
+              <p class="text-[12px] text-ink-3">安装</p>
             </div>
             <div>
               <p class="t-num text-[18px] font-semibold" :class="g.remaining <= 0 ? 'text-ink-2' : 'text-accent'">{{ g.remaining }}</p>
-              <p class="text-[10.5px] text-ink-3">剩余</p>
+              <p class="text-[12px] text-ink-3">剩余</p>
             </div>
           </div>
           <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink-4/30">
             <div class="h-full rounded-full bg-ok" :style="{ width: pct(g.onSite, g.total) + '%' }" />
           </div>
-          <p class="mt-1 text-right text-[10px] text-ink-4">{{ pct(g.onSite, g.total) }}% 已安装</p>
+          <p class="mt-1 text-right text-[12px] text-ink-4">{{ pct(g.onSite, g.total) }}% 已安装</p>
         </button>
       </div>
       <p v-if="!modelInventory.length" class="py-6 text-center text-[12px] text-ink-3">当前项目暂无设备库存数据</p>
@@ -342,7 +352,7 @@ function editFromDetail(d: Device) {
       </div>
       <!-- 第二行：日期 + 重置 -->
       <div class="mt-2.5 flex flex-wrap items-center gap-2.5">
-        <span class="text-[11.5px] text-ink-3">安装日期</span>
+        <span class="text-[12px] text-ink-3">安装日期</span>
         <GlassInput
           :model-value="report.getDateRange('installDate')[0]"
           type="date"
@@ -350,7 +360,7 @@ function editFromDetail(d: Device) {
           class="max-w-[150px]"
           @update:model-value="(v) => report.setDateRange('installDate', [String(v ?? ''), report.getDateRange('installDate')[1]])"
         />
-        <span class="text-[11.5px] text-ink-4">至</span>
+        <span class="text-[12px] text-ink-4">至</span>
         <GlassInput
           :model-value="report.getDateRange('installDate')[1]"
           type="date"
@@ -361,7 +371,7 @@ function editFromDetail(d: Device) {
         <GlassButton size="xs" variant="ghost" @click="report.reset">
           <RotateCcw class="h-3.5 w-3.5" />重置筛选
         </GlassButton>
-        <span class="ml-auto text-[11.5px] text-ink-3">
+        <span class="ml-auto text-[12px] text-ink-3">
           共 {{ displayList.length }} / {{ devices.length }} 台
         </span>
       </div>
@@ -370,11 +380,12 @@ function editFromDetail(d: Device) {
     <!-- 设备列表 -->
     <div id="device-list">
     <CrudTable
+      :error="loadError"
+      @retry="load"
       :columns="columns"
       :rows="displayList"
       :loading="loading"
       :row-key="(r) => r.id"
-      :new-label="canEdit('device') ? '新增设备' : undefined"
       empty-text="暂无设备"
       @new="openNewDev"
       @row-click="(r: Device) => openDetail(r)"
@@ -409,7 +420,7 @@ function editFromDetail(d: Device) {
             <button
               v-if="canEdit('device')"
               type="button"
-              class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
+              class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
               @click.stop="removeDev(row)"
             >
               <Trash2 class="h-3.5 w-3.5" />
@@ -456,7 +467,7 @@ function editFromDetail(d: Device) {
           <div class="flex justify-between gap-3"><dt class="text-ink-3">保修截止</dt><dd class="t-num text-ink-1">{{ fmtDate(detail.warrantyUntil) }}</dd></div>
           <div class="flex justify-between gap-3"><dt class="text-ink-3">单价</dt><dd class="t-num text-ink-1">
             <template v-if="detail.price > 0">{{ money(detail.price) }}</template>
-            <span v-else class="rounded-full bg-warn/15 px-2 py-0.5 text-[11px] text-warn">待补价</span>
+            <span v-else class="rounded-full bg-warn/15 px-2 py-0.5 text-[12px] text-warn">待补价</span>
           </dd></div>
           <div v-if="detail.remark" class="flex justify-between gap-3"><dt class="text-ink-3">备注</dt><dd class="text-ink-1">{{ detail.remark }}</dd></div>
         </dl>

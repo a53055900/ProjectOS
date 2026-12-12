@@ -266,15 +266,15 @@ onUnmounted(() => {
           </div>
           <div class="flex items-center gap-6">
             <div class="text-center">
-              <p class="text-[11.5px] text-ink-3">上班</p>
+              <p class="text-[12px] text-ink-3">上班</p>
               <p class="t-num text-[18px] font-semibold text-ink-1">{{ timeOf(state?.checkIn?.at) }}</p>
             </div>
             <div class="text-center">
-              <p class="text-[11.5px] text-ink-3">下班</p>
+              <p class="text-[12px] text-ink-3">下班</p>
               <p class="t-num text-[18px] font-semibold text-ink-1">{{ timeOf(state?.checkOut?.at) }}</p>
             </div>
             <div class="text-center">
-              <p class="text-[11.5px] text-ink-3">今日工时</p>
+              <p class="text-[12px] text-ink-3">今日工时</p>
               <p class="t-num text-[18px] font-semibold text-accent">{{ state?.checkIn ? workText : '—' }}</p>
             </div>
           </div>
@@ -300,7 +300,7 @@ onUnmounted(() => {
             {{ done ? '今日已完成打卡' : nextKind === 'in' ? '上班签到 · 拍照' : '下班签到 · 拍照' }}
           </GlassButton>
         </div>
-        <p class="mt-2.5 text-[11.5px] text-ink-4">
+        <p class="mt-2.5 text-[12px] text-ink-4">
           签到会自动读取手机定位并调起相机，照片左下角烧录「姓名 · 时间 · 地点 · 经纬度」，拍完即上传，不能从相册导入旧照片。
         </p>
       </GlassCard>
@@ -327,12 +327,12 @@ onUnmounted(() => {
               <span class="flex items-center gap-2">
                 <GlassBadge :label="kindText(r.kind)" :color="kindColor(r.kind)" size="xs" />
                 <span class="t-num text-[13.5px] font-medium text-ink-1">{{ r.date }} {{ timeOf(r.at) }}</span>
-                <span v-if="r.accuracy" class="text-[11px] text-ink-4">精度 {{ Math.round(r.accuracy) }}m</span>
+                <span v-if="r.accuracy" class="text-[12px] text-ink-4">精度 {{ Math.round(r.accuracy) }}m</span>
               </span>
               <span class="mt-1 block truncate text-[12px] text-ink-3">{{ r.address || `${r.latitude}, ${r.longitude}` }}</span>
-              <span v-if="r.remark" class="mt-0.5 block truncate text-[11.5px] text-ink-4">备注：{{ r.remark }}</span>
+              <span v-if="r.remark" class="mt-0.5 block truncate text-[12px] text-ink-4">备注：{{ r.remark }}</span>
             </span>
-            <span class="hidden shrink-0 text-[11.5px] text-ink-3 sm:block">{{ projName(r.projectId) }}</span>
+            <span class="hidden shrink-0 text-[12px] text-ink-3 sm:block">{{ projName(r.projectId) }}</span>
           </button>
         </div>
       </GlassCard>
@@ -342,19 +342,19 @@ onUnmounted(() => {
     <template v-else>
       <div class="mb-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <GlassCard padding="sm">
-          <p class="text-[11.5px] text-ink-3">在册人员</p>
+          <p class="text-[12px] text-ink-3">在册人员</p>
           <p class="t-num mt-1 text-[24px] font-semibold text-ink-1">{{ adminStats.should }}</p>
         </GlassCard>
         <GlassCard padding="sm">
-          <p class="text-[11.5px] text-ink-3">已签到</p>
+          <p class="text-[12px] text-ink-3">已签到</p>
           <p class="t-num mt-1 text-[24px] font-semibold text-ok">{{ adminStats.done }}</p>
         </GlassCard>
         <GlassCard padding="sm">
-          <p class="text-[11.5px] text-ink-3">只在岗未签退</p>
+          <p class="text-[12px] text-ink-3">只在岗未签退</p>
           <p class="t-num mt-1 text-[24px] font-semibold text-warn">{{ adminStats.inOnly }}</p>
         </GlassCard>
         <GlassCard padding="sm">
-          <p class="text-[11.5px] text-ink-3">未签到</p>
+          <p class="text-[12px] text-ink-3">未签到</p>
           <p class="t-num mt-1 text-[24px] font-semibold text-ink-2">{{ adminStats.absent }}</p>
         </GlassCard>
       </div>
@@ -408,7 +408,7 @@ onUnmounted(() => {
         <div class="hidden overflow-x-auto sm:block">
           <table class="w-full min-w-[720px] border-collapse text-[13px] whitespace-nowrap">
             <thead>
-              <tr class="text-left text-[11.5px] text-ink-3">
+              <tr class="text-left text-[12px] text-ink-3">
                 <th class="border-b border-nv-line px-3 py-2 font-medium">员工</th>
                 <th class="border-b border-nv-line px-3 py-2 font-medium">上班</th>
                 <th class="border-b border-nv-line px-3 py-2 font-medium">下班</th>
@@ -436,7 +436,7 @@ onUnmounted(() => {
                     alt=""
                     @click="s.last && openDetail(s.last)"
                   />
-                  <span v-else class="text-[11.5px] text-ink-4">—</span>
+                  <span v-else class="text-[12px] text-ink-4">—</span>
                 </td>
                 <td class="border-b border-nv-line px-3 py-2.5 text-right">
                   <button type="button" class="text-[12px] text-accent hover:underline" @click="s.last && openDetail(s.last)">明细</button>
@@ -450,7 +450,7 @@ onUnmounted(() => {
         <div v-if="absentStaff.length" class="mt-3 rounded-[14px] bg-nv-1 p-3">
           <p class="mb-1.5 text-[12px] text-ink-3">未签到（{{ absentStaff.length }}）</p>
           <div class="flex flex-wrap gap-1.5">
-            <span v-for="e in absentStaff" :key="e.id" class="rounded-full bg-nv-2 px-2.5 py-1 text-[11.5px] text-ink-2">{{ e.name }}</span>
+            <span v-for="e in absentStaff" :key="e.id" class="rounded-full bg-nv-2 px-2.5 py-1 text-[12px] text-ink-2">{{ e.name }}</span>
           </div>
         </div>
       </GlassCard>
@@ -476,9 +476,9 @@ onUnmounted(() => {
                 <GlassBadge :label="kindText(r.kind)" :color="kindColor(r.kind)" size="xs" />
                 <span class="t-num text-ink-2">{{ timeOf(r.at) }}</span>
               </span>
-              <span class="mt-0.5 block truncate text-[11.5px] text-ink-3">{{ r.address }}</span>
+              <span class="mt-0.5 block truncate text-[12px] text-ink-3">{{ r.address }}</span>
             </span>
-            <span class="hidden shrink-0 text-[11.5px] text-ink-4 sm:block">{{ projName(r.projectId) }}</span>
+            <span class="hidden shrink-0 text-[12px] text-ink-4 sm:block">{{ projName(r.projectId) }}</span>
           </button>
         </div>
       </GlassCard>

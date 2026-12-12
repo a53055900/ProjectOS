@@ -183,16 +183,16 @@ watch(() => props.options.length, () => { if (open.value) nextTick(place) })
                 <Check v-if="isOn(o.value)" class="h-3 w-3" :stroke-width="3" />
               </span>
               <span class="min-w-0 flex-1 truncate">{{ o.label }}</span>
-              <span v-if="o.hint" class="shrink-0 text-[11px] text-ink-4">{{ o.hint }}</span>
+              <span v-if="o.hint" class="shrink-0 text-[12px] text-ink-4">{{ o.hint }}</span>
             </button>
             <p v-if="!filtered.length" class="px-2 py-3 text-center text-[12px] text-ink-4">没有匹配项</p>
           </div>
 
           <div v-if="multiple && filtered.length > 1" class="mt-1 flex items-center justify-between border-t border-glass-line/70 px-2 pt-1.5">
-            <button type="button" class="text-[11.5px] text-accent hover:opacity-70" @click="toggleAll">
+            <button type="button" class="text-[12px] text-accent hover:opacity-70" @click="toggleAll">
               {{ filtered.every((o) => isOn(o.value)) ? '清空' : '全选' }}
             </button>
-            <button type="button" class="text-[11.5px] text-ink-4 hover:text-ink-2" @click="close">完成</button>
+            <button type="button" class="text-[12px] text-ink-4 hover:text-ink-2" @click="close">完成</button>
           </div>
 
           <slot name="extra" />

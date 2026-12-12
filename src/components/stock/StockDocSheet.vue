@@ -380,7 +380,7 @@ async function submit() {
             <p class="text-[12.5px] font-medium text-ink-2">单据明细</p>
             <GlassButton size="xs" variant="ghost" @click="addLine"><Plus class="h-3.5 w-3.5" />加一行</GlassButton>
           </div>
-          <p v-if="errors.lines" class="mb-2 text-[11.5px] text-risk">{{ errors.lines }}</p>
+          <p v-if="errors.lines" class="mb-2 text-[12px] text-risk">{{ errors.lines }}</p>
 
           <div v-for="l in lines" :key="l.key" class="mb-2 grid grid-cols-12 items-center gap-2">
             <div class="col-span-12 sm:col-span-6">

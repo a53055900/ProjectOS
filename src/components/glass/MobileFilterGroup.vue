@@ -21,7 +21,7 @@ const open = ref(false)
     >
       <SlidersHorizontal class="h-4 w-4" />
       {{ label }}
-      <span v-if="count" class="rounded-full bg-accent/15 px-1.5 text-[11px] font-semibold text-accent">{{ count }}</span>
+      <span v-if="count" class="rounded-full bg-accent/15 px-1.5 text-[12px] font-semibold text-accent">{{ count }}</span>
       <ChevronDown class="ml-auto mr-3 h-4 w-4 transition-transform" :class="open ? 'rotate-180' : ''" />
     </button>
 

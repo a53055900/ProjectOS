@@ -136,7 +136,7 @@ function flowIndex(s: IssueStatus) {
             <div class="mt-3 flex items-center gap-1.5">
               <template v-for="(s, idx) in FLOW" :key="s">
                 <span
-                  class="rounded-full px-2 py-0.5 text-[10.5px] transition-colors"
+                  class="rounded-full px-2 py-0.5 text-[12px] transition-colors"
                   :style="{
                     background: idx <= flowIndex(i.status) ? statusOpt(i.status).color + '2E' : 'var(--color-nv-2)',
                     color: idx <= flowIndex(i.status) ? statusOpt(i.status).color : 'var(--color-ink-4)',
@@ -148,7 +148,7 @@ function flowIndex(s: IssueStatus) {
               </template>
             </div>
 
-            <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-ink-4">
+            <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-4">
               <span class="inline-flex items-center gap-1.5">
                 <GlassAvatar :name="empName(i.finderId)" :hue="empOf(i.finderId)?.avatarHue ?? 210" :size="18" :ring="false" />
                 发现 {{ empName(i.finderId) }}

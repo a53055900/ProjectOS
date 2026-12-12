@@ -205,7 +205,7 @@ async function removePhoto(p: Photo) {
         <img v-if="urls[p.id]" :src="urls[p.id]" class="h-full w-full object-cover" />
         <div v-else-if="failed.has(p.id)" class="grid h-full place-items-center gap-1 text-ink-4">
           <Camera class="h-6 w-6" />
-          <span class="text-[10px]">图片不可用</span>
+          <span class="text-[12px]">图片不可用</span>
         </div>
         <div v-else class="h-full w-full animate-pulse bg-nv-3" />
 
@@ -221,8 +221,8 @@ async function removePhoto(p: Photo) {
           <Trash2 class="h-3.5 w-3.5" />
         </button>
         <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-5">
-          <p v-if="!sel" class="truncate text-[10.5px] font-medium text-white/95">{{ projLabel(p.projectId) }}</p>
-          <span class="t-num inline-block rounded-full bg-black/45 px-1.5 py-px text-[10.5px] font-medium text-white/90">{{ fmtDate(p.date) }}</span>
+          <p v-if="!sel" class="truncate text-[12px] font-medium text-white/95">{{ projLabel(p.projectId) }}</p>
+          <span class="t-num inline-block rounded-full bg-black/45 px-1.5 py-px text-[12px] font-medium text-white/90">{{ fmtDate(p.date) }}</span>
         </div>
       </div>
     </div>

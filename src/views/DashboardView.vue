@@ -12,7 +12,6 @@ import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import GlassSkeleton from '@/components/glass/GlassSkeleton.vue'
 import GlassAvatar from '@/components/glass/GlassAvatar.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
-import GlassModal from '@/components/glass/GlassModal.vue'
 import EChart from '@/components/charts/EChart.vue'
 import ReceivablesCard from '@/components/dashboard/ReceivablesCard.vue'
 import { useAppStore } from '@/stores/app'
@@ -92,12 +91,14 @@ const stats = computed(() => {
 const todayCards = computed(() => {
   const t = data.value?.today
   return [
+    // 只有三种语义色：进行中/待办（蓝）、已完成（绿）、异常（红）。
+    // 原来六个格子六种颜色，等于没有颜色——看不出该先看哪个。
     { label: '今日任务', value: t?.tasks ?? 0, icon: ListChecks, color: '#0A84FF', to: '/tasks' },
-    { label: '今日施工人员', value: t?.workers ?? 0, icon: HardHat, color: '#30D158', to: '/reports' },
-    { label: '今日完成任务', value: t?.doneTasks ?? 0, icon: ListChecks, color: '#5E5CE6', to: '/tasks' },
+    { label: '今日施工人员', value: t?.workers ?? 0, icon: HardHat, color: '#0A84FF', to: '/reports' },
+    { label: '今日完成任务', value: t?.doneTasks ?? 0, icon: ListChecks, color: '#30D158', to: '/tasks' },
     { label: '待处理问题', value: t?.openIssues ?? 0, icon: TriangleAlert, color: '#FF453A', to: '/issues' },
-    { label: '待提交日报', value: t?.missingReports ?? 0, icon: ClipboardList, color: '#FF9F0A', to: '/reports' },
-    { label: '待归还工具', value: t?.overdueTools ?? 0, icon: Wrench, color: '#40C8E0', to: '/tools' },
+    { label: '待提交日报', value: t?.missingReports ?? 0, icon: ClipboardList, color: '#0A84FF', to: '/reports' },
+    { label: '待归还工具', value: t?.overdueTools ?? 0, icon: Wrench, color: '#FF453A', to: '/tools' },
   ]
 })
 
@@ -203,7 +204,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="弱电项目工作台" subtitle="弱电施工全流程 · 进度、成本与现场数据总览" />
+    <PageHeader title="工作台概览" subtitle="弱电施工全流程 · 进度、成本与现场数据总览" />
 
     <!-- 当前项目切换：放在页头下方单独一行，滚动时不会把标题区撑得很高 -->
     <div class="-mt-1 mb-3 flex items-center gap-2">
@@ -239,6 +240,35 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
         </button>
       </div>
 
+      <!-- 成本核对提示：从模态改成页内横幅，不挡首屏 -->
+      <div
+        v-if="marginWarnOpen"
+        class="mb-3 rounded-[14px] border border-warn/40 bg-warn/10 px-3.5 py-2.5 text-[12px] leading-relaxed sm:flex sm:items-center sm:gap-3"
+      >
+        <div class="sm:flex-1">
+          <p class="font-medium text-warn">
+            成本可能没录全：当前利润率 {{ marginRate }}%，成本只录了 {{ costCovered }}/4 类<template v-if="costMissing.length">（缺 {{ costMissing.join('、') }}）</template>
+          </p>
+          <p class="mt-0.5 text-ink-3">弱电工程正常毛利率 15%–30%，这么高的数字通常是成本漏记，利润和挣值指标都会虚高。</p>
+        </div>
+        <div class="mt-2 flex shrink-0 gap-2 sm:mt-0">
+          <button
+            type="button"
+            class="rounded-full bg-nv-2 px-3 py-1 text-[12px] font-medium text-ink-2 transition-colors active:bg-nv-3"
+            @click="confirmCostChecked"
+          >
+            今天不再提示
+          </button>
+          <button
+            type="button"
+            class="rounded-full bg-warn px-3 py-1 text-[12px] font-medium text-white transition-opacity active:opacity-80"
+            @click="gotoSettle"
+          >
+            去补成本
+          </button>
+        </div>
+      </div>
+
       <!-- 1. 核心统计 -->
       <section class="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <GlassStat
@@ -249,6 +279,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
           :unit="s.unit"
           :hint="s.hint"
           :tone="s.tone"
+          :quiet="Number(s.value) === 0"
         />
       </section>
 
@@ -288,19 +319,19 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div class="rounded-[16px] bg-nv-1 p-3">
-              <p class="flex items-center gap-1.5 text-[11.5px] text-ink-3">
+              <p class="flex items-center gap-1.5 text-[12px] text-ink-3">
                 <CalendarClock class="h-3.5 w-3.5" />计划开始
               </p>
               <p class="t-num mt-1 text-[14px] text-ink-1">{{ fmtDate(project?.startDate) }}</p>
             </div>
             <div class="rounded-[16px] bg-nv-1 p-3">
-              <p class="flex items-center gap-1.5 text-[11.5px] text-ink-3">
+              <p class="flex items-center gap-1.5 text-[12px] text-ink-3">
                 <CalendarClock class="h-3.5 w-3.5" />计划结束
               </p>
               <p class="t-num mt-1 text-[14px] text-ink-1">{{ fmtDate(project?.endDate) }}</p>
             </div>
             <div class="rounded-[16px] bg-nv-1 p-3">
-              <p class="text-[11.5px] text-ink-3">剩余天数</p>
+              <p class="text-[12px] text-ink-3">剩余天数</p>
               <p
                 class="t-num mt-1 text-[14px]"
                 :class="(remain ?? 0) < 0 ? 'text-risk' : (remain ?? 0) < 15 ? 'text-warn' : 'text-ink-1'"
@@ -309,7 +340,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
               </p>
             </div>
             <div class="rounded-[16px] bg-nv-1 p-3">
-              <p class="text-[11.5px] text-ink-3">项目负责人</p>
+              <p class="text-[12px] text-ink-3">项目负责人</p>
               <div class="mt-1 flex items-center gap-1.5">
                 <GlassAvatar
                   v-if="project"
@@ -346,12 +377,22 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
               >
                 <span
                   class="grid h-8 w-8 place-items-center rounded-[11px]"
-                  :style="{ background: c.color + '1F' }"
+                  :style="{ background: c.color + (c.value === 0 ? '0F' : '1F') }"
                 >
-                  <component :is="c.icon" class="h-4 w-4" :style="{ color: c.color }" :stroke-width="1.9" />
+                  <component
+                    :is="c.icon"
+                    class="h-4 w-4"
+                    :style="{ color: c.color, opacity: c.value === 0 ? 0.45 : 1 }"
+                    :stroke-width="1.9"
+                  />
                 </span>
-                <p class="t-num mt-2 text-[22px] font-semibold leading-none text-ink-1">{{ c.value }}</p>
-                <p class="mt-1 truncate text-[11.5px] text-ink-3">{{ c.label }}</p>
+                <p
+                  class="t-num mt-2 font-semibold leading-none"
+                  :class="c.value === 0 ? 'text-[18px] text-ink-4' : 'text-[22px] text-ink-1'"
+                >
+                  {{ c.value }}
+                </p>
+                <p class="mt-1 truncate text-[12px] text-ink-3">{{ c.label }}</p>
               </button>
             </div>
           </GlassCard>
@@ -371,7 +412,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
                 >
                   <component :is="a.icon" class="h-4.5 w-4.5" :style="{ color: a.color }" :stroke-width="1.9" />
                 </span>
-                <span class="text-[10.5px] text-ink-3 group-hover:text-ink-2">{{ a.label }}</span>
+                <span class="text-[12px] text-ink-3 group-hover:text-ink-2">{{ a.label }}</span>
               </button>
             </div>
           </GlassCard>
@@ -383,43 +424,43 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
         <GlassCard v-if="canView('cost')" title="财务总览" subtitle="合同 / 成本 / 利润（自动聚合）" padding="md">
           <div class="grid grid-cols-2 gap-2.5">
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">合同总额</p>
+              <p class="text-[12px] text-ink-3">合同总额</p>
               <p class="t-num mt-1 text-[17px] font-semibold text-ink-1">{{ money(data?.finance.contract ?? 0, true) }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">累计成本</p>
+              <p class="text-[12px] text-ink-3">累计成本</p>
               <p class="t-num mt-1 text-[17px] font-semibold text-ink-1">{{ money(data?.finance.cost ?? 0, true) }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">当前利润</p>
+              <p class="text-[12px] text-ink-3">当前利润</p>
               <p class="t-num mt-1 text-[17px] font-semibold" :class="(data?.finance.profit ?? 0) >= 0 ? 'text-ok' : 'text-risk'">
                 {{ money(data?.finance.profit ?? 0, true) }}
               </p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">利润率</p>
+              <p class="text-[12px] text-ink-3">利润率</p>
               <p class="t-num mt-1 text-[17px] font-semibold text-ink-1">{{ data?.finance.profitRate ?? 0 }}%</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">设备/材料成本</p>
+              <p class="text-[12px] text-ink-3">设备/材料成本</p>
               <p class="t-num mt-1 text-[14px] text-ink-1">{{ money(data?.finance.deviceCost ?? 0, true) }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">施工成本</p>
+              <p class="text-[12px] text-ink-3">施工成本</p>
               <p class="t-num mt-1 text-[14px] text-ink-1">{{ money(data?.finance.buildCost ?? 0, true) }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">已回款</p>
+              <p class="text-[12px] text-ink-3">已回款</p>
               <p class="t-num mt-1 text-[14px] text-accent">{{ money(data?.finance.received ?? 0, true) }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">待回款</p>
+              <p class="text-[12px] text-ink-3">待回款</p>
               <p class="t-num mt-1 text-[14px] text-warn">{{ money(data?.finance.receivable ?? 0, true) }}</p>
             </div>
           </div>
 
           <div
-            class="mt-2.5 rounded-[14px] border px-3 py-2 text-[11.5px]"
+            class="mt-2.5 rounded-[14px] border px-3 py-2 text-[12px]"
             :class="costCovered >= 3 ? 'border-glass-line-2/60 text-ink-3' : 'border-warn/40 bg-warn/10 text-warn'"
           >
             <div class="flex flex-wrap items-center justify-between gap-1">
@@ -445,19 +486,19 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
         <GlassCard v-if="canView('device')" title="设备状态" subtitle="全公司设备分布" padding="md">
           <div class="grid grid-cols-2 gap-2.5">
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">设备总数</p>
+              <p class="text-[12px] text-ink-3">设备总数</p>
               <p class="t-num mt-1 text-[22px] font-semibold text-ink-1">{{ data?.device.total ?? 0 }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">已安装</p>
+              <p class="text-[12px] text-ink-3">已安装</p>
               <p class="t-num mt-1 text-[22px] font-semibold text-ok">{{ data?.device.installed ?? 0 }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">已调试</p>
+              <p class="text-[12px] text-ink-3">已调试</p>
               <p class="t-num mt-1 text-[22px] font-semibold text-accent">{{ data?.device.debugged ?? 0 }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">故障</p>
+              <p class="text-[12px] text-ink-3">故障</p>
               <p class="t-num mt-1 text-[22px] font-semibold" :class="(data?.device.faulty ?? 0) > 0 ? 'text-risk' : 'text-ink-2'">
                 {{ data?.device.faulty ?? 0 }}
               </p>
@@ -468,17 +509,17 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
         <GlassCard v-if="canView('material')" title="物料库存" subtitle="库存预警 + 本月消耗" padding="md">
           <div class="grid grid-cols-2 gap-2.5">
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">物料种类</p>
+              <p class="text-[12px] text-ink-3">物料种类</p>
               <p class="t-num mt-1 text-[22px] font-semibold text-ink-1">{{ data?.material.total ?? 0 }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">低库存</p>
+              <p class="text-[12px] text-ink-3">低库存</p>
               <p class="t-num mt-1 text-[22px] font-semibold" :class="(data?.material.lowStock ?? 0) > 0 ? 'text-warn' : 'text-ink-2'">
                 {{ data?.material.lowStock ?? 0 }}
               </p>
             </div>
             <div class="col-span-2 rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[11px] text-ink-3">本月出库</p>
+              <p class="text-[12px] text-ink-3">本月出库</p>
               <p class="t-num mt-1 text-[16px] font-semibold text-ink-1">
                 {{ data?.material.monthOut ?? 0 }} 件 · <span class="text-accent">{{ money(data?.material.monthOutAmount ?? 0, true) }}</span>
               </p>
@@ -529,7 +570,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
               />
               <button type="button" class="min-w-0 flex-1 text-left" @click="t.route && router.push(t.route)">
                 <p class="truncate text-[13px] text-ink-1">{{ t.title }}</p>
-                <p class="truncate text-[11.5px] text-ink-3">{{ t.desc }}</p>
+                <p class="truncate text-[12px] text-ink-3">{{ t.desc }}</p>
               </button>
               <GlassBadge :label="labelOf(PRIORITY, t.priority)" :tone="PRIORITY_TONE[t.priority]" size="xs" />
             </li>
@@ -560,7 +601,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
                   <span class="text-[13px] font-medium text-ink-1">{{ empName(r.employeeId) }}</span>
-                  <span class="t-num text-[11px] text-ink-4">{{ relativeDay(r.date) }}</span>
+                  <span class="t-num text-[12px] text-ink-4">{{ relativeDay(r.date) }}</span>
                   <GlassBadge :label="`${r.hours}h`" tone="accent" size="xs" :dot="false" />
                 </div>
                 <p class="mt-1 line-clamp-2 text-[12px] leading-relaxed text-ink-3">{{ r.content }}</p>
@@ -571,29 +612,5 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       </section>
     </template>
 
-    <GlassModal
-      :open="marginWarnOpen"
-      title="先确认一下成本是否录全"
-      subtitle="这条提醒只在毛利率异常时出现，确认后今天不再打扰"
-      width="480px"
-      @close="confirmCostChecked"
-    >
-      <div class="grid gap-2 text-[12.5px] leading-relaxed text-ink-2">
-        <p>
-          当前利润率 <b class="text-warn">{{ marginRate }}%</b>，但成本只录了
-          <b>{{ costCovered }}/4</b> 类
-          <span v-if="costMissing.length">（{{ costMissing.join('、') }}还没录）</span>。
-        </p>
-        <p class="text-ink-3">
-          弱电工程的正常毛利率一般在 15%–30%。出现这么高的数字，通常是成本没记全，
-          而不是这单特别赚——利润和挣值指标都会因此虚高。
-        </p>
-        <p class="text-ink-4">建议先把材料、人工、分包票据补齐，再回来看这张表。</p>
-      </div>
-      <template #footer>
-        <GlassButton variant="ghost" @click="confirmCostChecked">我已核对，先看别的</GlassButton>
-        <GlassButton variant="primary" @click="gotoSettle">去补成本</GlassButton>
-      </template>
-    </GlassModal>
   </div>
 </template>

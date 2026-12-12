@@ -98,7 +98,7 @@ watch(id, load)
             <p v-if="emp.remark" class="mt-2 text-[12.5px] leading-relaxed text-ink-4">{{ emp.remark }}</p>
           </div>
           <div class="text-right">
-            <div class="text-[11.5px] text-ink-4">工号</div>
+            <div class="text-[12px] text-ink-4">工号</div>
             <div class="t-num text-[15px] font-medium text-ink-1">{{ emp.code || '—' }}</div>
           </div>
         </div>
@@ -126,7 +126,7 @@ watch(id, load)
             >
               <div class="truncate text-[13.5px] font-medium text-ink-1">{{ projName(p) }}</div>
               <div class="mt-1.5 flex items-center gap-2">
-                <span class="min-w-0 flex-1 truncate text-[11.5px] text-ink-4">{{ projOf(p)?.customer || '—' }}</span>
+                <span class="min-w-0 flex-1 truncate text-[12px] text-ink-4">{{ projOf(p)?.customer || '—' }}</span>
                 <GlassProgress :value="projOf(p)?.progress ?? 0" size="thin" class="w-20 shrink-0" />
               </div>
             </button>
@@ -150,10 +150,10 @@ watch(id, load)
                   size="xs"
                 />
               </div>
-              <div class="mt-1.5 truncate text-[11.5px] text-ink-4">{{ projName(t.projectId) }}</div>
+              <div class="mt-1.5 truncate text-[12px] text-ink-4">{{ projName(t.projectId) }}</div>
               <div class="mt-2 flex items-center gap-2">
                 <GlassProgress :value="t.progress" size="thin" show-value class="flex-1" />
-                <span class="t-num shrink-0 text-[11px] text-ink-4">{{ fmtDate(t.dueDate) }}</span>
+                <span class="t-num shrink-0 text-[12px] text-ink-4">{{ fmtDate(t.dueDate) }}</span>
               </div>
             </div>
           </div>
