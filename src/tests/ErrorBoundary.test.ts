@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest'
-import { defineComponent, h, onMounted, nextTick } from 'vue'
+import { defineComponent, h, onMounted, nextTick, shallowRef, type Component } from 'vue'
 import { mount } from '@vue/test-utils'
 import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
 
@@ -40,5 +40,22 @@ describe('ErrorBoundary', () => {
     await w.find('button').trigger('click')
     await nextTick()
     expect(w.text()).toContain('ok')
+  })
+
+  it('路由切换调用 reset() 后不再停留在错误页', async () => {
+    // 线上问题：结算页数据 404 后边界锁死，切到其它页面仍然只有「页面渲染出错」
+    const current = shallowRef<Component>(Boom)
+    const Host = defineComponent({
+      setup: () => () => h(ErrorBoundary, null, { default: () => h(current.value) }),
+    })
+    const w = mount(Host)
+    await nextTick()
+    expect(w.text()).toContain('页面渲染出错')
+
+    current.value = defineComponent({ setup: () => () => h('div', '另一个页面') })
+    ;(w.findComponent(ErrorBoundary).vm as unknown as { reset: () => void }).reset()
+    await nextTick()
+    expect(w.text()).toContain('另一个页面')
+    expect(w.text()).not.toContain('页面渲染出错')
   })
 })

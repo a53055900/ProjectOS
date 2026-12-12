@@ -7,51 +7,21 @@
 
 import fs from 'node:fs'
 
-const MIN_LENGTH = 10
-const MAX_LENGTH = 128
-
-/** 常见弱口令：即使长度够也直接拒绝 */
-const WEAK = new Set([
-  '1234',
-  '12345',
-  '123456',
-  '1234567',
-  '12345678',
-  '123456789',
-  '1234567890',
-  'password',
-  'password1',
-  'password123',
-  'admin123',
-  'admin1234',
-  'administrator',
-  'qwertyuiop',
-  'qwerty123',
-  'abc123456',
-  'aa123456',
-  'a123456789',
-  'iloveyou',
-  'welcome123',
-  'projectos',
-  'projectos123',
-])
+/** 改密规则：4–64 位，不强制字母/符号（现场工人用手机改密）。
+ *  与前端 src/utils/passwordPolicy.ts、GET /auth/profile 的 passwordRule 必须一致，
+ *  所以只在这里定义一次——路由、测试、补丁都从这里取，避免再出现「两边各写一套」。 */
+export const MIN_PASSWORD_LENGTH = 4
+export const MAX_PASSWORD_LENGTH = 64
 
 /**
  * 校验新密码；返回 null 表示通过，否则返回中文错误提示。
  */
-export function checkPasswordStrength(password: string): string | null {
-  if (!password) return '新密码不能为空'
-  if (password.length < MIN_LENGTH) return `新密码至少 ${MIN_LENGTH} 位`
-  if (password.length > MAX_LENGTH) return `新密码不能超过 ${MAX_LENGTH} 位`
-  if (/^\d+$/.test(password)) return '新密码不能是纯数字'
-  if (/^(.)\1+$/.test(password)) return '新密码不能是同一个字符重复'
-  const lower = password.toLowerCase()
-  if (WEAK.has(lower)) return '这个密码太常见了，换一个'
-  // 常见词根：Password123 / Admin2026 这类"看着复杂其实一猜就中"的密码
-  if (lower.includes('password') || lower.includes('admin') || lower.includes('123456')) {
-    return '这个密码含有常见词根，换一个'
-  }
-  if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) return '新密码需同时包含字母和数字'
+export function passwordProblem(password: string, username?: string): string | null {
+  const pw = String(password ?? '')
+  if (!pw) return '密码不能为空'
+  if (pw.length < MIN_PASSWORD_LENGTH) return `密码至少 ${MIN_PASSWORD_LENGTH} 位`
+  if (pw.length > MAX_PASSWORD_LENGTH) return `密码太长了，最多 ${MAX_PASSWORD_LENGTH} 位`
+  if (username && pw.toLowerCase() === String(username).trim().toLowerCase()) return '密码不能和账号名一样'
   return null
 }
 

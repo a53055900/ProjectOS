@@ -35,6 +35,7 @@ const list = ref<Settlement[]>([])
 const projects = ref<{ id: string; name: string }[]>([])
 const summary = ref<SettlementSummary | null>(null)
 const loading = ref(true)
+const loadError = ref('')
 const typeFilter = ref<'all' | SettlementType>('all')
 
 const projName = computed(() => Object.fromEntries(projects.value.map((p) => [p.id, p.name])))
@@ -59,11 +60,18 @@ const STATUS_TONE: Record<SettlementStatus, 'warn' | 'accent' | 'ok'> = {
 
 async function load() {
   loading.value = true
-  const [rows, projects2] = await Promise.all([settlementService.byProject(''), projectService.list()])
-  list.value = rows
-  projects.value = projects2.map((p) => ({ id: p.id, name: p.name }))
-  summary.value = await settlementService.summary('')
-  loading.value = false
+  loadError.value = ''
+  try {
+    const [rows, projects2] = await Promise.all([settlementService.byProject(''), projectService.list()])
+    list.value = rows
+    projects.value = projects2.map((p) => ({ id: p.id, name: p.name }))
+    summary.value = await settlementService.summary('')
+  } catch (e) {
+    /* 接口异常（如后端缺表返回 404）只让本页降级，不要把整站拖进错误边界 */
+    loadError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    loading.value = false
+  }
 }
 onMounted(load)
 
@@ -178,7 +186,12 @@ async function remove(row: Settlement) {
       </template>
     </PageHeader>
 
-    <GlassSkeleton v-if="loading" class="h-28" />
+    <GlassCard v-if="loadError" padding="md" class="text-center">
+      <p class="text-[13.5px] font-medium text-ink-1">结算数据没能加载出来</p>
+      <p class="mt-1 break-words text-[12px] text-ink-3">{{ loadError }}</p>
+      <GlassButton size="sm" variant="secondary" class="mt-3" @click="load">重试</GlassButton>
+    </GlassCard>
+    <GlassSkeleton v-else-if="loading" class="h-28" />
     <template v-else>
       <div class="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <GlassStat label="送审合计" :value="money(summary?.submitted ?? 0)" hint="全部期次累计" dense />

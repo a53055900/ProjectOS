@@ -31,6 +31,18 @@ function retry() {
   // 变更 key 强制重挂载子树，给组件一次干净的重试机会
   resetKey.value += 1
 }
+
+/**
+ * 路由切换时由 App.vue 调用：清掉上一个页面留下的错误。
+ * 否则边界会「锁死」——一个页面渲染失败后，切到别的页面仍然只显示错误页，
+ * 表现就是从某个坏页面开始「后面一路打不开」。
+ */
+function reset() {
+  if (error.value) error.value = null
+  resetKey.value += 1
+}
+
+defineExpose({ reset })
 </script>
 
 <template>

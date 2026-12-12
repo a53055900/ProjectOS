@@ -4,21 +4,11 @@ import { hashPassword, verifyPassword, hashSessionToken } from '../auth/crypto.j
 import { AuthStore } from '../auth/store.js'
 import { readCookie, SESSION_COOKIE } from '../auth/http.js'
 import { loadAdminConfig, resolveSecretFilePath } from '../auth/config.js'
-import { writeAdminVerifier } from '../auth/passwordPolicy.js'
+import { passwordProblem, writeAdminVerifier } from '../auth/passwordPolicy.js'
 import { normalizeWorkerAccess, type WorkerAccess } from '../auth/permissions.js'
 
 function sessionCookie(token: string): string {
   return SESSION_COOKIE + '=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800'
-}
-
-/** 改密规则：与前端 utils/passwordPolicy.ts、GET /auth/profile 的 passwordRule 完全一致 */
-function localPasswordProblem(password: string, username: string): string | null {
-  const pw = String(password ?? '')
-  if (!pw) return '密码不能为空'
-  if (pw.length < 4) return '密码至少 4 位'
-  if (pw.length > 64) return '密码太长了，最多 64 位'
-  if (pw.toLowerCase() === String(username ?? '').trim().toLowerCase()) return '密码不能和账号名一样'
-  return null
 }
 
 /** 初始弱口令清单：命中即要求登录后立即改密（后端同时拦截业务接口） */
@@ -95,7 +85,7 @@ export async function registerAuthRoutes(app: FastifyInstance, store: AuthStore)
       const newPassword = String(request.body?.newPassword ?? '')
       // 口令规则与前端 src/utils/passwordPolicy.ts、GET /auth/profile 的 passwordRule 保持一致：
       // 4–64 位，不强制字母/符号（现场工人用手机改密），只拦住「等于账号名」这种最容易被猜的。
-      const weak = localPasswordProblem(newPassword, session.username)
+      const weak = passwordProblem(newPassword, session.username)
       if (weak) {
         reply.code(400)
         return { error: { code: 'PASSWORD_TOO_WEAK', message: weak, requestId: request.id } }

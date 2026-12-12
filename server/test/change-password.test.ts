@@ -6,7 +6,7 @@ import Database from 'better-sqlite3'
 import { SCHEMA_SQL } from '../src/db/schema.js'
 import { buildApp } from '../src/app.js'
 import { hashPassword, verifyPassword } from '../src/auth/crypto.js'
-import { checkPasswordStrength, writeAdminVerifier } from '../src/auth/passwordPolicy.js'
+import { passwordProblem, writeAdminVerifier } from '../src/auth/passwordPolicy.js'
 
 /**
  * 管理员改密闭环：secret 文件方式（生产用的就是这条路径）
@@ -54,14 +54,14 @@ async function login(password: string) {
 }
 
 describe('密码策略', () => {
-  it('拒绝弱口令与不合规组合', () => {
-    expect(checkPasswordStrength('')).toMatch(/不能为空/)
-    expect(checkPasswordStrength('Ab1')).toMatch(/至少 10 位/)
-    expect(checkPasswordStrength('1234567890123')).toMatch(/纯数字/)
-    expect(checkPasswordStrength('aaaaaaaaaaaa')).toMatch(/同一个字符/)
-    expect(checkPasswordStrength('abcdefghijkl')).toMatch(/字母和数字/)
-    expect(checkPasswordStrength('administrator1')).toMatch(/常见/)
-    expect(checkPasswordStrength('Site2026abc')).toBeNull()
+  it('4–64 位，不强制字母/符号，但不能与账号名相同', () => {
+    expect(passwordProblem('')).toMatch(/不能为空/)
+    expect(passwordProblem('123')).toMatch(/至少 4 位/)
+    expect(passwordProblem('a'.repeat(65))).toMatch(/最多 64 位/)
+    expect(passwordProblem('admin', 'admin')).toMatch(/不能和账号名一样/)
+    // 现场工人用手机改密：纯数字 4 位也允许（初始弱口令由登录后的强制改密拦截）
+    expect(passwordProblem('8842', 'worker01')).toBeNull()
+    expect(passwordProblem('Site2026abc')).toBeNull()
   })
 
   it('写回 secret 文件时保留其它键并维持 0600', () => {
@@ -95,7 +95,7 @@ describe('POST /auth/change-password', () => {
       method: 'POST',
       url: '/api/v1/auth/change-password',
       headers,
-      payload: { currentPassword: OLD, newPassword: '123456' },
+      payload: { currentPassword: OLD, newPassword: '123' },
     })
     expect(weak.statusCode).toBe(400)
     expect(weak.json().error.code).toBe('PASSWORD_TOO_WEAK')
