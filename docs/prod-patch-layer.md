@@ -67,3 +67,24 @@ journalctl -u projectos-api -n 50 | grep '\[boot\]'
 
 前端改动必须 `npm run build` 后把 `dist/` 覆盖到 `/opt/projectos/frontend/`，
 带 manifest 的页面用无痕窗口验证一次，避免 Service Worker 旧壳干扰。
+## 前端「跟着项目刷新」的约定（2026-12-12）
+
+全局当前项目存在 `app.settings.currentProjectId`，页面里改项目筛选的控件都写回它。
+两条取数路线，写法不一样，别再混：
+
+- **整表拉到前端再过滤**（人员、物料、问题、设备…）：用 `computed` 过滤数组，天然跟着变。
+- **按项目从服务端取数**（员工日报 `reportService.byProject`、成本列表/汇总、售后工单）：
+  必须 `watch(pid, load)`，否则切项目后只会重渲染旧数组。曾经的 bug 就是漏了这一句。
+
+成本页这类有多次 `await` 的取数，进入时先记下 `target = pid.value`，每个 await 之后
+比对一次，防止慢响应把上一个项目的数字盖回来。
+
+## 网关限流与 429
+
+nginx 对 `/api/v1/` 有限流（`limit_req_zone projectos_api`，2026-12-12 起 60r/s、burst 120，
+原来是 30r/s / burst 60）。办公网多人共用一个出口 IP，额度是共享的：一个页面要拉十几条
+1000 行列表，撞上就会被 nginx 直接拒成 429，前端表现为整页「页面渲染出错」。
+
+前端 `fetchWithRetry` 现在对 429 也走退避重试（请求没进后端，重发安全）。如果再出现大面积
+429，先看 `nginx` 的限流日志（`/var/log/nginx/error.log` 中 `limiting requests`），再考虑按
+session 而不是按 IP 计数。

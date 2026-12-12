@@ -74,7 +74,7 @@ const focusOffset = computed(() => {
   return t >= earliest - 3 && t <= latest + 3 ? t : earliest
 })
 
-function scrollToFocus(behavior: ScrollBehavior = 'smooth') {
+function scrollToFocus(behavior: 'auto' | 'smooth' = 'smooth') {
   const el = scrollEl.value
   if (!el) return
   const target = Math.max(0, focusOffset.value * dayWidth.value - el.clientWidth * 0.12)

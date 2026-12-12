@@ -44,6 +44,7 @@ async function load() {
 }
 
 onMounted(load)
+watch(sel, () => void load())
 
 /* ----- 新增 ----- */
 const nProj = ref<string>(pid.value || app.projects[0]?.id || '')

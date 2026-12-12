@@ -104,32 +104,36 @@ async function loadAlerts() {
 }
 
 async function load() {
+  const target = pid.value
   loading.value = true
   const all = await db.costs.toArray()
-  list.value = pid.value ? all.filter((c) => c.projectId === pid.value) : all
+  if (pid.value !== target) return // 等待期间又切了项目，丢弃这次的旧数据
+  list.value = target ? all.filter((c) => c.projectId === target) : all
 
-  if (pid.value) {
-    const s = await costService.summary(pid.value)
-    const p = await costService.profitRanking()
-    ranking.value = p.filter((r) => r.id === pid.value)
+  if (target) {
+    const [s, p] = await Promise.all([costService.summary(target), costService.profitRanking()])
+    if (pid.value !== target) return
+    ranking.value = p.filter((r) => r.id === target)
     totalCost.value = s.total
     totalIncome.value = s.income
     totalProfit.value = s.profit
     avgMargin.value = s.margin
   } else {
-    const projects = await db.projects.toArray()
-    totalIncome.value = projects.reduce((a, p) => a + p.contractAmount, 0)
+    const [projects, p] = await Promise.all([db.projects.toArray(), costService.profitRanking()])
+    if (pid.value !== target) return
+    totalIncome.value = projects.reduce((a, x) => a + x.contractAmount, 0)
     totalCost.value = all.reduce((a, c) => a + c.amount, 0)
     totalProfit.value = totalIncome.value - totalCost.value
-    ranking.value = await costService.profitRanking()
-    const margins = ranking.value.map((r) => r.margin)
+    ranking.value = p
+    const margins = p.map((r) => r.margin)
     avgMargin.value = margins.length ? n2(margins.reduce((a, b) => a + b, 0) / margins.length) : 0
   }
   loading.value = false
   await loadAlerts()
 }
 
-watch(sel, () => void loadAlerts())
+/* 切项目要整页重算：列表、汇总、利润都跟着项目走，只刷告警会留下上一个项目的数字 */
+watch(sel, () => void load())
 
 onMounted(load)
 

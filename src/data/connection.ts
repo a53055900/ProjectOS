@@ -6,6 +6,7 @@
  *   5xx                      → 连续 3 次才 offline（偶发失败不算）
  *   4xx（400/404/422）        → 只报错，不降级
  *   间歇断网                 → 退避重试 2 次（0.5s / 1.5s），仍失败才降级
+ *   429（网关限流）           → 同一套退避重试，请求未进后端，重发安全
  *
  * degraded 不切 UI，只有 offline 才显示顶部提示条。
  */
@@ -62,6 +63,15 @@ export async function fetchWithRetry(input: string, init: RequestInit = {}): Pro
     try {
       const res = await fetch(input, { ...init, signal: controller.signal })
       clearTimeout(timer)
+      // 429 = 被网关限流，请求根本没进后端（nginx limit_req 直接拒），等一下重发是安全的。
+      // 办公网多人共用一个出口 IP，共享 30r/s 的额度，页面一次要拉十几条列表，很容易撞上，
+      // 不重试就会整页「页面渲染出错」。
+      if (res.status === 429 && attempt < RETRY_BACKOFF_MS.length) {
+        const retryAfter = Number(res.headers.get('retry-after'))
+        const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 3000) : RETRY_BACKOFF_MS[attempt]
+        await new Promise((r) => setTimeout(r, wait))
+        continue
+      }
       return res
     } catch (e) {
       clearTimeout(timer)

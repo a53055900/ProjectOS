@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 员工日报：全局视图，支持按项目筛选，填写 / 查看 / 删除日报 */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import CrudTable from '@/components/crud/CrudTable.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
@@ -60,13 +60,21 @@ const columns = [
   { key: 'op', label: '操作', align: 'right' as const, width: '72px' },
 ]
 
+/* 切换项目要重新取数：日报是按项目从服务端拉的，不像其它列表可以本地过滤。
+   这里用 token 丢弃过期响应，避免快速连点时旧项目的数据盖回来。 */
+let loadSeq = 0
 async function load() {
+  const seq = ++loadSeq
   loading.value = true
-  missingCount.value = (await reportService.missingToday()).length
-  reports.value = pid.value ? await reportService.byProject(pid.value) : await reportService.list()
+  const missing = (await reportService.missingToday()).length
+  const list = pid.value ? await reportService.byProject(pid.value) : await reportService.list()
+  if (seq !== loadSeq) return
+  missingCount.value = missing
+  reports.value = list
   loading.value = false
 }
 onMounted(load)
+watch(pid, () => void load())
 
 /* 从工作台 / 快捷新增跳转过来时直接打开填写表单（/reports?new=1） */
 useNewIntent({ '1': openCreate })
