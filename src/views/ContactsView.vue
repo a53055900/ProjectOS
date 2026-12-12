@@ -34,6 +34,7 @@ const keyword = ref('')
 const category = ref<string>('')
 const contacts = ref<Contact[]>([])
 const loading = ref(false)
+const loadError = ref('')
 
 const PROJ_OPTS = computed(() => [{ value: '', label: '全部项目' }, ...projOptions()])
 const CAT_OPTS = computed(() => [{ value: '', label: '全部类别' }, ...CONTACT_CATEGORY.map((c) => ({ value: c.value, label: c.label }))])
@@ -74,8 +75,14 @@ const columns = [
 
 async function load() {
   loading.value = true
-  contacts.value = await contactService.list()
-  loading.value = false
+  loadError.value = ''
+  try {
+    contacts.value = await contactService.list()
+  } catch (e) {
+    loadError.value = e instanceof Error ? e.message : '请稍后重试'
+  } finally {
+    loading.value = false
+  }
 }
 onMounted(load)
 
@@ -167,6 +174,8 @@ async function remove(c: Contact) {
     </GlassCard>
 
     <CrudTable
+      :error="loadError"
+      @retry="load"
       :columns="columns"
       :rows="filtered"
       :loading="loading"

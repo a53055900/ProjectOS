@@ -16,6 +16,7 @@ import GlobalSearch from '@/components/layout/GlobalSearch.vue'
 import QuickAddSheet from '@/components/layout/QuickAddSheet.vue'
 import GlassToastHost from '@/components/glass/GlassToastHost.vue'
 import QuickDock from '@/components/overlay/QuickDock.vue'
+import DataFailBanner from '@/components/common/DataFailBanner.vue'
 import { useAppStore } from '@/stores/app'
 import { dashboardService } from '@/services/dashboardService'
 import { useTheme } from '@/composables/useTheme'
@@ -50,6 +51,15 @@ onMounted(async () => {
   await loadTodos()
   window.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault()
+      app.openSearch(true)
+      return
+    }
+    /* 单键 / 唤起命令面板：只在非输入态生效，避免打字时被抢焦点 */
+    if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName?.toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || el?.isContentEditable) return
       e.preventDefault()
       app.openSearch(true)
     }
@@ -272,6 +282,7 @@ function ptrEnd() {
     <MobileTabBar />
     <GlobalSearch :open="searchOpen" @close="app.openSearch(false)" />
     <QuickAddSheet :open="quickAddOpen" @close="quickAddOpen = false" />
+    <DataFailBanner />
     <QuickDock />
     <GlassToastHost />
   </div>

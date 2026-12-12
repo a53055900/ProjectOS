@@ -21,6 +21,8 @@ import { CHANGE_STATUS, CHANGE_TYPE, labelOf } from '@/constants'
 import { fmtDate, money, n2 } from '@/utils'
 import type { ProjectChange } from '@/models'
 import { Eye, Pencil, Search, Trash2 } from '@lucide/vue'
+import DemoTag from '@/components/common/DemoTag.vue'
+import { isDemoId } from '@/utils/demoData'
 
 const app = useAppStore()
 const { empName, projName, projOptions } = useLookups()
@@ -36,6 +38,7 @@ const keyword = ref('')
 const statusFilter = ref<string>('')
 const changes = ref<ProjectChange[]>([])
 const loading = ref(false)
+const loadError = ref('')
 
 const PROJ_OPTS = computed(() => [{ value: '', label: '全部项目' }, ...projOptions()])
 const STATUS_OPTS = computed(() => [{ value: '', label: '全部状态' }, ...CHANGE_STATUS.map((s) => ({ value: s.value, label: s.label }))])
@@ -74,8 +77,14 @@ const columns = [
 
 async function load() {
   loading.value = true
-  changes.value = await changeService.list()
-  loading.value = false
+  loadError.value = ''
+  try {
+    changes.value = await changeService.list()
+  } catch (e) {
+    loadError.value = e instanceof Error ? e.message : '请稍后重试'
+  } finally {
+    loading.value = false
+  }
 }
 onMounted(load)
 
@@ -164,6 +173,8 @@ async function remove(c: ProjectChange) {
     </GlassCard>
 
     <CrudTable
+      :error="loadError"
+      @retry="load"
       :columns="columns"
       :rows="filtered"
       :loading="loading"
@@ -174,7 +185,12 @@ async function remove(c: ProjectChange) {
     >
       <template #row="{ row }">
           <td class="px-4 py-3 font-medium text-ink-1">{{ row.title }}</td>
-          <td class="px-4 py-3 text-ink-2">{{ projName(row.projectId) }}</td>
+          <td class="px-4 py-3 text-ink-2">
+            <div class="flex items-center gap-1.5">
+              <span class="min-w-0 truncate" :title="projName(row.projectId)">{{ projName(row.projectId) }}</span>
+              <DemoTag v-if="isDemoId(row.projectId)" compact />
+            </div>
+          </td>
           <td class="px-4 py-3">
             <GlassBadge :label="labelOf(CHANGE_TYPE, row.type)" tone="violet" size="xs" />
           </td>

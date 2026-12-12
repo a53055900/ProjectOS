@@ -87,6 +87,7 @@ const pid = computed<string>({
 const employees = ref<Employee[]>([])
 const ranking = ref<{ id: string; name: string; hours: number; cost: number; avatarHue: number }[]>([])
 const loading = ref(false)
+const loadError = ref('')
 const saving = ref(false)
 
 /* ----------------------------- 多维筛选 + 导出 ----------------------------- */
@@ -153,6 +154,7 @@ async function load() {
       accountByEmployee.value = new Map(accounts.map((account) => [account.employeeId, account]))
     }
   } catch (error) {
+    loadError.value = errorMessage(error)
     toast.error('员工数据加载失败', errorMessage(error))
   } finally {
     loading.value = false
@@ -416,6 +418,8 @@ function doExport() {
     </GlassCard>
 
     <CrudTable
+      :error="loadError"
+      @retry="load"
       :columns="columns"
       :rows="filtered"
       :loading="loading"

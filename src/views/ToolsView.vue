@@ -42,6 +42,7 @@ const stats = ref<{ total: number; borrowed: number; value: number; loanCount: n
   active: 0,
 })
 const loading = ref(false)
+const loadError = ref('')
 
 const PROJ_OPTS = computed(() => [{ value: '', label: '全部项目' }, ...projOptions()])
 const STATUS_OPTS = computed(() => [{ value: '', label: '全部状态' }, ...TOOL_STATUS.map((s) => ({ value: s.value, label: s.label }))])
@@ -103,11 +104,17 @@ const loanColumns = [
 
 async function load() {
   loading.value = true
-  const [t, l, s] = await Promise.all([toolService.list(), toolService.loans(), toolService.stats()])
-  tools.value = t
-  loans.value = l
-  stats.value = s
-  loading.value = false
+  loadError.value = ''
+  try {
+    const [t, l, s] = await Promise.all([toolService.list(), toolService.loans(), toolService.stats()])
+    tools.value = t
+    loans.value = l
+    stats.value = s
+  } catch (e) {
+    loadError.value = e instanceof Error ? e.message : '请稍后重试'
+  } finally {
+    loading.value = false
+  }
 }
 onMounted(load)
 
@@ -250,6 +257,8 @@ async function remove(t: Tool) {
 
     <!-- 工具台账 -->
     <CrudTable
+      :error="loadError"
+      @retry="load"
       v-if="tab === 'tools'"
       :columns="toolColumns"
       :rows="filteredTools"

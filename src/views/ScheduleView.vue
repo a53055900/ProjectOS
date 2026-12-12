@@ -143,10 +143,11 @@ const months = computed(() => {
 })
 
 function barStyle(b: { offsetDays: number; spanDays: number }) {
-  return {
-    left: `${b.offsetDays * dayWidth.value}px`,
-    width: `${Math.max(b.spanDays * dayWidth.value - 2, 6)}px`,
-  }
+  /* 贴边收口：跨出时间轴右界的任务会被容器裁掉半截，这里把条形夹在轴内 */
+  const limit = totalWidth.value
+  const left = Math.min(b.offsetDays * dayWidth.value, Math.max(limit - 8, 0))
+  const width = Math.max(Math.min(b.spanDays * dayWidth.value - 2, limit - left), 6)
+  return { left: `${left}px`, width: `${width}px` }
 }
 
 function barClass(b: { status: string; overdue: boolean; dueToStart: boolean }) {
@@ -500,8 +501,9 @@ function goProject(id: string) {
 .bar-text {
   position: relative;
   font-size: 10.5px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.94);
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   padding-left: 5px;
   white-space: nowrap;
   pointer-events: none;

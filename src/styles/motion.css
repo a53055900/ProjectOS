@@ -165,3 +165,33 @@ body.sheet-open .app-shell {
 @keyframes m-spin {
   to { transform: rotate(360deg); }
 }
+
+/* ---- 通用过渡：批量操作条上浮 / 卡片轻抬 ---- */
+.v-slide-up-enter-active,
+.v-slide-up-leave-active {
+  transition: opacity 160ms var(--ease-out), transform 200ms var(--spring);
+}
+.v-slide-up-enter-from,
+.v-slide-up-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 10px);
+}
+
+.v-rise-enter-active,
+.v-rise-leave-active {
+  transition: opacity 150ms var(--ease-out), transform 180ms var(--ease-out);
+}
+.v-rise-enter-from,
+.v-rise-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-slide-up-enter-active,
+  .v-slide-up-leave-active,
+  .v-rise-enter-active,
+  .v-rise-leave-active {
+    transition-duration: 1ms !important;
+  }
+}

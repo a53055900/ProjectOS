@@ -24,6 +24,8 @@ import { TODAY, money, n2 } from '@/utils'
 import { exportToExcel } from '@/utils/exporters'
 import type { Contract, Payment } from '@/models'
 import { Download, RefreshCw, RotateCcw, Search, TriangleAlert, Wallet } from '@lucide/vue'
+import DemoTag from '@/components/common/DemoTag.vue'
+import { isDemoId } from '@/utils/demoData'
 
 const router = useRouter()
 const app = useAppStore()
@@ -350,7 +352,12 @@ function doExport() {
                   <p class="text-ink-1">{{ c.name }}</p>
                   <p class="t-num text-[12px] text-ink-4">{{ c.code }}</p>
                 </td>
-                <td class="px-4 py-2.5 text-ink-2">{{ projName(c.projectId) }}</td>
+                <td class="px-4 py-2.5 text-ink-2">
+                  <div class="flex items-center gap-1.5">
+                    <span class="min-w-0 truncate" :title="projName(c.projectId)">{{ projName(c.projectId) }}</span>
+                    <DemoTag v-if="isDemoId(c.projectId)" compact />
+                  </div>
+                </td>
                 <td class="px-4 py-2.5 text-ink-2">{{ c.customerName }}</td>
                 <td class="t-num px-4 py-2.5 text-right font-medium text-ink-1">{{ money(c.amount) }}</td>
                 <td class="t-num px-4 py-2.5 text-ink-3">{{ c.signDate }}</td>

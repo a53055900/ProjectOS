@@ -811,6 +811,25 @@ html body [role='dialog'] :where([tabindex='-1']):focus-visible {
   outline: none;
 }
 
+/* 键盘焦点加强：玻璃面上 outline 容易糊在彩色底上，补一圈柔和光晕 */
+:where(button, a[href], [role='button'], [tabindex]:not([tabindex='-1'])):focus-visible {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+/* ---- 暗色模式统一：告警色、甘特条形与白色描边不跟着主题走会发灰 ---- */
+:root[data-theme='dark'] {
+  --critical: #ff453a;
+  --skeleton-shimmer: rgba(255, 255, 255, 0.12);
+  --dropdown-bg: #2c2c2e;
+  --dropdown-fg: #f5f5f7;
+  --arrow: rgba(235, 235, 245, 0.6);
+}
+:root[data-theme='dark'] .bar.is-todo { background: rgba(142, 142, 147, 0.55); }
+:root[data-theme='dark'] .bar.is-done { background: rgba(48, 209, 88, 0.82); }
+:root[data-theme='dark'] .bar.is-late { background: rgba(255, 159, 10, 0.9); }
+:root[data-theme='dark'] .bar-fill { background: rgba(255, 255, 255, 0.2); }
+:root[data-theme='dark'] .bg-cell.is-weekend { background: rgba(255, 255, 255, 0.04); }
+
 /* ---- 触控目标最小尺寸兜底（移动端 tab bar / 工具钮） ---- */
 .lg-tap {
   min-width: var(--lg-tap);

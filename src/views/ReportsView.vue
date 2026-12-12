@@ -9,6 +9,8 @@ import GlassButton from '@/components/glass/GlassButton.vue'
 import GlassSheet from '@/components/glass/GlassSheet.vue'
 import GlassModal from '@/components/glass/GlassModal.vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
+import DemoTag from '@/components/common/DemoTag.vue'
+import { isDemoId } from '@/utils/demoData'
 import GlassAvatar from '@/components/glass/GlassAvatar.vue'
 import ReportForm from '@/components/forms/ReportForm.vue'
 import { useAppStore } from '@/stores/app'
@@ -51,14 +53,14 @@ const monthCount = computed(() => {
 const totalHours = computed(() => sum(reports.value.map((r) => r.hours ?? 0)))
 
 const columns = [
-  { key: 'date', label: '日期', width: '110px' },
-  { key: 'project', label: '项目' },
-  { key: 'employee', label: '填报人' },
-  { key: 'location', label: '地点' },
+  { key: 'date', label: '日期', width: '104px' },
+  { key: 'project', label: '项目', width: '210px' },
+  { key: 'employee', label: '填报人', width: '112px' },
+  { key: 'location', label: '地点', width: '128px' },
   { key: 'content', label: '工作内容' },
-  { key: 'hours', label: '工时', align: 'right' as const, width: '80px' },
-  { key: 'problems', label: '问题', width: '120px' },
-  { key: 'op', label: '操作', align: 'right' as const, width: '72px' },
+  { key: 'hours', label: '工时', align: 'right' as const, width: '72px' },
+  { key: 'problems', label: '问题', width: '110px' },
+  { key: 'op', label: '操作', align: 'right' as const, width: '56px' },
 ]
 
 /* 切换项目要重新取数：日报是按项目从服务端拉的，不像其它列表可以本地过滤。
@@ -208,11 +210,16 @@ async function remove(r: DailyReport) {
     >
       <template #row="{ row }: { row: DailyReport }">
         <td class="t-num px-4 py-3 text-ink-2">{{ row.date }}</td>
-        <td class="px-4 py-3 text-ink-2">{{ projName(row.projectId) }}</td>
+        <td class="px-4 py-3 text-ink-2">
+          <div class="flex items-center gap-1.5">
+            <span class="min-w-0 truncate" :title="projName(row.projectId)">{{ projName(row.projectId) }}</span>
+            <DemoTag v-if="isDemoId(row.projectId)" compact />
+          </div>
+        </td>
         <td class="px-4 py-3">
           <div class="flex items-center gap-1.5">
             <GlassAvatar :name="empName(row.employeeId)" :hue="empOf(row.employeeId)?.avatarHue ?? 210" :size="20" :ring="false" />
-            <span class="text-ink-2">{{ empName(row.employeeId) }}</span>
+            <span class="truncate whitespace-nowrap text-ink-2">{{ empName(row.employeeId) }}</span>
           </div>
         </td>
         <td class="px-4 py-3 text-ink-3">

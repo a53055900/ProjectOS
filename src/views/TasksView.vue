@@ -10,6 +10,7 @@ import GlassSegmented from '@/components/glass/GlassSegmented.vue'
 import MobileFilterGroup from '@/components/glass/MobileFilterGroup.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
 import GlassSheet from '@/components/glass/GlassSheet.vue'
+import GlassModal from '@/components/glass/GlassModal.vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassAvatar from '@/components/glass/GlassAvatar.vue'
 import TaskForm from '@/components/forms/TaskForm.vue'
@@ -21,7 +22,7 @@ import { usePermission } from '@/composables/usePermission'
 import { useNewIntent } from '@/composables/useNewIntent'
 import { getStoredServerSession } from '@/data/serverSession'
 import { taskService } from '@/services/taskService'
-import { PRIORITY, TASK_STATUS, labelOf, type Option } from '@/constants'
+import { PRIORITY, TASK_STATUS, labelOf } from '@/constants'
 import { isOverdue, n2 } from '@/utils'
 import type { Task, TaskStatus } from '@/models'
 import { Download, Pencil, RotateCcw, Search, Trash2 } from '@lucide/vue'
@@ -42,6 +43,49 @@ const pid = computed<string>({
 const tasks = ref<Task[]>([])
 const loading = ref(true)
 const loadError = ref('')
+
+/* ---- 批量操作：勾选后统一改状态 / 删除，改状态与删除都要二次确认 ---- */
+const selected = ref<Set<string>>(new Set())
+const selCount = computed(() => selected.value.size)
+const batchOpen = ref(false)
+const batchKind = ref<'status' | 'remove'>('status')
+const batchStatus = ref<TaskStatus>('done')
+
+function toggleSel(id: string) {
+  const next = new Set(selected.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  selected.value = next
+}
+function toggleSelAll() {
+  selected.value = selected.value.size === filtered.value.length ? new Set() : new Set(filtered.value.map((t) => t.id))
+}
+function clearSel() {
+  selected.value = new Set()
+}
+function askBatch(kind: 'status' | 'remove') {
+  if (!selCount.value) return
+  batchKind.value = kind
+  batchOpen.value = true
+}
+async function runBatch() {
+  const ids = [...selected.value]
+  batchOpen.value = false
+  try {
+    if (batchKind.value === 'remove') {
+      for (const id of ids) await taskService.remove(id)
+      toast.ok(`已删除 ${ids.length} 个任务`)
+    } else {
+      for (const id of ids) await taskService.update(id, { status: batchStatus.value, progress: batchStatus.value === 'done' ? 100 : undefined })
+      toast.ok(`已把 ${ids.length} 个任务改为「${statusOpt(batchStatus.value).label}」`)
+    }
+    clearSel()
+    await load()
+  } catch (e) {
+    toast.err('批量操作失败', e instanceof Error ? e.message : undefined)
+  }
+}
+
 const sheetOpen = ref(false)
 const editing = ref<Partial<Task> | null>(null)
 
@@ -86,6 +130,7 @@ const advCount = computed(() => {
 })
 
 const columns = [
+  { key: 'sel', label: '', width: '40px' },
   { key: 'name', label: '任务', width: '20%' },
   { key: 'project', label: '项目' },
   { key: 'owner', label: '负责人' },
@@ -174,7 +219,7 @@ async function remove(t: Task) {
 }
 
 const PRIORITY_TONE = { high: 'risk', medium: 'warn', low: 'idle' } as const
-const statusOpt = (s: TaskStatus) => TASK_STATUS.find((o: Option<TaskStatus>) => o.value === s) ?? TASK_STATUS[0]!
+const statusOpt = (s: TaskStatus) => TASK_STATUS.find((o) => o.value === s) ?? TASK_STATUS[0]!
 const overdue = (t: Task) => t.status !== 'done' && isOverdue(t.dueDate)
 
 const STATUS_FILTER_OPTS = [{ value: '', label: '全部状态' }, ...TASK_STATUS.map((s) => ({ value: s.value, label: s.label }))]
@@ -302,6 +347,16 @@ function doExport() {
         </GlassButton>
       </template>
       <template #row="{ row }: { row: Task }">
+        <td class="py-3 pl-4 pr-1">
+          <input
+            type="checkbox"
+            class="h-4 w-4 cursor-pointer rounded-[5px] accent-[var(--color-accent)]"
+            :checked="selected.has(row.id)"
+            :aria-label="`选择任务 ${row.name}`"
+            @click.stop
+            @change="toggleSel(row.id)"
+          />
+        </td>
         <td class="px-4 py-3">
           <div class="flex items-center gap-2">
             <span class="text-[13.5px] font-medium text-ink-1">{{ row.name }}</span>
@@ -383,6 +438,55 @@ function doExport() {
         </div>
       </template>
     </CrudTable>
+
+    <!-- 批量操作条：勾选后出现，操作前统一二次确认（挂到 body，避免被页面容器的 transform 困住） -->
+    <Teleport to="body">
+    <Transition name="v-slide-up">
+      <div
+        v-if="selCount && canManageTasks"
+        class="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 z-[88] w-[min(680px,calc(100vw-24px))] -translate-x-1/2 lg:bottom-6"
+      >
+        <div
+          class="flex flex-wrap items-center gap-2 rounded-[18px] border border-glass-line px-3 py-2.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+          style="background: var(--dropdown-bg)"
+        >
+          <span class="text-[13px] text-ink-1">已选 <span class="t-num font-semibold">{{ selCount }}</span> 项</span>
+          <button type="button" class="text-[12.5px] text-accent" @click="toggleSelAll">
+            {{ selCount === filtered.length ? '取消全选' : '全选本页' }}
+          </button>
+          <span class="mx-1 h-4 w-px bg-nv-5" />
+          <GlassSegmented
+            v-model="batchStatus"
+            size="sm"
+            :options="[{ value: 'done', label: '已完成' }, { value: 'doing', label: '进行中' }, { value: 'paused', label: '暂停' }]"
+          />
+          <GlassButton size="sm" variant="primary" @click="askBatch('status')">改状态</GlassButton>
+          <GlassButton size="sm" variant="ghost" @click="askBatch('remove')">删除</GlassButton>
+          <button type="button" class="ml-auto text-[12.5px] text-ink-3 hover:text-ink-1" @click="clearSel">取消选择</button>
+        </div>
+      </div>
+    </Transition>
+    </Teleport>
+
+    <GlassModal
+      :open="batchOpen"
+      :title="batchKind === 'remove' ? '确认删除任务' : '确认修改状态'"
+      :subtitle="`将影响 ${selCount} 个任务，操作后不可撤销`"
+      @close="batchOpen = false"
+    >
+      <p class="text-[13px] leading-relaxed text-ink-2">
+        <template v-if="batchKind === 'remove'">删除后这些任务连同进度记录一起消失，只建议用于录错的任务。</template>
+        <template v-else>
+          把这 {{ selCount }} 个任务统一改为「{{ statusOpt(batchStatus).label }}」<span v-if="batchStatus === 'done'">，进度会一并置为 100%</span>。
+        </template>
+      </p>
+      <template #footer>
+        <GlassButton variant="ghost" @click="batchOpen = false">再想想</GlassButton>
+        <GlassButton :variant="batchKind === 'remove' ? 'danger' : 'primary'" @click="runBatch">
+          确认{{ batchKind === 'remove' ? '删除' : '修改' }}
+        </GlassButton>
+      </template>
+    </GlassModal>
 
     <GlassSheet
       :open="sheetOpen"

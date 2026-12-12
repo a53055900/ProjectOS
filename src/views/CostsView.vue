@@ -32,6 +32,8 @@ interface ProfitRow {
   margin: number
 }
 import { Trash2, TriangleAlert, ShieldCheck } from '@lucide/vue'
+import DemoTag from '@/components/common/DemoTag.vue'
+import { isDemoId } from '@/utils/demoData'
 
 const app = useAppStore()
 const router = useRouter()
@@ -254,7 +256,12 @@ async function remove(c: ProjectCost) {
       <template #row="{ row }">
           <td class="px-4 py-3 text-ink-1">{{ row.title }}</td>
           <td class="px-4 py-3"><GlassBadge :label="labelOf(COST_CATEGORY, row.category)" :color="colorOf(COST_CATEGORY, row.category)" size="xs" /></td>
-          <td class="px-4 py-3 text-ink-2">{{ projName(row.projectId) }}</td>
+          <td class="px-4 py-3 text-ink-2">
+            <div class="flex items-center gap-1.5">
+              <span class="min-w-0 truncate" :title="projName(row.projectId)">{{ projName(row.projectId) }}</span>
+              <DemoTag v-if="isDemoId(row.projectId)" compact />
+            </div>
+          </td>
           <td class="t-num px-4 py-3 text-right font-medium text-ink-1">{{ money(row.amount) }}</td>
           <td class="t-num px-4 py-3 text-right text-ink-3">{{ fmtDate(row.date) }}</td>
           <td class="px-4 py-3 text-right">

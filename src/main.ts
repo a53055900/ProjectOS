@@ -5,6 +5,18 @@ import './styles/index.css'
 import './styles/motion.css'
 import './styles/ios26.css'
 
+/* 数据层失败的统一出口：没有自带 try/catch 的卡片页/详情页，
+   会让取数 Promise 变成未处理拒绝；这里只上网给类错误，业务校验错误不打扰用户。 */
+const NETWORKISH = /failed to fetch|networkerror|load failed|timeout|timed out|econnrefused|bad gateway|gateway|429|502|503|504/i
+function reportDataFail(msg: string) {
+  window.dispatchEvent(new CustomEvent('projectos:data-error', { detail: msg }))
+}
+window.addEventListener('unhandledrejection', (e) => {
+  const raw = e.reason as unknown
+  const msg = raw instanceof Error ? raw.message : typeof raw === 'string' ? raw : ''
+  if (msg && NETWORKISH.test(msg)) reportDataFail(msg.slice(0, 80))
+})
+
 const Root = defineComponent({
   setup() {
     let running = false
