@@ -99,6 +99,8 @@ export const RESOURCE_MODULE: Record<string, string> = {
   payments: 'contract',
   photos: 'photo',
   checkins: 'report',
+  subcontractors: 'settlement',
+  'labor-entries': 'settlement',
   docs: 'document',
   'tool-loans': 'tool',
   blobs: 'photo',

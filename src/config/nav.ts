@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Cpu,
   FileSignature,
+  HardHat,
   FolderKanban,
   FolderOpen,
   GitBranch,
@@ -90,6 +91,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: '采购管理', to: '/purchases', icon: ShoppingCart, perm: 'purchase' },
       { label: '项目成本', to: '/costs', icon: Wallet, perm: 'cost' },
       { label: '结算台账', to: '/settlement', icon: Receipt, perm: 'settlement' },
+      { label: '分包用工', to: '/labor', icon: HardHat, perm: 'settlement' },
     ],
   },
   {

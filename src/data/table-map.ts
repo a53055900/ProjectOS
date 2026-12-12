@@ -40,6 +40,8 @@ export const TABLE_RESOURCE: Record<string, string> = {
   blobs: 'blobs',
   auditLogs: 'audit-logs',
   checkins: 'checkins',
+  subcontractors: 'subcontractors',
+  laborEntries: 'labor-entries',
 }
 
 export type TableName = keyof typeof TABLE_RESOURCE

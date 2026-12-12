@@ -168,6 +168,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '结算台账', perm: 'settlement' },
       },
       {
+        path: 'labor',
+        name: 'labor',
+        component: () => import('@/views/LaborView.vue'),
+        meta: { title: '分包用工', perm: 'settlement' },
+      },
+      {
         path: 'analytics',
         name: 'analytics',
         component: () => import('@/views/AnalyticsView.vue'),

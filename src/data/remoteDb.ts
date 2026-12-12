@@ -56,7 +56,7 @@ export class RemoteTable<T extends Row> {
 
 export function createRemoteDatabase() {
   const table = (name: string) => new RemoteTable(name, name.slice(0, 3))
-  const names = ['projects','employees','tasks','reports','materials','stockTx','stockDocs','devices','tools','toolLoans','contacts','issues','changes','docs','photos','blobs','acceptances','tickets','costs','settlements','settings','bomItems','workQty','progressLogs','customers','contracts','payments','orders','orderItems','workRecords','risks','auditLogs','templates','surveys','delays','checkins']
+  const names = ['projects','employees','tasks','reports','materials','stockTx','stockDocs','devices','tools','toolLoans','contacts','issues','changes','docs','photos','blobs','acceptances','tickets','costs','settlements','settings','bomItems','workQty','progressLogs','customers','contracts','payments','orders','orderItems','workRecords','risks','auditLogs','templates','surveys','delays','checkins','subcontractors','laborEntries']
   const db = { name: 'server', transaction: async (_mode: string, _tables: unknown[], fn: () => Promise<void>) => fn(), table } as Record<string, unknown>
   for (const name of names) db[name] = table(name)
   return db as any

@@ -355,6 +355,26 @@ export const TABLES: TableDef[] = [
     ],
   },
   {
+    name: 'subcontractors',
+    resource: 'subcontractors',
+    tier: 'T4',
+    indexes: [['projectId'], ['kind'], ['status'], ['name']],
+    cols: [
+      t('name'), t('kind'), t('trade'), t('contact'), t('phone'), t('projectId'),
+      t('settleMode'), r('unitPrice'), r('contractAmount'), t('startDate'), t('status'), t('remark'),
+    ],
+  },
+  {
+    name: 'laborEntries',
+    resource: 'labor-entries',
+    tier: 'T4',
+    indexes: [['subcontractorId'], ['projectId'], ['type'], ['date']],
+    cols: [
+      t('subcontractorId'), t('projectId'), t('type'), t('date'), r('amount'),
+      t('method'), t('progress'), t('voucher'), t('remark'),
+    ],
+  },
+  {
     name: 'photos',
     resource: 'photos',
     tier: 'T4',

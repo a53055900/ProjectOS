@@ -13,6 +13,7 @@ import type {
   Device,
   Employee,
   Issue,
+  LaborEntry,
   Material,
   Payment,
   Photo,
@@ -29,6 +30,7 @@ import type {
   Risk,
   ServiceTicket,
   Settlement,
+  Subcontractor,
   StockDoc,
   StockTransaction,
   Task,
@@ -111,6 +113,9 @@ export class AppDatabase extends Dexie {
   delays!: Table<ProjectDelay, string>
   /* ---- v7 新增：现场签到 ---- */
   checkins!: Table<CheckIn, string>
+  /* ---- v9 新增：分包用工台账 ---- */
+  subcontractors!: Table<Subcontractor, string>
+  laborEntries!: Table<LaborEntry, string>
 
   constructor(name = LEGACY_DATABASE_NAME) {
     super(name)
@@ -173,6 +178,11 @@ export class AppDatabase extends Dexie {
     this.version(8).stores({
       stockDocs: 'id, code, kind, sourceId, projectId, employeeId, date',
     })
+    // v9：分包用工台账（应付 — 已付 — 欠款）
+    this.version(9).stores({
+      subcontractors: 'id, name, kind, projectId, status, updatedAt',
+      laborEntries: 'id, subcontractorId, projectId, type, date',
+    })
   }
 }
 
@@ -221,6 +231,9 @@ export const TABLE_NAMES = [
   'delays',
   /* v6 新增 */
   'settlements',
+  /* v9 新增 */
+  'subcontractors',
+  'laborEntries',
 ] as const
 
 export type TableName = (typeof TABLE_NAMES)[number]

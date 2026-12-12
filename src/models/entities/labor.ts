@@ -1,0 +1,67 @@
+// 分包用工台账（外雇分包商 / 班组 / 工人）—— 对应服务端 subcontractors / labor-entries 资源
+// 核心口径：应付（按进度确认的产值）− 已付（实际付出去的钱）= 欠款
+import type { BaseEntity } from './base'
+
+export type LaborKind = '分包商' | '班组' | '个人'
+export const LABOR_KINDS: LaborKind[] = ['分包商', '班组', '个人']
+
+/** 结款方式：按进度报量、按工日点工、一次包干 */
+export type SettleMode = '按进度' | '按工日' | '包干'
+export const SETTLE_MODES: SettleMode[] = ['按进度', '按工日', '包干']
+
+export interface Subcontractor extends BaseEntity {
+  name: string
+  kind: LaborKind
+  /** 工种 / 承包范围，如「综合布线」「桥架安装」 */
+  trade: string
+  contact?: string
+  phone?: string
+  /** 主要服务的项目；一个人也可能跨项目，流水里再单记 */
+  projectId: string
+  settleMode: SettleMode
+  /** 单价：按工日为元/工日，按进度为元/点位，包干可留空 */
+  unitPrice: number
+  /** 包干总额 / 约定上限（可空，仅作参考，不参与欠款计算） */
+  contractAmount: number
+  startDate: string
+  status: '合作中' | '已结束'
+  remark?: string
+}
+
+/** 流水类型：前三类进「应付」，付款进「已付」 */
+export type LaborEntryType = '进度确认' | '结算确认' | '扣款' | '付款'
+export const LABOR_ENTRY_TYPES: LaborEntryType[] = ['进度确认', '结算确认', '扣款', '付款']
+
+export const PAY_METHODS = ['银行转账', '微信', '支付宝', '现金', '承兑'] as const
+export type PayMethod = (typeof PAY_METHODS)[number]
+
+export interface LaborEntry extends BaseEntity {
+  subcontractorId: string
+  projectId: string
+  type: LaborEntryType
+  date: string
+  amount: number
+  /** 付款方式，仅「付款」有 */
+  method?: string
+  /** 进度说明，如「完成 2 层桥架 60%、监控点位 40 个」 */
+  progress?: string
+  /** 凭证号 / 转账流水号 */
+  voucher?: string
+  remark?: string
+}
+
+/** 单人账本：由流水实时算出，不落库，避免两份数据打架 */
+export interface LaborAccount {
+  sub: Subcontractor
+  /** 应付 = 进度确认 + 结算确认 − 扣款 */
+  payable: number
+  /** 已付 */
+  paid: number
+  /** 欠款 = 应付 − 已付（负数表示超付，要在下期扣回） */
+  due: number
+  /** 已付占应付的比例，0–1；应付为 0 时按 0 处理 */
+  ratio: number
+  /** 最近一笔流水的日期，没有流水则为空 */
+  lastDate: string
+  entries: LaborEntry[]
+}

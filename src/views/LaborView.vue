@@ -1,0 +1,544 @@
+<script setup lang="ts">
+/**
+ * 分包用工台账
+ * 外雇的分包商 / 班组 / 个人工人，按进度报量确认「应付」，按笔登记「已付」，
+ * 欠款 = 应付 − 已付，随时能答「还欠他多少、已经给了多少」。
+ */
+import { computed, onMounted, ref } from 'vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import DemoTag from '@/components/common/DemoTag.vue'
+import GlassCard from '@/components/glass/GlassCard.vue'
+import GlassBadge from '@/components/glass/GlassBadge.vue'
+import GlassButton from '@/components/glass/GlassButton.vue'
+import GlassEmpty from '@/components/glass/GlassEmpty.vue'
+import GlassSkeleton from '@/components/glass/GlassSkeleton.vue'
+import GlassSegmented from '@/components/glass/GlassSegmented.vue'
+import GlassStat from '@/components/glass/GlassStat.vue'
+import GlassModal from '@/components/glass/GlassModal.vue'
+import GlassField from '@/components/glass/GlassField.vue'
+import GlassInput from '@/components/glass/GlassInput.vue'
+import { laborService, computeAccounts } from '@/services/laborService'
+import { projectService } from '@/services/projectService'
+import { useToast } from '@/composables/useToast'
+import { usePermission } from '@/composables/usePermission'
+import { money, n2 } from '@/utils'
+import {
+  LABOR_KINDS,
+  LABOR_ENTRY_TYPES,
+  PAY_METHODS,
+  SETTLE_MODES,
+  type LaborAccount,
+  type LaborEntry,
+  type LaborEntryType,
+  type LaborKind,
+  type SettleMode,
+  type Subcontractor,
+} from '@/models'
+import { Plus, Trash2 } from '@lucide/vue'
+
+const { ok, err } = useToast()
+const { canEdit } = usePermission()
+const editable = computed(() => canEdit('settlement'))
+
+const subs = ref<Subcontractor[]>([])
+const entries = ref<LaborEntry[]>([])
+const projects = ref<{ id: string; name: string }[]>([])
+const loading = ref(true)
+const loadError = ref('')
+
+const accounts = computed(() => computeAccounts(subs.value, entries.value))
+const projName = computed(() => Object.fromEntries(projects.value.map((p) => [p.id, p.name])))
+
+const totals = computed(() => {
+  const payable = n2(accounts.value.reduce((a, x) => a + x.payable, 0))
+  const paid = n2(accounts.value.reduce((a, x) => a + x.paid, 0))
+  const withDue = accounts.value.filter((x) => x.due > 0)
+  return {
+    payable,
+    paid,
+    due: n2(payable - paid),
+    dueCount: withDue.length,
+    active: accounts.value.filter((x) => x.sub.status === '合作中').length,
+  }
+})
+
+const filter = ref<'all' | 'due' | 'settled'>('all')
+const filters = computed(() => [
+  { value: 'all', label: '全部', badge: accounts.value.length },
+  { value: 'due', label: '欠款中', badge: accounts.value.filter((x) => x.due > 0).length },
+  { value: 'settled', label: '已结清', badge: accounts.value.filter((x) => x.due <= 0).length },
+])
+const keyword = ref('')
+
+const shown = computed(() => {
+  const q = keyword.value.trim()
+  return accounts.value
+    .filter((x) => (filter.value === 'due' ? x.due > 0 : filter.value === 'settled' ? x.due <= 0 : true))
+    .filter((x) => !q || `${x.sub.name}${x.sub.trade}${x.sub.contact ?? ''}${x.sub.phone ?? ''}`.includes(q))
+    .sort((a, b) => b.due - a.due || b.payable - a.payable)
+})
+
+async function load() {
+  loading.value = true
+  loadError.value = ''
+  try {
+    const [data, list] = await Promise.all([laborService.loadAll(), projectService.list()])
+    subs.value = data.subs
+    entries.value = data.entries
+    projects.value = list.map((p) => ({ id: p.id, name: p.name }))
+  } catch (e) {
+    loadError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    loading.value = false
+  }
+}
+onMounted(load)
+
+/* ---------------- 分包商表单 ---------------- */
+const subOpen = ref(false)
+const editing = ref<Subcontractor | null>(null)
+const saving = ref(false)
+const formErr = ref('')
+const form = ref({
+  name: '',
+  kind: '分包商' as LaborKind,
+  trade: '',
+  contact: '',
+  phone: '',
+  projectId: '',
+  settleMode: '按进度' as SettleMode,
+  unitPrice: '' as string | number,
+  contractAmount: '' as string | number,
+  startDate: new Date().toISOString().slice(0, 10),
+  status: '合作中' as '合作中' | '已结束',
+  remark: '',
+})
+
+const projectOptions = computed(() => projects.value.map((p) => ({ value: p.id, label: p.name })))
+const kindOptions = LABOR_KINDS.map((k) => ({ value: k, label: k }))
+const modeOptions = SETTLE_MODES.map((m) => ({ value: m, label: m }))
+const statusOptions = [
+  { value: '合作中', label: '合作中' },
+  { value: '已结束', label: '已结束' },
+]
+
+function openCreate() {
+  editing.value = null
+  form.value = {
+    name: '',
+    kind: '分包商',
+    trade: '',
+    contact: '',
+    phone: '',
+    projectId: projects.value[0]?.id ?? '',
+    settleMode: '按进度',
+    unitPrice: '',
+    contractAmount: '',
+    startDate: new Date().toISOString().slice(0, 10),
+    status: '合作中',
+    remark: '',
+  }
+  formErr.value = ''
+  subOpen.value = true
+}
+
+function openEdit(sub: Subcontractor) {
+  editing.value = sub
+  form.value = {
+    name: sub.name,
+    kind: sub.kind,
+    trade: sub.trade,
+    contact: sub.contact ?? '',
+    phone: sub.phone ?? '',
+    projectId: sub.projectId,
+    settleMode: sub.settleMode,
+    unitPrice: sub.unitPrice || '',
+    contractAmount: sub.contractAmount || '',
+    startDate: sub.startDate,
+    status: sub.status,
+    remark: sub.remark ?? '',
+  }
+  formErr.value = ''
+  subOpen.value = true
+}
+
+async function saveSub() {
+  const f = form.value
+  if (!f.name.trim()) return (formErr.value = '请填名称')
+  if (!f.projectId) return (formErr.value = '请选项目')
+  saving.value = true
+  try {
+    const payload = {
+      name: f.name.trim(),
+      kind: f.kind,
+      trade: f.trade.trim(),
+      contact: f.contact.trim(),
+      phone: f.phone.trim(),
+      projectId: f.projectId,
+      settleMode: f.settleMode,
+      unitPrice: n2(Number(f.unitPrice) || 0),
+      contractAmount: n2(Number(f.contractAmount) || 0),
+      startDate: f.startDate,
+      status: f.status,
+      remark: f.remark.trim(),
+    }
+    if (editing.value) {
+      await laborService.subs.update(editing.value.id, payload)
+      ok('已更新')
+    } else {
+      await laborService.subs.create(payload)
+      ok('已新增，可以开始记应付和付款了')
+    }
+    subOpen.value = false
+    await load()
+  } catch (e) {
+    err('保存失败：' + (e instanceof Error ? e.message : String(e)))
+  } finally {
+    saving.value = false
+  }
+}
+
+async function removeSub(sub: Subcontractor) {
+  if (!window.confirm(`删除「${sub.name}」及其全部流水？删掉后账目不可恢复。`)) return
+  await laborService.removeSub(sub.id)
+  ok('已删除')
+  await load()
+}
+
+/* ---------------- 记一笔（应付 / 付款 / 扣款） ---------------- */
+const entryOpen = ref(false)
+const entrySaving = ref(false)
+const entryErr = ref('')
+const entry = ref({
+  subcontractorId: '',
+  type: '进度确认' as LaborEntryType,
+  amount: '' as string | number,
+  date: new Date().toISOString().slice(0, 10),
+  method: '银行转账',
+  progress: '',
+  voucher: '',
+  remark: '',
+})
+
+const subOptions = computed(() => subs.value.map((s) => ({ value: s.id, label: `${s.name}·${s.trade || s.kind}` })))
+const typeOptions = LABOR_ENTRY_TYPES.map((t) => ({ value: t, label: t }))
+const methodOptions = PAY_METHODS.map((m) => ({ value: m, label: m }))
+const entryTypeHint = computed(() => {
+  switch (entry.value.type) {
+    case '进度确认':
+      return '这一期实际干了多少活，折成金额记进来，欠款随之增加'
+    case '结算确认':
+      return '这单活最终结清时的总价确认（含增补/调价）'
+    case '扣款':
+      return '代垫材料、罚款、返工扣款等，会冲减应付'
+    default:
+      return '真实付出去的钱，欠款随之减少'
+  }
+})
+
+function openEntry(sub: Subcontractor, type: LaborEntryType = '付款') {
+  entry.value = {
+    subcontractorId: sub.id,
+    type,
+    amount: '',
+    date: new Date().toISOString().slice(0, 10),
+    method: '银行转账',
+    progress: '',
+    voucher: '',
+    remark: '',
+  }
+  entryErr.value = ''
+  entryOpen.value = true
+}
+
+async function saveEntry() {
+  const e = entry.value
+  const amount = Number(e.amount)
+  if (!e.subcontractorId) return (entryErr.value = '请选择分包商/工人')
+  if (!amount || amount <= 0) return (entryErr.value = '金额要大于 0')
+  const sub = subs.value.find((s) => s.id === e.subcontractorId)
+  entrySaving.value = true
+  try {
+    await laborService.record({
+      subcontractorId: e.subcontractorId,
+      projectId: sub?.projectId ?? '',
+      type: e.type,
+      date: e.date,
+      amount: n2(amount),
+      method: e.type === '付款' ? e.method : '',
+      progress: e.progress.trim(),
+      voucher: e.voucher.trim(),
+      remark: e.remark.trim(),
+    })
+    ok(e.type === '付款' ? `已记付款 ${money(amount)}` : `已记${e.type} ${money(amount)}`)
+    entryOpen.value = false
+    await load()
+  } catch (err0) {
+    entryErr.value = '保存失败：' + (err0 instanceof Error ? err0.message : String(err0))
+  } finally {
+    entrySaving.value = false
+  }
+}
+
+/** 顶部「记一笔」：有分包商就直接开单，没有就先建账 */
+function quickEntry() {
+  const first = shown.value[0]?.sub ?? accounts.value[0]?.sub
+  if (first) openEntry(first, '付款')
+  else openCreate()
+}
+
+/* ---------------- 展开明细 ---------------- */
+const openId = ref('')
+function toggle(id: string) {
+  openId.value = openId.value === id ? '' : id
+}
+const openAccount = computed(() => accounts.value.find((a) => a.sub.id === openId.value) ?? null)
+
+async function removeEntry(row: LaborEntry) {
+  if (!window.confirm(`删除这笔「${row.type} ${money(row.amount)}」？`)) return
+  await laborService.entries.remove(row.id)
+  ok('已删除')
+  await load()
+}
+
+const ENTRY_TONE: Record<LaborEntryType, 'accent' | 'ok' | 'warn' | 'violet'> = {
+  进度确认: 'accent',
+  结算确认: 'ok',
+  扣款: 'warn',
+  付款: 'violet',
+}
+
+function dueTone(a: LaborAccount) {
+  if (a.due > 0) return 'text-risk'
+  if (a.due < 0) return 'text-accent'
+  return 'text-ok'
+}
+function dueLabel(a: LaborAccount) {
+  if (a.due > 0) return '还欠'
+  if (a.due < 0) return '多付'
+  return '已结清'
+}
+function percentText(a: LaborAccount) {
+  return `${Math.round(a.ratio * 100)}%`
+}
+</script>
+
+<template>
+  <div class="mx-auto max-w-6xl px-4 py-5">
+    <PageHeader title="分包用工" subtitle="外雇分包商 / 班组 / 工人 · 按进度认应付，按笔记实付，欠款随时可查">
+      <template #actions>
+        <GlassButton v-if="editable" variant="secondary" size="sm" @click="quickEntry">
+          <Plus class="h-3.5 w-3.5" />记一笔
+        </GlassButton>
+        <GlassButton v-if="editable" variant="primary" size="sm" @click="openCreate">新增分包商</GlassButton>
+      </template>
+    </PageHeader>
+
+    <GlassCard v-if="loadError" padding="md" class="text-center">
+      <p class="text-[13.5px] font-medium text-ink-1">分包台账没能加载出来</p>
+      <p class="mt-1 break-words text-[12px] text-ink-3">{{ loadError }}</p>
+      <GlassButton size="sm" variant="secondary" class="mt-3" @click="load">重试</GlassButton>
+    </GlassCard>
+    <GlassSkeleton v-else-if="loading" class="h-28" />
+    <template v-else>
+      <div class="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <GlassStat label="应结合计" :value="money(totals.payable)" hint="按进度 / 结算确认的产值" dense />
+        <GlassStat label="已付合计" :value="money(totals.paid)" tone="ok" hint="转账 / 微信 / 现金累计" dense />
+        <GlassStat
+          label="还欠他们"
+          :value="money(totals.due)"
+          :tone="totals.due > 0 ? 'risk' : 'ok'"
+          :hint="`${totals.dueCount} 人 / 家未结清`"
+          dense
+        />
+        <GlassStat label="在册" :value="totals.active" unit="个" tone="idle" hint="合作中的分包商 / 工人" dense :quiet="!totals.active" />
+      </div>
+
+      <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <GlassSegmented v-model="filter" :options="filters" size="sm" />
+        <div class="relative sm:ml-auto sm:w-64">
+          <GlassInput v-model="keyword" placeholder="搜名称 / 工种 / 电话" />
+        </div>
+      </div>
+
+      <GlassEmpty v-if="!shown.length" text="还没有分包用工记录，点右上角「新增分包商」开始建账" />
+
+      <div v-else class="space-y-2">
+        <GlassCard v-for="a in shown" :key="a.sub.id" padding="md" hover>
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <GlassBadge :label="a.sub.kind" size="xs" :tone="a.sub.kind === '分包商' ? 'accent' : a.sub.kind === '班组' ? 'teal' : 'idle'" />
+                <span class="truncate text-[13.5px] font-medium text-ink-1">{{ a.sub.name }}</span>
+                <DemoTag v-if="a.sub.id.startsWith('demo-')" compact />
+                <span v-if="a.sub.trade" class="rounded-full bg-nv-3 px-2 py-[1px] text-[12px] text-ink-3">{{ a.sub.trade }}</span>
+                <GlassBadge v-if="a.sub.status === '已结束'" label="已结束" size="xs" tone="idle" />
+              </div>
+              <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-3">
+                <span>{{ projName[a.sub.projectId] ?? '未挂项目' }}</span>
+                <span class="text-ink-4">{{ a.sub.settleMode }}<template v-if="a.sub.unitPrice"> · {{ money(a.sub.unitPrice) }}/{{ a.sub.settleMode === '按工日' ? '工日' : '点位' }}</template></span>
+                <span v-if="a.sub.contact" class="text-ink-4">{{ a.sub.contact }}<template v-if="a.sub.phone"> · {{ a.sub.phone }}</template></span>
+                <span v-if="a.lastDate" class="text-ink-4">最近 {{ a.lastDate }}</span>
+              </p>
+            </div>
+
+            <div class="grid shrink-0 grid-cols-3 gap-3 sm:flex sm:items-baseline sm:gap-4 sm:text-right">
+              <div>
+                <div class="t-num text-[12.5px] text-ink-2">{{ money(a.payable) }}</div>
+                <div class="text-[11.5px] text-ink-4">应付</div>
+              </div>
+              <div>
+                <div class="t-num text-[12.5px] text-ink-2">{{ money(a.paid) }}</div>
+                <div class="text-[11.5px] text-ink-4">已付</div>
+              </div>
+              <div class="text-right">
+                <div class="t-num text-[17px] font-semibold" :class="dueTone(a)">{{ money(Math.abs(a.due)) }}</div>
+                <div class="text-[11.5px]" :class="dueTone(a)">{{ dueLabel(a) }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-2.5 flex items-center gap-2">
+            <div class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-nv-4">
+              <div
+                class="h-full rounded-full transition-[width] duration-300"
+                :class="a.due > 0 ? 'bg-[linear-gradient(90deg,#FF9F0A,#FF453A)]' : 'bg-[linear-gradient(90deg,#0A84FF,#30D158)]'"
+                :style="{ width: `${Math.round(a.ratio * 100)}%` }"
+              />
+            </div>
+            <span class="t-num shrink-0 text-[11.5px] text-ink-4">已付 {{ percentText(a) }}</span>
+          </div>
+
+          <div class="mt-2 flex flex-wrap items-center gap-1">
+            <GlassButton v-if="editable" size="xs" variant="ghost" @click="openEntry(a.sub, '进度确认')">记应付</GlassButton>
+            <GlassButton v-if="editable" size="xs" variant="ghost" @click="openEntry(a.sub, '付款')">记付款</GlassButton>
+            <GlassButton size="xs" variant="ghost" @click="toggle(a.sub.id)">
+              {{ openId === a.sub.id ? '收起明细' : `明细 ${a.entries.length}` }}
+            </GlassButton>
+            <span class="ml-auto flex items-center gap-1">
+              <GlassButton v-if="editable" size="xs" variant="ghost" @click="openEdit(a.sub)">编辑</GlassButton>
+              <GlassButton v-if="editable" size="xs" variant="ghost" @click="removeSub(a.sub)">
+                <Trash2 class="h-3.5 w-3.5" />
+              </GlassButton>
+            </span>
+          </div>
+
+          <div v-if="openId === a.sub.id && openAccount" class="mt-2.5 border-t border-nv-4 pt-2">
+            <p v-if="!openAccount.entries.length" class="py-3 text-center text-[12.5px] text-ink-4">
+              还没有流水。先「记应付」确认这一期干了多少活，付钱时再「记付款」。
+            </p>
+            <ul v-else class="space-y-1">
+              <li
+                v-for="e in openAccount.entries"
+                :key="e.id"
+                class="flex flex-wrap items-center gap-2 rounded-[12px] px-2 py-1.5 hover:bg-nv-2/70"
+              >
+                <GlassBadge :label="e.type" size="xs" :tone="ENTRY_TONE[e.type]" />
+                <span class="t-num text-[13px] text-ink-1">{{ money(e.amount) }}</span>
+                <span class="text-[12px] text-ink-4">{{ e.date }}</span>
+                <span v-if="e.type === '付款' && e.method" class="text-[12px] text-ink-3">{{ e.method }}</span>
+                <span v-if="e.progress" class="min-w-0 flex-1 truncate text-[12px] text-ink-3" :title="e.progress">{{ e.progress }}</span>
+                <span v-if="e.voucher" class="text-[11.5px] text-ink-4">#{{ e.voucher }}</span>
+                <GlassButton v-if="editable" size="xs" variant="ghost" class="ml-auto" @click="removeEntry(e)">
+                  <Trash2 class="h-3.5 w-3.5" />
+                </GlassButton>
+              </li>
+            </ul>
+          </div>
+        </GlassCard>
+      </div>
+    </template>
+
+    <GlassModal
+      :open="subOpen"
+      :title="editing ? '编辑分包商' : '新增分包商 / 工人'"
+      subtitle="建一次账，之后的应付和付款都记在这个人身上"
+      width="600px"
+      @close="subOpen = false"
+    >
+      <div class="grid gap-3 sm:grid-cols-2">
+        <GlassField label="名称" required hint="公司名 / 班组长姓名">
+          <GlassInput v-model="form.name" placeholder="如 王强（布线班组）" />
+        </GlassField>
+        <GlassField label="类型" required>
+          <GlassInput v-model="form.kind" :options="kindOptions" />
+        </GlassField>
+        <GlassField label="工种 / 承包范围">
+          <GlassInput v-model="form.trade" placeholder="如 综合布线、桥架安装" />
+        </GlassField>
+        <GlassField label="归属项目" required>
+          <GlassInput v-model="form.projectId" :options="projectOptions" />
+        </GlassField>
+        <GlassField label="结款方式" required>
+          <GlassInput v-model="form.settleMode" :options="modeOptions" />
+        </GlassField>
+        <GlassField label="单价（元）" :hint="form.settleMode === '按工日' ? '元 / 工日' : form.settleMode === '包干' ? '可留空' : '元 / 点位'">
+          <GlassInput v-model="form.unitPrice" type="number" placeholder="0.00" />
+        </GlassField>
+        <GlassField label="包干总额（元）" hint="选填，只做参考，不参与欠款计算">
+          <GlassInput v-model="form.contractAmount" type="number" placeholder="0.00" />
+        </GlassField>
+        <GlassField label="开始合作日期">
+          <GlassInput v-model="form.startDate" type="date" />
+        </GlassField>
+        <GlassField label="联系人">
+          <GlassInput v-model="form.contact" placeholder="如 王强" />
+        </GlassField>
+        <GlassField label="电话">
+          <GlassInput v-model="form.phone" placeholder="如 13800000000" />
+        </GlassField>
+        <GlassField label="状态">
+          <GlassInput v-model="form.status" :options="statusOptions" />
+        </GlassField>
+        <GlassField label="备注">
+          <GlassInput v-model="form.remark" placeholder="选填" />
+        </GlassField>
+      </div>
+      <p v-if="formErr" class="mt-2 text-[12px] text-risk">{{ formErr }}</p>
+      <template #footer>
+        <GlassButton variant="ghost" @click="subOpen = false">取消</GlassButton>
+        <GlassButton variant="primary" :loading="saving" @click="saveSub">保存</GlassButton>
+      </template>
+    </GlassModal>
+
+    <GlassModal
+      :open="entryOpen"
+      title="记一笔"
+      :subtitle="entryTypeHint"
+      width="560px"
+      @close="entryOpen = false"
+    >
+      <div class="grid gap-3 sm:grid-cols-2">
+        <GlassField label="分包商 / 工人" required :span="2">
+          <GlassInput v-model="entry.subcontractorId" :options="subOptions" />
+        </GlassField>
+        <GlassField label="类型" required>
+          <GlassInput v-model="entry.type" :options="typeOptions" />
+        </GlassField>
+        <GlassField label="金额（元）" required>
+          <GlassInput v-model="entry.amount" type="number" placeholder="0.00" />
+        </GlassField>
+        <GlassField label="日期" required>
+          <GlassInput v-model="entry.date" type="date" />
+        </GlassField>
+        <GlassField v-if="entry.type === '付款'" label="付款方式">
+          <GlassInput v-model="entry.method" :options="methodOptions" />
+        </GlassField>
+        <GlassField label="凭证号 / 流水号" hint="选填，方便对账">
+          <GlassInput v-model="entry.voucher" placeholder="选填" />
+        </GlassField>
+        <GlassField label="进度说明" :span="2" hint="如「完成 2 层桥架 60%、监控点位 40 个」">
+          <GlassInput v-model="entry.progress" placeholder="选填，写清这一期干到哪" />
+        </GlassField>
+        <GlassField label="备注" :span="2">
+          <GlassInput v-model="entry.remark" placeholder="选填" />
+        </GlassField>
+      </div>
+      <p v-if="entryErr" class="mt-2 text-[12px] text-risk">{{ entryErr }}</p>
+      <template #footer>
+        <GlassButton variant="ghost" @click="entryOpen = false">取消</GlassButton>
+        <GlassButton variant="primary" :loading="entrySaving" @click="saveEntry">保存</GlassButton>
+      </template>
+    </GlassModal>
+  </div>
+</template>
