@@ -24,6 +24,7 @@ import { useToast } from '@/composables/useToast'
 import { usePermission } from '@/composables/usePermission'
 import { money, n2 } from '@/utils'
 import { remoteBlobHeaders, remoteBlobUrl, uploadRemoteBlob } from '@/data/remote'
+import { compressImage, kb } from '@/utils/imageCompress'
 import {
   LABOR_KINDS,
   LABOR_ENTRY_TYPES,
@@ -303,11 +304,14 @@ async function onProofChange(ev: Event) {
   entryUploading.value = true
   entryErr.value = ''
   try {
-    const blob = await uploadRemoteBlob(file, file.name)
+    // 手机拍的回单常见 3–8MB，先在本地压到 300KB 内再传，弱网也不至于卡住
+    const packed = await compressImage(file)
+    if (packed.compressed) ok(`已压缩 ${kb(packed.fromBytes)} → ${kb(packed.toBytes)}`)
+    const blob = await uploadRemoteBlob(packed.file, packed.file.name)
     entry.value.voucherFileId = blob.id
-    entry.value.voucherName = file.name
+    entry.value.voucherName = packed.file.name
     ok('凭证已上传')
-    if (isImage(file.name)) {
+    if (isImage(packed.file.name)) {
       const url = await objectUrlOf(blob.id).catch(() => '')
       previewUrl.value = url
     }
@@ -325,6 +329,11 @@ function isImage(name?: string) {
 function openStatement(sub: Subcontractor) {
   const href = router.resolve({ name: 'labor-statement', params: { subId: sub.id } }).href
   window.open(href, '_blank')
+}
+
+/** 一次出全部分包商的对账单，挨个签字 */
+function openBatchPrint() {
+  window.open(router.resolve({ name: 'labor-statements' }).href, '_blank')
 }
 
 async function saveEntry() {
@@ -411,6 +420,7 @@ function percentText(a: LaborAccount) {
         <GlassButton v-if="editable" variant="secondary" size="sm" @click="quickEntry">
           <Plus class="h-3.5 w-3.5" />记一笔
         </GlassButton>
+        <GlassButton variant="ghost" size="sm" @click="openBatchPrint">批量对账单</GlassButton>
         <GlassButton v-if="editable" variant="primary" size="sm" @click="openCreate">新增分包商</GlassButton>
       </template>
     </PageHeader>

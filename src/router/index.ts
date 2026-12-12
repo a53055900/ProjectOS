@@ -244,6 +244,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '分包对账单', perm: 'settlement' },
   },
   {
+    path: '/print/labor-batch',
+    name: 'labor-statements',
+    component: () => import('@/views/print/LaborBatchPrintView.vue'),
+    meta: { title: '批量对账单', perm: 'settlement' },
+  },
+  {
     path: '/print/settlement/:projectId',
     name: 'settlement-print',
     component: () => import('@/views/print/SettlementPrintView.vue'),
