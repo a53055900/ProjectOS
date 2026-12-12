@@ -245,40 +245,40 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
 
         <div class="hidden overflow-x-auto sm:block">
         <table class="w-full min-w-[720px] text-left">
-          <thead>
-            <tr class="border-b border-nv-4 text-[11.5px] text-ink-4">
-              <th class="px-3 py-2 font-medium">时间</th>
-              <th class="whitespace-nowrap px-3 py-2 font-medium">操作人</th>
-              <th class="whitespace-nowrap px-3 py-2 font-medium">动作</th>
-              <th class="whitespace-nowrap px-3 py-2 font-medium">对象</th>
-              <th class="px-3 py-2 font-medium">变更内容</th>
-              <th class="whitespace-nowrap px-3 py-2 font-medium">来源 IP</th>
-              <th class="px-3 py-2 font-medium" />
+          <thead class="bg-nv-2/80">
+            <tr class="text-[11.5px] text-ink-3">
+              <th class="border-b border-glass-line px-3 py-2.5 text-left font-medium">时间</th>
+              <th class="whitespace-nowrap border-b border-glass-line px-3 py-2.5 text-left font-medium">操作人</th>
+              <th class="whitespace-nowrap border-b border-glass-line px-3 py-2.5 text-left font-medium">动作</th>
+              <th class="whitespace-nowrap border-b border-glass-line px-3 py-2.5 text-left font-medium">对象</th>
+              <th class="border-b border-glass-line px-3 py-2.5 text-left font-medium">变更内容</th>
+              <th class="whitespace-nowrap border-b border-glass-line px-3 py-2.5 text-left font-medium">来源 IP</th>
+              <th class="border-b border-glass-line px-3 py-2.5" />
             </tr>
           </thead>
           <tbody>
             <tr
               v-for="l in filtered"
               :key="l.id"
-              class="border-b border-nv-4/60 text-[12.5px] text-ink-2 transition-colors hover:bg-nv-2/60"
+              class="border-b border-nv-4/50 text-[12.5px] text-ink-2 transition-colors last:border-b-0 hover:bg-nv-2/60"
             >
-              <td class="whitespace-nowrap px-3 py-2 t-num text-ink-3">{{ timeText(l.at) }}</td>
-              <td class="whitespace-nowrap px-3 py-2">{{ l.operatorName || '—' }}</td>
-              <td class="px-3 py-2">
+              <td class="whitespace-nowrap px-3 py-3 t-num text-ink-3">{{ timeText(l.at) }}</td>
+              <td class="whitespace-nowrap px-3 py-3">{{ l.operatorName || '—' }}</td>
+              <td class="px-3 py-3">
                 <GlassBadge :label="ACTION_LABEL[l.action] || l.action" size="xs" :tone="ACTION_TONE[l.action] || 'idle'" />
               </td>
-              <td class="whitespace-nowrap px-3 py-2">
+              <td class="whitespace-nowrap px-3 py-3">
                 {{ entityLabel(l.entity) }}
                 <span v-if="idText(l.entityId)" class="text-[11px] text-ink-4">· {{ idText(l.entityId).slice(0, 14) }}</span>
               </td>
-              <td class="px-3 py-2">
+              <td class="px-3 py-3">
                 <span class="line-clamp-1 text-ink-2">
                   {{ diffOf(l).slice(0, 3).map((d) => `${d.key}=${d.to}`).join(' · ') || '—' }}
                   <span v-if="diffOf(l).length > 3" class="text-ink-4">+{{ diffOf(l).length - 3 }}</span>
                 </span>
               </td>
-              <td class="whitespace-nowrap px-3 py-2 t-num text-[11.5px] text-ink-4">{{ ipOf(l) }}</td>
-              <td class="px-3 py-2 text-right">
+              <td class="whitespace-nowrap px-3 py-3 t-num text-[11.5px] text-ink-4">{{ ipOf(l) }}</td>
+              <td class="px-3 py-3 text-right">
                 <GlassButton size="xs" variant="ghost" @click="detail = l">详情</GlassButton>
               </td>
             </tr>

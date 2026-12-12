@@ -280,12 +280,12 @@ function onRowKey(e: KeyboardEvent, row: T) {
     <div data-glass-table class="hidden overflow-x-auto rounded-[20px] border border-glass-line md:block">
       <table class="w-full border-collapse text-[13px]" :style="{ minWidth: tableMinWidth }" :aria-label="tableLabel || undefined" :aria-rowcount="sortedRows.length">
         <thead>
-          <tr class="bg-nv-1">
+          <tr class="bg-nv-2/85 backdrop-blur-sm">
             <th
               v-for="c in visibleColumns"
               :key="c.key"
               scope="col"
-              class="whitespace-nowrap px-4 py-3 text-[12px] font-medium tracking-wide text-ink-3"
+              class="whitespace-nowrap border-b border-glass-line px-4 py-3 text-[12px] font-medium tracking-wide text-ink-3"
               :class="[c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left']"
               :aria-sort="ariaSort(c)"
               :style="{ width: c.width }"
@@ -308,7 +308,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
             </th>
           </tr>
         </thead>
-        <tbody class="lg-stagger">
+        <tbody class="lg-stagger [&>tr:last-child]:border-b-0">
           <tr
             v-for="row in renderedRows"
             :key="key(row)"
@@ -322,7 +322,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
               <td
                 v-for="c in visibleColumns"
                 :key="c.key"
-                class="px-4 py-2.5 text-ink-2"
+                class="px-4 py-3 text-ink-2"
                 :class="c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left'"
               >
                 {{ row[c.key] }}

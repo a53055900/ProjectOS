@@ -60,9 +60,14 @@ const showSettings = computed(() => !SETTINGS_ITEM.perm || canView(SETTINGS_ITEM
 /* 桌面二级栏：只显示当前路由所属那一组，避免六组全摊在左侧变成文字墙；
    抽屉里仍用 variant="full" 显示完整手风琴。 */
 const isSection = computed(() => props.variant === 'section')
-const activeGroup = computed(
-  () => navGroups.value.find((g) => g.items.some((it) => isActive(it.to))) ?? navGroups.value[0],
-)
+/* 设置页不属于任何一级分组：进去后左栏要给一个「系统设置」的单组，否则整栏没有选中项 */
+const settingsActive = computed(() => isActive(SETTINGS_ITEM.to))
+const activeGroup = computed(() => {
+  if (settingsActive.value) {
+    return { title: '系统设置', icon: SETTINGS_ITEM.icon, items: [SETTINGS_ITEM] }
+  }
+  return navGroups.value.find((g) => g.items.some((it) => isActive(it.to))) ?? navGroups.value[0]
+})
 
 /* ---------- 二级菜单：分组手风琴 ---------- */
 const GROUP_KEY = 'projectos.nav.expanded'
@@ -203,7 +208,8 @@ function switchProject(id?: string | number) {
       <nav ref="navEl" class="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 pb-2">
         <!-- 桌面：单组二级菜单 -->
         <template v-if="isSection">
-          <div class="mb-1.5 flex items-center gap-2 px-2 pt-1">
+          <!-- 折叠态只有 76px：标题/计数会被压成单字，直接只留一个组图标做定位 -->
+          <div v-if="!collapsed && (activeGroup?.items.length ?? 0) > 1" class="mb-1.5 flex items-center gap-2 px-2 pt-1">
             <component :is="activeGroup?.icon" class="h-4 w-4 shrink-0 text-accent" :stroke-width="1.9" />
             <span class="min-w-0 flex-1 truncate text-[12px] font-semibold tracking-wide text-ink-2">
               {{ activeGroup?.title }}
@@ -211,6 +217,9 @@ function switchProject(id?: string | number) {
             <span class="shrink-0 rounded-full bg-nv-4 px-1.5 py-[1px] text-[11px] tabular-nums text-ink-4">
               {{ activeGroup?.items.length }}
             </span>
+          </div>
+          <div v-else-if="(activeGroup?.items.length ?? 0) > 1" class="mb-1.5 grid place-items-center pt-1" :title="activeGroup?.title">
+            <component :is="activeGroup?.icon" class="h-4 w-4 text-accent/70" :stroke-width="1.9" />
           </div>
           <ul v-if="!collapsed" class="space-y-1">
             <li v-for="item in activeGroup?.items ?? []" :key="item.to">
@@ -335,75 +344,100 @@ function switchProject(id?: string | number) {
         </template>
       </nav>
 
-      <!-- 底部：当前账号 + 退出登录 -->
+      <!-- 底部：当前账号 / 设置 / 折叠 / 退出
+           折叠态宽度只有 76px，全部改竖排图标，避免头像和三个控件挤成一行被裁 -->
       <div class="hairline-t px-3 pt-2.5 pb-[calc(4px+env(safe-area-inset-bottom))]">
-        <div
-          class="flex items-center gap-2 rounded-[12px] px-1 py-1 transition-colors"
-          :class="collapsed ? '' : 'cursor-pointer hover:bg-nv-3'"
-          title="个人信息"
-          @click="!collapsed && router.push('/profile')"
-        >
-          <GlassAvatar :name="accountName" :hue="myAvatarHue" :file-id="myAvatarFileId" :size="32" :ring="false" />
-          <div v-if="!collapsed" class="min-w-0 flex-1 leading-tight">
-            <p class="truncate text-[12.5px] text-ink-1">{{ accountName }}</p>
-            <p class="truncate text-[12px] text-ink-3">{{ accountRole }}</p>
-          </div>
-          <ChevronRight v-if="!collapsed" class="h-3.5 w-3.5 shrink-0 text-ink-4" />
+        <div v-if="collapsed" class="flex flex-col items-center gap-1">
           <button
-            v-if="collapsed"
             type="button"
-            class="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/10 hover:text-risk"
+            class="focus-ring grid h-9 w-9 place-items-center rounded-[12px] transition-colors hover:bg-nv-3"
+            title="个人信息 / 改密码"
+            aria-label="个人信息"
+            @click="router.push('/profile')"
+          >
+            <GlassAvatar :name="accountName" :hue="myAvatarHue" :file-id="myAvatarFileId" :size="30" :ring="false" />
+          </button>
+          <RouterLink
+            v-if="showSettings"
+            :to="SETTINGS_ITEM.to"
+            class="nav-item focus-ring grid h-9 w-9 place-items-center rounded-[12px]"
+            :class="isActive(SETTINGS_ITEM.to) ? 'nav-item--on text-ink-1' : 'text-ink-3 hover:bg-nv-3 hover:text-ink-1'"
+            :title="SETTINGS_ITEM.label"
+          >
+            <component :is="SETTINGS_ITEM.icon" class="h-[18px] w-[18px]" :stroke-width="1.9" />
+          </RouterLink>
+          <button
+            type="button"
+            class="focus-ring grid h-9 w-9 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/10 hover:text-risk"
             :title="`退出登录（${accountName}）`"
             aria-label="退出登录"
-            @click.stop="logoutOpen = true"
+            @click="logoutOpen = true"
           >
-            <LogOut class="h-4 w-4" />
+            <LogOut class="h-[18px] w-[18px]" />
+          </button>
+          <button
+            type="button"
+            class="focus-ring hidden h-9 w-9 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-4 hover:text-ink-1 lg:grid"
+            title="展开侧边栏"
+            aria-label="展开侧边栏"
+            @click="app.toggleSidebar()"
+          >
+            <PanelLeftOpen class="h-[18px] w-[18px]" />
           </button>
         </div>
-        <RouterLink
-          v-if="!collapsed"
-          to="/profile"
-          class="nav-item focus-ring mt-1 flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-[12.5px] text-ink-2 hover:bg-nv-3 hover:text-ink-1"
-          :class="isActive('/profile') ? 'nav-item--on text-ink-1' : ''"
-        >
-          <UserRound class="h-4 w-4 shrink-0" />
-          <span>个人信息 / 改密码</span>
-        </RouterLink>
-        <button
-          v-if="!collapsed"
-          type="button"
-          class="focus-ring mt-1 flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-[12.5px] text-ink-2 transition-colors hover:bg-risk/10 hover:text-risk"
-          @click="logoutOpen = true"
-        >
-          <LogOut class="h-4 w-4 shrink-0" />
-          <span>退出登录 / 切换账号</span>
-        </button>
-      </div>
 
-      <!-- 底部：设置 + 折叠 -->
-      <div class="flex items-center gap-1 px-3 py-3">
-        <RouterLink
-          v-if="showSettings"
-          :to="SETTINGS_ITEM.to"
-          class="nav-item flex min-w-0 flex-1 items-center gap-2.5 rounded-[13px] px-2.5 py-2 text-[13px]"
-          :class="
-            isActive(SETTINGS_ITEM.to)
-              ? 'nav-item--on text-ink-1'
-              : 'text-ink-2 hover:bg-nv-3 hover:text-ink-1'
-          "
-        >
-          <component :is="SETTINGS_ITEM.icon" class="h-4.5 w-4.5 shrink-0" :stroke-width="1.9" />
-          <span v-if="!collapsed" class="truncate">系统设置</span>
-        </RouterLink>
-        <button
-          type="button"
-          class="focus-ring hidden h-8 w-8 shrink-0 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-4 hover:text-ink-1 lg:grid"
-          :title="collapsed ? '展开侧边栏' : '收起侧边栏'"
-          @click="app.toggleSidebar()"
-        >
-          <PanelLeftClose v-if="!collapsed" class="h-4 w-4" />
-          <PanelLeftOpen v-else class="h-4 w-4" />
-        </button>
+        <template v-else>
+          <div
+            class="flex cursor-pointer items-center gap-2 rounded-[12px] px-1 py-1 transition-colors hover:bg-nv-3"
+            title="个人信息"
+            @click="router.push('/profile')"
+          >
+            <GlassAvatar :name="accountName" :hue="myAvatarHue" :file-id="myAvatarFileId" :size="32" :ring="false" />
+            <div class="min-w-0 flex-1 leading-tight">
+              <p class="truncate text-[12.5px] text-ink-1">{{ accountName }}</p>
+              <p class="truncate text-[12px] text-ink-3">{{ accountRole }}</p>
+            </div>
+            <ChevronRight class="h-3.5 w-3.5 shrink-0 text-ink-4" />
+          </div>
+          <RouterLink
+            to="/profile"
+            class="nav-item focus-ring mt-1 flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-[12.5px] text-ink-2 hover:bg-nv-3 hover:text-ink-1"
+            :class="isActive('/profile') ? 'nav-item--on text-ink-1' : ''"
+          >
+            <UserRound class="h-4 w-4 shrink-0" />
+            <span>个人信息 / 改密码</span>
+          </RouterLink>
+          <button
+            type="button"
+            class="focus-ring mt-1 flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-[12.5px] text-ink-2 transition-colors hover:bg-risk/10 hover:text-risk"
+            @click="logoutOpen = true"
+          >
+            <LogOut class="h-4 w-4 shrink-0" />
+            <span>退出登录 / 切换账号</span>
+          </button>
+
+          <!-- 设置 + 折叠：只在展开态出现，折叠态在上面竖排里 -->
+          <div class="mt-1 flex items-center gap-1">
+            <RouterLink
+              v-if="showSettings"
+              :to="SETTINGS_ITEM.to"
+              class="nav-item flex min-w-0 flex-1 items-center gap-2.5 rounded-[13px] px-2.5 py-2 text-[13px]"
+              :class="isActive(SETTINGS_ITEM.to) ? 'nav-item--on text-ink-1' : 'text-ink-2 hover:bg-nv-3 hover:text-ink-1'"
+            >
+              <component :is="SETTINGS_ITEM.icon" class="h-4.5 w-4.5 shrink-0" :stroke-width="1.9" />
+              <span class="truncate">系统设置</span>
+            </RouterLink>
+            <button
+              type="button"
+              class="focus-ring hidden h-8 w-8 shrink-0 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-4 hover:text-ink-1 lg:grid"
+              title="收起侧边栏"
+              aria-label="收起侧边栏"
+              @click="app.toggleSidebar()"
+            >
+              <PanelLeftClose class="h-4 w-4" />
+            </button>
+          </div>
+        </template>
       </div>
     </div>
 

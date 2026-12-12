@@ -428,12 +428,12 @@ body {
 }
 
 .fade-x {
-  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
-  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 26px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 42px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 42px), transparent 100%);
 }
 .fade-x-both {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 26px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 42px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 42px), transparent 100%);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -548,10 +548,14 @@ body {
   opacity: 0;
 }
 .v-rise-enter-active {
-  transition: all 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+  transition:
+    opacity 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .v-rise-leave-active {
-  transition: all 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 .v-rise-enter-from {
   opacity: 0;
@@ -579,7 +583,14 @@ body {
   max-width: 1680px;
   margin-inline: auto;
   padding-inline: clamp(12px, 2vw, 28px);
+  /* 手机上底部 tabbar 是浮层：留出它的高度，最后一张卡才不会被压住 */
   padding-bottom: calc(24px + var(--sab));
+}
+
+@media (max-width: 1023px) {
+  .page-surface {
+    padding-bottom: calc(var(--tabbar-h) + 28px + var(--sab));
+  }
 }
 .focus-within-ring:focus-within {
   border-color: var(--color-accent);

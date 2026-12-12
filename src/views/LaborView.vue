@@ -37,7 +37,7 @@ import {
   type SettleMode,
   type Subcontractor,
 } from '@/models'
-import { Plus, Trash2 } from '@lucide/vue'
+import { Plus, Printer, Trash2 } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -417,11 +417,17 @@ function percentText(a: LaborAccount) {
   <div class="mx-auto max-w-6xl px-4 py-5">
     <PageHeader title="分包用工" subtitle="外雇分包商 / 班组 / 工人 · 按进度认应付，按笔记实付，欠款随时可查">
       <template #actions>
-        <GlassButton v-if="editable" variant="secondary" size="sm" @click="quickEntry">
+        <GlassButton v-if="editable" variant="secondary" size="sm" class="max-sm:flex-1" @click="quickEntry">
           <Plus class="h-3.5 w-3.5" />记一笔
         </GlassButton>
-        <GlassButton variant="ghost" size="sm" @click="openBatchPrint">批量对账单</GlassButton>
-        <GlassButton v-if="editable" variant="primary" size="sm" @click="openCreate">新增分包商</GlassButton>
+        <!-- 打印是低频次要动作：手机上收成图标，把宽度让给两个主操作 -->
+        <GlassButton variant="ghost" size="sm" title="批量对账单" @click="openBatchPrint">
+          <Printer class="h-3.5 w-3.5 sm:hidden" />
+          <span class="hidden sm:inline">批量对账单</span>
+        </GlassButton>
+        <GlassButton v-if="editable" variant="primary" size="sm" class="max-sm:flex-1" @click="openCreate">
+          <Plus class="h-3.5 w-3.5" />新增分包商
+        </GlassButton>
       </template>
     </PageHeader>
 

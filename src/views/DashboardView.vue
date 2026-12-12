@@ -228,7 +228,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
     />
 
     <!-- 页内页签：跳到对应区块，不改数据口径 -->
-    <div class="-mt-1 mb-2 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-nv-2/70 p-1">
+    <div class="no-scrollbar fade-x -mt-1 mb-2 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-nv-2/70 p-1 pr-2">
       <button
         v-for="t in TABS"
         :key="t.id"
@@ -272,7 +272,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
         <span v-else class="block sm:flex-1">已隐藏 {{ demoProjects }} 个演示项目，下面只统计真实数据。</span>
         <button
           type="button"
-          class="mt-1.5 shrink-0 rounded-full bg-nv-2 px-3 py-1 text-[12px] font-medium text-ink-2 transition-colors active:bg-nv-3 sm:mt-0"
+          class="mt-1.5 shrink-0 rounded-full border border-glass-line-2 bg-nv-3 px-3 py-1 text-[12px] font-medium text-ink-1 transition-colors hover:bg-nv-4 active:bg-nv-4 sm:mt-0"
           @click="toggleDemo"
         >
           {{ demoHidden ? '显示演示数据' : '隐藏演示数据' }}
@@ -293,7 +293,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
         <div class="mt-2 flex shrink-0 gap-2 sm:mt-0">
           <button
             type="button"
-            class="rounded-full bg-nv-2 px-3 py-1 text-[12px] font-medium text-ink-2 transition-colors active:bg-nv-3"
+            class="rounded-full border border-glass-line-2 bg-nv-3 px-3 py-1 text-[12px] font-medium text-ink-1 transition-colors hover:bg-nv-4 active:bg-nv-4"
             @click="confirmCostChecked"
           >
             今天不再提示
@@ -324,7 +324,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       </section>
 
       <!-- 2. 当前项目 + 今日工作 -->
-      <section id="sec-today" class="mt-3 grid scroll-mt-4 gap-3 xl:grid-cols-[1.55fr_1fr]">
+      <section id="sec-today" class="mt-3 scroll-mt-4 space-y-3">
         <GlassCard glow="accent" padding="lg">
           <template #header>
             <div class="flex flex-wrap items-start justify-between gap-3">
@@ -405,14 +405,14 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
           </div>
         </GlassCard>
 
-        <div class="flex flex-col gap-3">
+        <div class="grid gap-3 lg:grid-cols-[1.55fr_1fr]">
           <GlassCard title="今日工作" subtitle="截至今天的现场执行情况" padding="md">
             <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-3">
               <button
                 v-for="c in todayCards"
                 :key="c.label"
                 type="button"
-                class="focus-ring group rounded-[16px] bg-nv-1 p-3 text-left transition-all duration-200 hover:bg-nv-4 active:scale-[0.97]"
+                class="focus-ring group flex flex-col justify-center rounded-[16px] bg-nv-1 p-3 text-left transition-[background-color,transform] duration-200 hover:bg-nv-4 active:scale-[0.97]"
                 @click="router.push(c.to)"
               >
                 <span
@@ -443,7 +443,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
                 v-for="a in QUICK"
                 :key="a.label"
                 type="button"
-                class="focus-ring group flex flex-col items-center gap-1.5 rounded-[14px] p-2 transition-transform active:scale-95"
+                class="focus-ring group flex flex-col items-center justify-center gap-1.5 rounded-[14px] p-2 transition-transform active:scale-95"
                 @click="router.push(a.to)"
               >
                 <span
@@ -460,7 +460,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       </section>
 
       <!-- 2.5 六区资源总览：财务 / 设备 / 材料 -->
-      <section id="sec-finance" class="mt-3 grid scroll-mt-4 gap-3 lg:grid-cols-3">
+      <section id="sec-finance" class="mt-3 scroll-mt-4 columns-1 gap-3 lg:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid">
         <GlassCard v-if="canView('cost')" title="财务总览" subtitle="合同 / 成本 / 利润（自动聚合）" padding="md">
           <div class="grid grid-cols-2 gap-2.5">
             <div class="rounded-[14px] bg-nv-1 p-3">

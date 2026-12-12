@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** iOS 风格分段控件（Segmented Control），带滑动指示条 */
-import { ref, watch, nextTick, onMounted } from 'vue'
+import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 
 export interface SegmentOption {
   value: string
@@ -38,15 +38,42 @@ function moveIndicator() {
   }
 }
 
-onMounted(() => nextTick(moveIndicator))
-watch(() => [props.modelValue, props.options.length], () => nextTick(moveIndicator))
+/* 只在还有内容被切掉时才挂渐隐：滚到最右就收起，避免尾巴永远糊一层 */
+const fadeLeft = ref(false)
+const fadeRight = ref(false)
+function updateFade() {
+  const el = wrap.value
+  if (!el) return
+  fadeLeft.value = el.scrollLeft > 2
+  fadeRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+}
+
+onMounted(() =>
+  nextTick(() => {
+    moveIndicator()
+    updateFade()
+    window.addEventListener('resize', updateFade, { passive: true })
+  }),
+)
+onBeforeUnmount(() => window.removeEventListener('resize', updateFade))
+watch(() => [props.modelValue, props.options.length], () =>
+  nextTick(() => {
+    moveIndicator()
+    updateFade()
+  }),
+)
 </script>
 
 <template>
   <div
     ref="wrap"
     class="seg-track relative inline-flex shrink-0 items-center gap-0.5 rounded-full p-1"
-    :class="[fill ? 'w-full min-w-0' : '', scrollable && !fill ? 'no-scrollbar fade-x max-w-full overflow-x-auto' : '']"
+    :class="[
+      fill ? 'w-full min-w-0' : '',
+      scrollable && !fill ? 'no-scrollbar max-w-full overflow-x-auto' : '',
+      scrollable && !fill && fadeLeft && fadeRight ? 'fade-x-both' : scrollable && !fill && fadeRight ? 'fade-x' : '',
+    ]"
+    @scroll.passive="updateFade"
   >
     <span
       v-if="indicator.ready"
@@ -65,6 +92,7 @@ watch(() => [props.modelValue, props.options.length], () => nextTick(moveIndicat
       class="relative z-10 rounded-full font-medium transition-colors duration-200"
       :class="[
         fill ? 'min-w-0 flex-1 basis-0 truncate text-center' : 'shrink-0 whitespace-nowrap',
+        'max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:px-1 max-sm:text-center',
         size === 'sm' ? 'h-8 px-2 text-[12px] sm:px-3 sm:text-[12.5px]' : 'h-9 px-3 text-[13px] sm:px-4 sm:text-[13.5px]',
         fill ? '!px-1' : '',
         modelValue === o.value ? 'text-ink-1' : 'text-ink-2 hover:text-ink-1',

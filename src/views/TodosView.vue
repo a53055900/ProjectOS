@@ -81,6 +81,12 @@ const counts = computed(() => ({
   done: doneList.value.length,
 }))
 
+/** KPI 副文案：用真实占比，别让四张卡都挂一个「—」 */
+function pctOf(n: number) {
+  const base = counts.value.total + counts.value.done
+  return base > 0 ? Math.round((n / base) * 100) : 0
+}
+
 const tabs = computed(() => [
   { value: 'all', label: '全部', badge: counts.value.total },
   { value: 'high', label: '高', badge: counts.value.high },
@@ -178,21 +184,23 @@ function go(t: TodoItem) {
     <PageHeader title="待办中心" subtitle="系统自动聚合的待处理事项" />
 
     <section class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <GlassStat label="待办总数" :value="counts.total" unit="项" tone="accent" />
-      <GlassStat label="高优先级" :value="counts.high" unit="项" tone="risk" />
-      <GlassStat label="中优先级" :value="counts.medium" unit="项" tone="warn" />
-      <GlassStat label="低优先级" :value="counts.low" unit="项" tone="idle" />
+      <GlassStat label="待办总数" :value="counts.total" unit="项" tone="accent" :hint="counts.done ? `另有 ${counts.done} 项已处理` : '全部待处理'" />
+      <GlassStat label="高优先级" :value="counts.high" unit="项" tone="risk" :hint="counts.high ? `占全部 ${pctOf(counts.high)}%` : '暂无逾期项'" />
+      <GlassStat label="中优先级" :value="counts.medium" unit="项" tone="warn" :hint="counts.medium ? `占全部 ${pctOf(counts.medium)}%` : '本周无临期项'" />
+      <GlassStat label="低优先级" :value="counts.low" unit="项" tone="idle" :hint="counts.low ? `占全部 ${pctOf(counts.low)}%` : '无排期项'" />
     </section>
 
     <GlassCard padding="sm" class="mb-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <GlassSegmented v-model="filter" :options="tabs" size="sm" />
+      <div class="flex items-center gap-2">
+        <div class="min-w-0 flex-1"><GlassSegmented v-model="filter" :options="tabs" size="sm" /></div>
         <button
           type="button"
-          class="ml-auto rounded-full bg-nv-2 px-3 py-1.5 text-[12px] text-ink-3 transition-colors hover:text-ink-1"
+          class="focus-ring inline-flex shrink-0 items-center gap-1 rounded-full bg-nv-2 px-2.5 py-1.5 text-[12px] text-ink-3 transition-colors hover:text-ink-1 sm:px-3"
+          :aria-label="mode === 'list' ? '切换到卡片模式' : '切换到列表模式'"
           @click="mode = mode === 'list' ? 'deck' : 'list'"
         >
-          {{ mode === 'list' ? '卡片模式' : '列表模式' }}
+          <span class="sm:hidden">{{ mode === 'list' ? '卡片' : '列表' }}</span>
+          <span class="hidden sm:inline">{{ mode === 'list' ? '卡片模式' : '列表模式' }}</span>
         </button>
       </div>
     </GlassCard>
@@ -241,58 +249,68 @@ function go(t: TodoItem) {
       :hint="filter === 'done' ? '处理完成的待办会保留在这里，可点击跳回对应项目' : '项目运行良好'"
     />
 
-    <div v-else-if="mode === 'list'" class="grid gap-2.5">
+    <GlassCard v-else-if="mode === 'list'" padding="sm">
+    <div class="grid gap-1.5">
       <div
         v-for="t in filtered"
         :key="t.id"
-        class="swipe-row rounded-[18px]"
+        class="swipe-row rounded-[14px]"
         @pointerdown="swStart(t, $event)"
         @pointermove="swMove"
         @pointerup="swEnd(t, $event)"
         @pointercancel="swipe = { id: '', dx: 0, dragging: false }"
       >
         <div
-          class="swipe-bg rounded-[18px] pr-4 text-[12px] font-medium"
+          class="swipe-bg rounded-[14px] pr-4 text-[12px] font-medium"
           :style="{ opacity: swipe.id === t.id && swipe.dragging ? 1 : 0 }"
         >松手标记已处理</div>
-        <button
-        type="button"
-        class="relative flex w-full items-start gap-3 rounded-[18px] bg-surface-1 p-3.5 text-left transition-colors hover:bg-surface-2"
+        <div
+        role="button"
+        tabindex="0"
+        class="focus-ring relative flex w-full cursor-pointer items-start gap-2.5 rounded-[14px] bg-nv-1 p-3 text-left transition-colors hover:bg-nv-3 sm:gap-3"
         :style="{
           transform: swipe.id === t.id ? `translateX(${swipe.dx}px)` : 'translateX(0)',
           transition: swipe.id === t.id && swipe.dragging ? 'none' : 'transform 380ms var(--spring)',
           touchAction: 'pan-y',
         }"
         @click="swipe.dx < -4 ? null : go(t)"
+        @keydown.enter.prevent="go(t)"
+        @keydown.space.prevent="go(t)"
       >
         <span class="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-nv-2">
           <component :is="KIND_ICON[t.kind]" class="h-4 w-4" :style="{ color: PRIORITY.find((p: Option<Priority>) => p.value === t.priority)?.color }" :stroke-width="2" />
         </span>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
-            <p class="truncate text-[13.5px] font-medium text-ink-1">{{ t.title }}</p>
+            <p class="line-clamp-2 text-[13.5px] font-medium leading-snug text-ink-1 sm:line-clamp-1">{{ t.title }}</p>
             <GlassBadge :label="labelOf(PRIORITY, t.priority)" :tone="PRI_TONE[t.priority]" size="xs" />
           </div>
-          <p class="mt-0.5 truncate text-[12px] text-ink-3">{{ t.desc }}</p>
+          <p class="mt-0.5 line-clamp-1 text-[12px] text-ink-3">{{ t.desc }}</p>
         </div>
         <span class="mt-0.5 flex shrink-0 items-center gap-1">
           <button
             v-if="filter !== 'done'"
             type="button"
-            class="rounded-full bg-nv-2 px-2 py-1 text-[12px] text-ink-3 hover:text-ok"
+            class="focus-ring inline-flex items-center gap-1 rounded-full bg-nv-2 px-2 py-1 text-[12px] text-ink-3 transition-colors hover:bg-ok/15 hover:text-ok"
+            :aria-label="`标记已处理：${t.title}`"
             @click="markDone(t, $event)"
-          >标记已处理</button>
+          >
+            <CheckCircle2 class="h-3.5 w-3.5 sm:hidden" />
+            <span class="hidden sm:inline">标记已处理</span>
+          </button>
           <button
             v-else
             type="button"
-            class="rounded-full bg-nv-2 px-2 py-1 text-[12px] text-ink-3 hover:text-accent"
+            class="focus-ring rounded-full bg-nv-2 px-2 py-1 text-[12px] text-ink-3 transition-colors hover:bg-accent/15 hover:text-accent"
+            :aria-label="`恢复为待办：${t.title}`"
             @click="undoDone(t, $event)"
           >恢复</button>
-          <ArrowRight class="h-4 w-4 text-ink-4" />
+          <ArrowRight class="hidden h-4 w-4 text-ink-4 sm:block" />
         </span>
-        </button>
+        </div>
       </div>
     </div>
+    </GlassCard>
 
     <!-- 撤销条：5 秒后自动消失 -->
     <Transition name="m-swap">

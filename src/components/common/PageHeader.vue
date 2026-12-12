@@ -4,7 +4,7 @@
  */
 import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
 import { useRoute } from 'vue-router'
-import { NAV_GROUPS } from '@/config/nav'
+import { NAV_GROUPS, SETTINGS_ITEM } from '@/config/nav'
 
 const props = defineProps<{ title: string; subtitle?: string; icon?: Component }>()
 
@@ -12,7 +12,7 @@ const props = defineProps<{ title: string; subtitle?: string; icon?: Component }
    不用三十多个页面各写一遍（项目详情这类不在导航里的页面就不显示） */
 const route = useRoute()
 const autoIcon = computed<Component | undefined>(() => {
-  const all = NAV_GROUPS.flatMap((g) => g.items)
+  const all = [...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM]
   return all.find((it) => it.to === route.path || (it.to !== '/' && route.path.startsWith(it.to + '/')))?.icon
 })
 const headIcon = computed(() => props.icon ?? autoIcon.value)
@@ -53,9 +53,9 @@ const padTop = computed(() => 14 - 6 * progress.value)
       paddingTop: padTop + 'px',
       paddingBottom: 10 - 4 * progress + 'px',
       marginBottom: progress > 0.35 ? (10 - 4 * progress) + 'px' : undefined,
-      backgroundColor: `color-mix(in srgb, var(--lg-ph-bg, rgba(250,250,252,0.72)) ${Math.round(progress * 100)}%, transparent)`,
-      backdropFilter: progress > 0.02 ? `blur(${(progress * 26).toFixed(1)}px) saturate(190%)` : 'none',
-      WebkitBackdropFilter: progress > 0.02 ? `blur(${(progress * 26).toFixed(1)}px) saturate(190%)` : 'none',
+      '--ph-a': (0.97 * progress).toFixed(3),
+      backdropFilter: progress > 0.02 ? `blur(${(progress * 20).toFixed(1)}px) saturate(180%)` : 'none',
+      WebkitBackdropFilter: progress > 0.02 ? `blur(${(progress * 20).toFixed(1)}px) saturate(180%)` : 'none',
       boxShadow: progress > 0.55 ? 'inset 0 1px 0 rgba(255,255,255,0.5), 0 16px 30px -28px rgba(0,0,0,0.5)' : 'none',
       borderBottom: progress > 0.35 ? '0.5px solid var(--color-glass-line)' : '0.5px solid transparent',
       borderRadius: progress > 0.02 ? '0' : '14px',
@@ -86,7 +86,7 @@ const padTop = computed(() => 14 - 6 * progress.value)
       </p>
       </div>
     </div>
-    <div class="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
+    <div class="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 max-sm:w-full">
       <slot name="actions" />
     </div>
   </div>

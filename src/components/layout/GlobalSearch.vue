@@ -138,7 +138,7 @@ function onKey(e: KeyboardEvent) {
         @keydown="onKey"
       >
         <div class="absolute inset-0 bg-black/60 backdrop-blur-[4px]" @click="emit('close')" />
-        <div class="glass glass-strong anim-pop relative w-full max-w-[620px] overflow-hidden rounded-[26px]">
+        <div class="glass glass-opaque anim-pop relative w-full max-w-[620px] overflow-hidden rounded-[26px]">
           <div class="hairline-b flex items-center gap-3 px-4 py-3.5">
             <Search class="h-4.5 w-4.5 shrink-0 text-ink-3" />
             <input

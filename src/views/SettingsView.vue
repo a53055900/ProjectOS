@@ -95,6 +95,14 @@ async function submitPwd() {
 }
 
 const cur = ref<string>(app.settings.currentProjectId)
+/* 顶部项目可能在别处被切换（左栏下拉 / 项目页），这里跟着同步，避免出现「上面有值、下面未选择」 */
+watch(
+  () => app.settings.currentProjectId,
+  (v) => {
+    if (v && v !== cur.value) cur.value = v
+  },
+  { immediate: true },
+)
 watch(cur, (v) => void app.setCurrentProject(v))
 
 /* RBAC：角色 + 操作人 */
@@ -115,7 +123,7 @@ const csvOpts = TABLE_NAMES.map((n) => ({ value: n, label: TABLE_LABELS[n] ?? n 
 const jsonInput = ref<HTMLInputElement | null>(null)
 const excelInput = ref<HTMLInputElement | null>(null)
 
-const projOpts = computed(() => [{ value: '', label: '未选择项目' }, ...projOptions()])
+const projOpts = computed(() => [{ value: '', label: '全部项目' }, ...projOptions()])
 
 const themeOptions = [
   { value: 'system', label: '跟随系统' },
@@ -303,7 +311,7 @@ function fmtAt(ms: number) {
         </div>
         <div class="flex items-center justify-between gap-4 py-3">
           <dt class="shrink-0 text-[12.5px] text-ink-3">当前项目</dt>
-          <dd class="truncate text-right text-[13.5px] font-medium text-ink-1">{{ app.currentProject?.name ?? '未选择' }}</dd>
+          <dd class="truncate text-right text-[13.5px] font-medium text-ink-1">{{ app.currentProject?.name ?? '全部项目' }}</dd>
         </div>
         <div class="py-3">
           <dt class="mb-2 text-[12.5px] text-ink-3">切换当前项目</dt>

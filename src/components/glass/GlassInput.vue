@@ -122,11 +122,22 @@ function onChange(e: Event) {
         suffix && 'pr-12',
         error ? 'border-risk/70 m-shake' : 'border-glass-line',
         floatOn && 'pt-4',
+        type === 'date' && !focused && 'text-transparent',
       ]"
       @input="onInput"
       @focus="focused = true"
       @blur="focused = false; onBlur()"
     />
+    <!-- 原生日期控件按浏览器语言显示成 mm/dd/yyyy，这里统一叠一层 YYYY-MM-DD，
+         点击与日历弹层的行为仍由原生 input 负责 -->
+    <span
+      v-if="type === 'date' && !focused"
+      class="pointer-events-none absolute top-1/2 -translate-y-1/2 text-[13.5px] whitespace-nowrap"
+      :class="[hasValue ? 'text-ink-1' : 'text-ink-4', $slots.icon ? 'left-9' : 'left-3.5']"
+    >
+      {{ hasValue ? modelValue : '年-月-日' }}
+    </span>
+
     <span
       v-if="floatOn && placeholder"
       class="pointer-events-none absolute left-3.5 origin-left text-ink-4 transition-all duration-200"

@@ -24,6 +24,8 @@
   --lg-sh3: 0 38px 76px -48px rgba(18, 32, 64, 0.6);
 
   --lg-ph-bg: rgba(250, 250, 252, 0.72); /* 吸顶页头玻璃 */
+  --lg-ph-solid: rgba(249, 249, 251, 0.97); /* 吸顶到顶时的实色底，避免下方大号数字透上来 */
+  --lg-ph-rgb: 249 249 251; /* 同一颜色的 RGB 分量，按滚动进度叠透明度 */
   --lg-aurora-1: rgba(0, 113, 227, 0.34);
   --lg-aurora-2: rgba(94, 92, 230, 0.26);
   --lg-aurora-3: rgba(10, 166, 194, 0.2);
@@ -45,6 +47,8 @@
   --lg-sh3: 0 40px 80px -46px rgba(0, 0, 0, 0.9);
 
   --lg-ph-bg: rgba(16, 16, 18, 0.72);
+  --lg-ph-solid: rgba(18, 18, 21, 0.96);
+  --lg-ph-rgb: 18 18 21;
   --lg-aurora-1: rgba(10, 132, 255, 0.26);
   --lg-aurora-2: rgba(94, 92, 230, 0.2);
   --lg-aurora-3: rgba(64, 200, 224, 0.12);
@@ -188,6 +192,16 @@
       rgba(255, 255, 255, 0) 62%
     ),
     linear-gradient(116deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 38%);
+}
+
+.ph-sticky {
+  background-color: rgb(var(--lg-ph-rgb, 249 249 251) / var(--ph-a, 0));
+}
+
+.glass-opaque {
+  background: var(--glass-strong-bg);
+  backdrop-filter: blur(var(--lg-blur-chrome)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--lg-blur-chrome)) saturate(180%);
 }
 
 .glass-strong {
