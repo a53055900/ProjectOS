@@ -65,6 +65,7 @@ mkdir -p "${INSTALL_DIR}" "${DATA_DIR}" "${DATA_DIR}/uploads" "${DATA_DIR}/backu
 cd "$(dirname "$0")"
 
 # ---------- 后端 ----------
+PREV_SERVER="${INSTALL_DIR}/.prev"
 if [[ -d "${INSTALL_DIR}/server" ]]; then
   log "检测到已有安装 → 升级模式（数据目录不动）"
   systemctl stop "${SERVICE}" || true
@@ -76,6 +77,20 @@ log "安装后端…"
 mkdir -p "${INSTALL_DIR}/server"
 cp -r server/src server/package.json server/package-lock.json server/tsconfig.json "${INSTALL_DIR}/server/"
 if [[ -d server/dist ]]; then cp -r server/dist "${INSTALL_DIR}/server/"; fi
+# 补丁层（boot.cjs + patches/）只存在于服务器，升级时从上一版原样搬回，否则会被 .prev 带走、服务退回裸内核
+if [[ -f "${PREV_SERVER}/boot.cjs" ]]; then
+  cp "${PREV_SERVER}/boot.cjs" "${INSTALL_DIR}/server/boot.cjs"
+  log "已保留补丁层启动入口 boot.cjs"
+fi
+if [[ -d "${PREV_SERVER}/patches" ]]; then
+  cp -r "${PREV_SERVER}/patches" "${INSTALL_DIR}/server/patches"
+  log "已保留 patches/（$(ls -1 "${PREV_SERVER}/patches" | wc -l) 个补丁文件）"
+fi
+
+# 仓库里带了内核补丁就以仓库版本为准（server/boot.cjs、server/patches/ 已纳入 git）。
+# 这样补丁层也有版本历史和 code review，不会再出现「只存在于服务器、改坏了没人知道」。
+if [[ -f server/boot.cjs ]]; then cp server/boot.cjs "${INSTALL_DIR}/server/boot.cjs"; fi
+if [[ -d server/patches ]]; then cp -f server/patches/*.cjs "${INSTALL_DIR}/server/patches/"; fi
 cd "${INSTALL_DIR}/server"
 if command -v npm >/dev/null 2>&1; then
   npm ci --omit=dev --no-audit --no-fund 2>/dev/null || npm install --omit=dev --no-audit --no-fund
@@ -83,13 +98,21 @@ else
   warn "未找到 npm，请手动安装依赖"
 fi
 # 无 dist 时现场构建（esbuild 单文件打包；tsc 产物为 ESM 且缺扩展名，无法直接运行）
+# 注意：--external 列表必须与 server/package.json 的 build 脚本一致。
+# 不能改成 --packages=external —— vue 等前端依赖是被打进内核的，外部化后启动会报 Cannot find module 'vue'。
 if [[ ! -f dist/index.cjs ]]; then
-  npx esbuild src/index.ts --bundle --platform=node --target=node22 --format=cjs --packages=external --outfile=dist/index.cjs
+  npx esbuild src/index.ts --bundle --platform=node --target=node22 --format=cjs \
+    --external:fastify --external:@fastify/* --external:better-sqlite3 --external:dayjs --external:xlsx \
+    --outfile=dist/index.cjs
 fi
 cd - >/dev/null
 
 # ---------- systemd ----------
-log "配置 systemd 服务…"
+# 有 boot.cjs 就从它启动（内核 + 补丁层），否则退回直接跑内核。
+# 注意：绝不能无条件写 dist/index.cjs —— 那样补丁层全部失效，个人信息/成本/权限等功能会静默消失。
+ENTRY="${INSTALL_DIR}/server/boot.cjs"
+[[ -f "${ENTRY}" ]] || ENTRY="${INSTALL_DIR}/server/dist/index.cjs"
+log "配置 systemd 服务… 启动入口: ${ENTRY}"
 cat > "/etc/systemd/system/${SERVICE}.service" <<UNIT
 [Unit]
 Description=ProjectOS API (Fastify + SQLite)
@@ -98,7 +121,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=${INSTALL_DIR}/server
-ExecStart=$(command -v node) ${INSTALL_DIR}/server/dist/index.cjs
+ExecStart=$(command -v node) ${ENTRY}
 Environment=PROJECTOS_HOST=127.0.0.1
 Environment=PROJECTOS_PORT=${PORT}
 Environment=PROJECTOS_DATA_DIR=${DATA_DIR}

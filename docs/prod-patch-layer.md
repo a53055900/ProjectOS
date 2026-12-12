@@ -1,10 +1,10 @@
 # 生产补丁层（kernel + patches）运维说明
 
-线上后端不是 `server/src` 直接编译出来的那一份，而是**内核 + 运行期补丁**：
+线上后端是**内核 + 运行期补丁**两层：内核由 `server/src` 构建，补丁是只存在于服务器的增量代码。
 
 ```
 /opt/projectos/server/
-├── dist/index.cjs          # 内核（esbuild 单文件，2026-12-10 构建，禁止随便重建）
+├── dist/index.cjs          # 内核（esbuild 单文件，2026-12-12 由 server/src 重建）
 ├── boot.cjs                # 启动入口，加载内核并逐个挂补丁
 └── patches/
     ├── integrity.cjs       # 数据完整性（级联软删 / 上传校验）
@@ -17,15 +17,25 @@
     └── profile.cjs         # 个人信息中心（含登录记录）
 ```
 
-systemd 的 `ExecStart` 指向 `boot.cjs`。回滚补丁：把对应 `.cjs` 改回备份或从
+systemd 的 `ExecStart` 指向 `boot.cjs`。补丁层现在**已纳入仓库**（`server/boot.cjs`、
+`server/patches/*.cjs`），`deploy.sh` 会随之安装：升级时先保留服务器上的旧版本，
+再用仓库版本覆盖，所以补丁也能走 code review 与回滚。回滚补丁：把对应 `.cjs` 改回备份或从
 `boot.cjs` 的 `PATCHES` 列表里移除后 `systemctl restart projectos-api`。
 
-## 为什么不能直接重建内核
+## 内核已经和源码对齐（2026-12-12）
 
-`dist/index.cjs` 里累积了若干只存在于现场、没有进 git 的修正（空 body 容忍等）。
-用 `server/src` 重新构建虽然能覆盖大部分功能，但会丢掉这些修正，因此日常只做
-「补丁层 + 前端构建」的增量发布。**内核与源码的表注册表需要人工保持一致**：
-`server/src/db/registry.ts` 里的表必须同样存在于内核中，否则对应资源接口直接 404。
+历史上 `dist/index.cjs` 曾比源码旧、靠手工改 dist 补功能（结算表就是这么补进去的）。
+2026-12-12 已用 `server/src` 重新构建内核并切换，构建参数与 `server/package.json`
+的 `build` 脚本一致（`--external:fastify --external:@fastify/* --external:better-sqlite3
+--external:dayjs --external:xlsx`，**不能**用 `--packages=external`，否则 vue 解析不到）。
+
+重建前做过等价性验证：新旧内核在同一份生产数据副本上，路由表 36 条完全一致、
+表注册表逐字一致、46 个只读接口（全部资源列表 + 7 个聚合 + settings/workspaces/session）
+响应逐字段一致，settlements 的增查改删全部通过。
+
+以后改后端就是：改 `server/src` → `npm run build`（在 server 目录）→ 替换
+`/opt/projectos/server/dist/index.cjs` → `systemctl restart projectos-api`。
+备份命名 `dist/index.cjs.bak-<时间戳>`，回滚直接换回来。
 
 ## 2026-12-12 两次故障与处置
 
