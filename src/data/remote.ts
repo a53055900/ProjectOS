@@ -17,6 +17,9 @@ let csrfToken: string | null = null
 let activeWorkspaceId: string | null = null
 
 export function setRemoteSession(token: string | null): void {
+  // 值没变就什么都不做：会话引导会在进入工作台时重复调用本函数，
+  // 若每次都清缓存，30 秒缓存等于没有（实测切页依旧 17 次请求）。
+  if (token === csrfToken) return
   csrfToken = token
   // 换账号/换会话：缓存里的列表可能属于上一个人，必须整片丢弃
   getCache.clear()
@@ -24,6 +27,7 @@ export function setRemoteSession(token: string | null): void {
 }
 
 export function setRemoteWorkspace(id: string | null): void {
+  if (id === activeWorkspaceId) return
   activeWorkspaceId = id
   // 换工作区同理：同一账户在不同工作区看到的项目/任务完全不同
   getCache.clear()
