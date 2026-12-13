@@ -1,4 +1,4 @@
-import { API_BASE } from '@/data/remote'
+import { API_BASE, apiGet } from '@/data/remote'
 import { getStoredServerSession } from '@/data/serverSession'
 
 /**
@@ -32,6 +32,16 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(msg)
   }
   return (data?.data ?? data) as T
+}
+
+/**
+ * 读接口统一走 apiGet：它与业务数据共用同一套 30 秒 GET 缓存与并发单飞。
+ * 这几个接口在布局挂载、权限抽屉打开时会被多个组件同时要，
+ * 直连 fetch 既拿不到缓存，也躲不开重复请求（实测每次切页各打 2~4 次）。
+ */
+async function cachedCall<T>(path: string): Promise<T> {
+  const body = await apiGet<{ data?: T } | T>(path)
+  return ((body as { data?: T }).data ?? body) as T
 }
 
 export interface RoleTemplate {
@@ -76,15 +86,15 @@ export interface LoginAuditRow {
 }
 
 export const accessService = {
-  roles: () => call<RoleTemplate[]>('/access/roles'),
+  roles: () => cachedCall<RoleTemplate[]>('/access/roles'),
   /** 发激活码：不传 employeeId = 给所有还没设密码的人批量发（走 /api/v1/auth/accounts/activation） */
   issueActivation: (employeeId?: string) =>
     call<{ accounts: IssuedCode[]; note?: string }>('/auth/accounts/activation', {
       method: 'POST',
       body: JSON.stringify(employeeId ? { employeeId } : {}),
     }),
-  loginAudit: () => call<LoginAuditRow[]>('/auth/login-audit'),
-  accounts: () => call<{ projects: AccessProject[]; employees: AccessAccount[] }>('/access/accounts'),
+  loginAudit: () => cachedCall<LoginAuditRow[]>('/auth/login-audit'),
+  accounts: () => cachedCall<{ projects: AccessProject[]; employees: AccessAccount[] }>('/access/accounts'),
   applyRole: (employeeId: string, role: string, mode?: 'all' | 'projects', projectIds?: string[]) =>
     call<{ employeeId: string; role: string }>('/access/apply-role', {
       method: 'POST',
