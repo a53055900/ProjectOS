@@ -139,12 +139,12 @@ onMounted(load)
 useNewIntent({ '1': openNewDev })
 
 /* ----------------------------- 导出 ----------------------------- */
-function doExport() {
+async function doExport() {
   if (!displayList.value.length) {
     toast.warn('当前筛选条件下没有设备数据可导出')
     return
   }
-  const filename = report.exportToExcel(
+  const filename = await report.exportToExcel(
     (d) => ({
       编号: d.code || '',
       名称: d.name || '',

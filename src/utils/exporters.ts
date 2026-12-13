@@ -6,11 +6,22 @@
  * - exportToPdf:   借 window.print() 在打印对话框里选"另存为 PDF"，零依赖跨平台
  */
 
-import * as XLSX from 'xlsx'
 import dayjs from 'dayjs'
 
+/**
+ * xlsx 只在「点导出」的瞬间才加载（520KB）：
+ * 静态 import 会让每个带导出按钮的页面在打开时就把整个表格库拉下来，
+ * 而绝大多数访问根本不导出。这里用一个缓存 Promise 做按需加载。
+ */
+type XlsxModule = typeof import('xlsx')
+let xlsxPromise: Promise<XlsxModule> | null = null
+function loadXlsx(): Promise<XlsxModule> {
+  xlsxPromise ??= import('xlsx')
+  return xlsxPromise
+}
+
 /** xlsx 的 Sheet 类型未声明隐藏属性 '!cols'，这里收敛为精确类型（列宽配置） */
-type WsWithCols = XLSX.WorkSheet & { '!cols'?: XLSX.ColInfo[] }
+type WsWithCols = import('xlsx').WorkSheet & { '!cols'?: import('xlsx').ColInfo[] }
 
 export interface SheetSpec {
   name: string
@@ -18,7 +29,8 @@ export interface SheetSpec {
 }
 
 /** 把对象数组导出成多 sheet xlsx 文件 */
-export function exportToExcel(filename: string, sheets: SheetSpec[]): void {
+export async function exportToExcel(filename: string, sheets: SheetSpec[]): Promise<void> {
+  const XLSX = await loadXlsx()
   const wb = XLSX.utils.book_new()
   for (const s of sheets) {
     if (!s.rows.length) {
@@ -122,7 +134,8 @@ export function buildReportFilename(title: string): string {
   return `${title}_${dayjs().format('YYYYMMDD_HHmm')}.xlsx`
 }
 
-export function exportReport<T extends Record<string, unknown>>(opts: ReportExportOptions<T>): string {
+export async function exportReport<T extends Record<string, unknown>>(opts: ReportExportOptions<T>): Promise<string> {
+  const XLSX = await loadXlsx()
   const now = dayjs()
   const generatedAt = now.format('YYYY-MM-DD HH:mm:ss')
   const filename = buildReportFilename(opts.meta.title)

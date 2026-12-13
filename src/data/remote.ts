@@ -70,7 +70,26 @@ function buildQuery(query: Query = {}): string {
   return s ? `?${s}` : ''
 }
 
+/**
+ * 同 URL 的并发 GET 只发一次（单飞）。
+ * 首屏挂载、路由切换、组件 watcher 同时触发时，同一份字典/列表常被请求两三次；
+ * 合并后既省请求也避免「先后两个响应互相覆盖」的闪烁。
+ */
+const inflightGet = new Map<string, Promise<unknown>>()
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const isGet = !init.method || init.method === 'GET'
+  if (!isGet) return doRequest<T>(path, init)
+  const key = `${activeWorkspaceId ?? ''}|${path}`
+  const hit = inflightGet.get(key)
+  if (hit) return hit as Promise<T>
+  const p = doRequest<T>(path, init)
+  inflightGet.set(key, p)
+  void p.finally(() => inflightGet.delete(key))
+  return p
+}
+
+async function doRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     // 无请求体时不设置 content-type：Fastify 对「JSON content-type + 空 body」的
     // 请求返回 400（FST_ERR_CTP_EMPTY_JSON_BODY），DELETE 等无体请求因此被拒

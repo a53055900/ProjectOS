@@ -154,7 +154,7 @@ function exportCsv() {
   const lines = filtered.value.map((l) => {
     const f = fieldsOf(l)
     const changes = Object.keys(f)
-      .map((k) => `${k}=${String(f[k]).replace(/[",\n]/g, ' ').slice(0, 60)}`)
+      .map((k) => `${fieldLabel(k)}：${String(f[k]).replace(/[",\n]/g, ' ').slice(0, 60)}`)
       .join('; ')
     return [timeText(l.at), l.operatorName || '', ACTION_LABEL[l.action] || l.action, entityLabel(l.entity), l.entityId, ipOf(l), changes]
       .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
@@ -168,11 +168,39 @@ function exportCsv() {
   URL.revokeObjectURL(a.href)
 }
 
+/** 内部字段名 → 人话，避免用户看到 name=/size=/mime= 这种开发期词汇 */
+const FIELD_LABELS: Record<string, string> = {
+  name: '名称', title: '标题', code: '编号', status: '状态', amount: '金额', price: '单价',
+  received: '已收', quantity: '数量', progress: '进度', ownerId: '负责人', projectId: '项目',
+  employeeId: '员工', remark: '备注', description: '说明', date: '日期', startDate: '开始日期',
+  dueDate: '截止日期', planDate: '计划日期', signDate: '签订日期', contractId: '合同',
+  customerName: '客户', address: '地址', phone: '电话', content: '内容',
+  size: '大小', mime: '类型', fileName: '文件名', fileId: '附件', attachmentIds: '附件',
+  photoIds: '照片', memberIds: '成员', tags: '标签', category: '分类',
+}
+const fieldLabel = (k: string) => FIELD_LABELS[k] || k
+
+function bytes(n: number): string {
+  if (n < 1024) return `${n} B`
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`
+  return `${(n / 1024 / 1024).toFixed(1)} MB`
+}
+
 const pretty = (k: string, v: unknown) => {
   if (v == null) return '—'
+  if (/FileId$/.test(k)) return v ? '已上传' : '—'
+  if (k === 'size' && typeof v === 'number') return bytes(v)
+  if (Array.isArray(v)) return v.length ? `${v.length} 项` : '—'
+  if (typeof v === 'object') return '已更新'
   const s = String(v)
-  if (/FileId$/.test(k)) return s ? '已上传' : '—'
-  return s
+  return s.length > 60 ? `${s.slice(0, 60)}…` : s
+}
+
+/** 列表里的一行摘要：字段名说人话，最多 n 项 */
+const changeText = (log: AuditLog, n = 3) => {
+  const list = diffOf(log)
+  const text = list.slice(0, n).map((d) => `${fieldLabel(d.key)}：${d.to}`).join(' · ')
+  return { text: text || '—', more: Math.max(0, list.length - n) }
 }
 
 function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
@@ -233,7 +261,7 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
               <span class="ml-auto t-num text-[11.5px] text-ink-4">{{ timeText(l.at) }}</span>
             </div>
             <p class="mt-1 line-clamp-2 text-[12px] text-ink-3">
-              {{ diffOf(l).slice(0, 2).map((d) => `${d.key}=${d.to}`).join(' · ') || '—' }}
+              {{ changeText(l, 2).text }}
             </p>
             <div class="mt-1 flex items-center gap-2 text-[11px] text-ink-4">
               <span>{{ l.operatorName || '—' }}</span>
@@ -273,8 +301,8 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
               </td>
               <td class="px-3 py-3">
                 <span class="line-clamp-1 text-ink-2">
-                  {{ diffOf(l).slice(0, 3).map((d) => `${d.key}=${d.to}`).join(' · ') || '—' }}
-                  <span v-if="diffOf(l).length > 3" class="text-ink-4">+{{ diffOf(l).length - 3 }}</span>
+                  {{ changeText(l).text }}
+                  <span v-if="changeText(l).more" class="text-ink-4">+{{ changeText(l).more }}</span>
                 </span>
               </td>
               <td class="whitespace-nowrap px-3 py-3 t-num text-[11.5px] text-ink-4">{{ ipOf(l) }}</td>

@@ -238,12 +238,12 @@ const OVERDUE_OPTS = [
 ]
 
 /* ----------------------------- 导出 ----------------------------- */
-function doExport() {
+async function doExport() {
   if (!filtered.value.length) {
     toast.warn('当前筛选条件下没有任务数据可导出')
     return
   }
-  const filename = report.exportToExcel(
+  const filename = await report.exportToExcel(
     (t) => ({
       任务: t.name,
       所属项目: projName(t.projectId),

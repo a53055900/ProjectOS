@@ -312,12 +312,12 @@ function errorMessage(error: unknown): string {
 }
 
 /* ----------------------------- 导出 ----------------------------- */
-function doExport() {
+async function doExport() {
   if (!filtered.value.length) {
     toast.warn('当前筛选条件下没有数据可导出')
     return
   }
-  const filename = report.exportToExcel(
+  const filename = await report.exportToExcel(
     (e) => ({
       姓名: e.name,
       工号: e.code || '',

@@ -29,9 +29,27 @@ export function createRepository<T extends BaseEntity>(table: Table<T, string>, 
   return {
     table,
     source,
+    /**
+     * 全量读取：按游标翻页把结果凑齐。
+     * 旧实现只取首页（服务端默认 200 条），数据一多就会「少了几十条但页面不报错」，
+     * 这种静默截断比慢更危险——用户会以为记录被删了。
+     * 单次上限 500 条 × 20 页，超过就明确警告，而不是继续悄悄截断。
+     */
     async list(): Promise<T[]> {
-      const { items } = await source.list()
-      return items
+      if (source.mode === 'local') {
+        const { items } = await source.list()
+        return items
+      }
+      const out: T[] = []
+      let cursor: string | undefined
+      for (let i = 0; i < 20; i++) {
+        const res = await source.list({ limit: 500, cursor })
+        out.push(...res.items)
+        if (!res.nextCursor) return out
+        cursor = res.nextCursor
+      }
+      console.warn(`[repository] ${table.name} 超过 10000 条，列表已截断；请改用 page() 分页查询`)
+      return out
     },
     /**
      * 服务端分页：只取当前页 + 总条数，不再把全表拉进内存。

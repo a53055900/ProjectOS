@@ -144,7 +144,9 @@ function validateReferences(
     if (!(field in entity)) continue
     const value = entity[field]
     if (value === null || value === '') continue
-    const hit = db.prepare(`SELECT id FROM ${table} WHERE id = ? AND "deletedAt" IS NULL`).get(String(value))
+    // 只校验「记录存在」：父记录被软删后，历史明细仍需能编辑/关闭，
+    // 但指向一个根本不存在的 id 一律拒绝（那是孤儿数据的来源）
+    const hit = db.prepare(`SELECT id FROM ${table} WHERE id = ?`).get(String(value))
     if (!hit) return { code: 'REFERENCE_INVALID', message: `字段 ${field} 指向的${table}记录不存在`, status: 400 }
   }
   return null

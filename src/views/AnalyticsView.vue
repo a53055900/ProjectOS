@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** 报表中心：六个 ECharts 图表，玻璃风格（配色随深浅主题） */
+/** 数据分析：六个 ECharts 图表，玻璃风格（配色随深浅主题） */
 import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
@@ -352,7 +352,7 @@ watch(chartTheme, buildOptions, { deep: true })
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="报表中心" subtitle="项目 · 工时 · 成本 · 物资多维分析" />
+    <PageHeader title="数据分析" subtitle="项目 · 工时 · 成本 · 物资多维分析" />
 
     <BiFilterPanel class="mb-3" />
 

@@ -73,14 +73,14 @@ export interface UseReportFilterReturn<T> {
   filters: ComputedRef<FilterItem[]>
   /** 重置全部筛选 */
   reset: () => void
-  /** 一键导出 Excel */
+  /** 一键导出 Excel（xlsx 按需加载，故返回 Promise） */
   exportToExcel: (
     rowsTransform?: (row: T) => Record<string, unknown>,
     extraOpts?: {
       summary?: Record<string, unknown>[]
       remark?: string
     },
-  ) => string
+  ) => Promise<string>
   /** 内部用：把 dateRange 字符串 'start|end' 拆成 [start,end] */
   getDateRange: (key: string) => [string, string]
   /** 内部用：把 [start,end] 拼成 'start|end' 存到 filterState */
@@ -181,7 +181,7 @@ export function useReportFilter<T>(opts: UseReportFilterOptions<T>): UseReportFi
       summary?: Record<string, unknown>[]
       remark?: string
     },
-  ): string {
+  ): Promise<string> {
     const rows = rowsTransform
       ? filtered.value.map(rowsTransform)
       : (filtered.value as AnyRows)

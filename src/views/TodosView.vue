@@ -8,6 +8,7 @@ import GlassBadge from '@/components/glass/GlassBadge.vue'
 import GlassSegmented from '@/components/glass/GlassSegmented.vue'
 import GlassStat from '@/components/glass/GlassStat.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
+import GlassSkeleton from '@/components/glass/GlassSkeleton.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
 import { useToast } from '@/composables/useToast'
 import { dashboardService } from '@/services/dashboardService'
@@ -173,7 +174,13 @@ function go(t: TodoItem) {
   <div class="page-surface anim-in">
     <PageHeader title="待办中心" subtitle="系统自动聚合的待处理事项" />
 
-    <section class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <!-- 加载中用骨架占位：旧版直接渲染 4 个 0，看上去像"待办被清空了" -->
+    <section v-if="loading" class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy="true" aria-label="正在加载待办">
+      <GlassCard v-for="i in 4" :key="i" padding="md">
+        <GlassSkeleton :lines="2" :height="16" />
+      </GlassCard>
+    </section>
+    <section v-else class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <GlassStat label="待办总数" :value="counts.total" unit="项" tone="accent" :hint="counts.done ? `另有 ${counts.done} 项已处理` : '全部待处理'" />
       <GlassStat label="高优先级" :value="counts.high" unit="项" tone="risk" :hint="counts.high ? `占全部 ${pctOf(counts.high)}%` : '暂无逾期项'" />
       <GlassStat label="中优先级" :value="counts.medium" unit="项" tone="warn" :hint="counts.medium ? `占全部 ${pctOf(counts.medium)}%` : '本周无临期项'" />
@@ -193,6 +200,10 @@ function go(t: TodoItem) {
           <span class="hidden sm:inline">{{ mode === 'list' ? '卡片模式' : '列表模式' }}</span>
         </button>
       </div>
+    </GlassCard>
+
+    <GlassCard v-if="loading" padding="md" class="mb-3">
+      <GlassSkeleton :lines="5" :height="18" />
     </GlassCard>
 
     <!-- 卡片堆叠：右滑处理、左滑跳过 -->

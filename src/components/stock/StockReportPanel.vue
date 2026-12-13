@@ -154,12 +154,12 @@ function reportFilters(): FilterItem[] {
   return f
 }
 
-function doReportExport() {
+async function doReportExport() {
   if (!reportTxs.value.length) {
     toast.warn('当前筛选条件下没有流水数据可导出')
     return
   }
-  const filename = exportReport({
+  const filename = await exportReport({
     meta: {
       title: '库存流水统计',
       filters: reportFilters(),

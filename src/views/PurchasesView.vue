@@ -91,12 +91,12 @@ const stats = computed(() => {
 })
 
 /* ----------------------------- 导出 ----------------------------- */
-function doExport() {
+async function doExport() {
   if (!shown.value.length) {
     toast.warn('当前筛选条件下没有采购单数据可导出')
     return
   }
-  const filename = report.exportToExcel(
+  const filename = await report.exportToExcel(
     (o) => ({
       采购单号: o.code,
       所属项目: projName(o.projectId),

@@ -207,7 +207,16 @@ const summary = computed(() => ({
       </div>
     </GlassCard>
 
-    <GlassSkeleton v-if="loading" :lines="6" />
+    <!-- 骨架按卡片形状铺满，才不会看起来像"页面没加载出来"的几条灰条 -->
+    <div v-if="loading" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true" aria-label="正在统计报表">
+      <GlassCard v-for="i in 8" :key="i" padding="md">
+        <div class="flex items-center gap-2.5">
+          <div class="h-10 w-10 shrink-0 rounded-[14px] bg-nv-3" />
+          <div class="min-w-0 flex-1"><GlassSkeleton :lines="2" :height="12" /></div>
+        </div>
+        <div class="mt-4"><GlassSkeleton :lines="1" :height="10" /></div>
+      </GlassCard>
+    </div>
 
     <div v-else class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <GlassCard

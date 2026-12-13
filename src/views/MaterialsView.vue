@@ -426,12 +426,12 @@ async function removeTx(t: StockTransaction) {
 }
 
 /* ----------------------------- 导出 ----------------------------- */
-function doExport() {
+async function doExport() {
   if (!filtered.value.length) {
     toast.warn('当前筛选条件下没有物料数据可导出')
     return
   }
-  const filename = report.exportToExcel(
+  const filename = await report.exportToExcel(
     (m) => ({
       编号: m.code || '',
       名称: m.name || '',

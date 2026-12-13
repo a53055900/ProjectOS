@@ -56,7 +56,19 @@ const Root = defineComponent({
 })
 
 if (new URLSearchParams(location.search).get('perf') === 'lite') document.documentElement.dataset.perf = 'lite'
-createApp(Root).mount('#app')
+const app = createApp(Root)
+
+/**
+ * 渲染期错误兜底：某个页面里一行数据格式不对，不应把整站变成白屏。
+ * 记一条可读日志（生产也能在控制台/上报里看到），页面继续可用。
+ */
+app.config.errorHandler = (err, _instance, info) => {
+  const msg = err instanceof Error ? err.message : String(err)
+  console.error(`[vue] ${info}: ${msg}`, err)
+  window.dispatchEvent(new CustomEvent('projectos:data-error', { detail: `页面渲染异常（${info}），可刷新重试` }))
+}
+
+app.mount('#app')
 
 /* 离线壳：注册 Service Worker，断网时仍能打开应用外壳（数据仍走索引库/离线队列） */
 if ('serviceWorker' in navigator) {

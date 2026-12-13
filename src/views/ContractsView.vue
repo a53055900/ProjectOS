@@ -213,12 +213,12 @@ function exportDunning() {
 const STATUS_OPTS = [{ value: '', label: '全部状态' }, ...CONTRACT_STATUS.map((s) => ({ value: s.value, label: s.label }))]
 
 /* ----------------------------- 导出 ----------------------------- */
-function doExport() {
+async function doExport() {
   if (!shown.value.length) {
     toast.warn('当前筛选条件下没有合同数据可导出')
     return
   }
-  const filename = report.exportToExcel(
+  const filename = await report.exportToExcel(
     (c) => ({
       合同编号: c.code,
       合同名称: c.name,

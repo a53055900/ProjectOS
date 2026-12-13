@@ -233,7 +233,13 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/SettingsView.vue'),
         meta: { title: '系统设置', perm: 'settings' },
       },
-      { path: ':pathMatch(.*)*', redirect: '/' },
+      // 未知地址不再静默回首页：给一个能看懂、能回去的 404 页
+      {
+        path: ':pathMatch(.*)*',
+        name: 'not-found',
+        component: () => import('@/views/NotFoundView.vue'),
+        meta: { title: '页面不存在' },
+      },
     ],
   },
   {

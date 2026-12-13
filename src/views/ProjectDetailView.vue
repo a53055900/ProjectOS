@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 项目详情：以项目为中心的数据闭环总入口 */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import GlassCard from '@/components/glass/GlassCard.vue'
 import GlassProgress from '@/components/glass/GlassProgress.vue'
@@ -24,7 +24,8 @@ import TabOverview from './project/TabOverview.vue'
 import TabProgress from './project/TabProgress.vue'
 import TabTasks from './project/TabTasks.vue'
 import TabMembers from './project/TabMembers.vue'
-import TabReports from './project/TabReports.vue'
+/* 报表页带 xlsx（约 500KB）：改成异步组件，只有切到「报表」页签时才下载 */
+const TabReports = defineAsyncComponent(() => import('./project/TabReports.vue'))
 import TabMaterials from './project/TabMaterials.vue'
 import TabTools from './project/TabTools.vue'
 import TabIssues from './project/TabIssues.vue'
