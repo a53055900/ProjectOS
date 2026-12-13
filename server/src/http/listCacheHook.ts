@@ -6,7 +6,7 @@
  * 既保证不会把未登录请求的响应缓存下来，也保证缓存 key 带上了工作区与账号。
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import { ListCache, cacheablePath } from './listCache.js'
+import { ListCache, cacheablePath, resourceOf } from './listCache.js'
 
 interface CacheHookOptions {
   cache?: ListCache
@@ -46,7 +46,7 @@ export function installListCache(app: FastifyInstance, opts: CacheHookOptions = 
   app.addHook('onResponse', async (request, reply) => {
     if (request.method === 'GET' || request.method === 'HEAD' || request.method === 'OPTIONS') return
     if (reply.statusCode >= 400) return
-    const size = cache.flush()
+    const size = cache.flush(resourceOf(request.url))
     opts.onFlush?.(size, request.url)
   })
 

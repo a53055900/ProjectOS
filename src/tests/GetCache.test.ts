@@ -8,7 +8,7 @@
  *  4. 失败响应不进缓存
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { GetCache } from '@/data/getCache'
+import { GetCache, resourceOf } from '@/data/getCache'
 import { apiGet, apiPost, setRemoteSession, setRemoteWorkspace } from '@/data/remote'
 
 describe('GetCache 单元', () => {
@@ -77,6 +77,18 @@ describe('remote GET 缓存链路', () => {
     setRemoteWorkspace('ws-b')
     await apiGet('/projects?limit=1')
     expect(calls).toHaveLength(2)
+  })
+
+  it('切页时的 PATCH settings 不清掉业务列表缓存', async () => {
+    await apiGet('/projects?limit=1')
+    await apiPost('/settings/app', { lastRoute: 'devices' })
+    await apiGet('/projects?limit=1')
+    expect(calls.filter((u) => u.includes('/projects?limit=1'))).toHaveLength(1)
+  })
+
+  it('资源名解析：动作型入口整体失效', () => {
+    expect(resourceOf('/projects/abc')).toBe('projects')
+    expect(resourceOf('/transaction')).toBeUndefined()
   })
 
   it('不同路径互不干扰', async () => {

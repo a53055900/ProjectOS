@@ -7,7 +7,7 @@
 import type { BaseEntity } from '@/models'
 import { uid } from '@/utils'
 import { fetchWithRetry, markNetworkFailure, markOnline, markServerFailure } from './connection'
-import { getCache } from './getCache'
+import { getCache, resourceOf } from './getCache'
 import { RemoteError, VersionConflictError, type DataSource, type ListResult, type Query } from './types'
 
 /** 基础路径：部署时由 nginx 反代 /api/v1/ 到 127.0.0.1:18083（见 deploy.sh） */
@@ -91,12 +91,14 @@ const inflightGet = new Map<string, Promise<unknown>>()
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const isGet = !init.method || init.method === 'GET'
   if (!isGet) {
-    // 写请求先失效再发出：不回写、不等待，宁可多查一次库也不给出一份旧列表
-    getCache.clear()
+    // 写请求先失效再发出：不回写、不等待。只失效同资源那一片，
+    // 否则切页时那条 PATCH /settings/app 会把整片缓存清光。
+    getCache.invalidate(resourceOf(path))
     inflightGet.clear()
     return doRequest<T>(path, init)
   }
-  const key = `${activeWorkspaceId ?? ''}|${path}`
+  // key 用完整接口路径（含 /api/v1 前缀），与后端失效标记同口径
+  const key = `${activeWorkspaceId ?? ''}|${API_BASE}${path}`
   const cached = getCache.get<T>(key)
   if (cached !== undefined) return cached
   const hit = inflightGet.get(key)

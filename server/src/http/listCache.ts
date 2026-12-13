@@ -70,10 +70,27 @@ export class ListCache {
     this.map.set(key, { body, at: Date.now(), hits: 0 })
   }
 
-  /** 写操作后整体失效，返回清掉的条目数（用于日志） */
-  flush(): number {
-    const n = this.map.size
-    this.map.clear()
+  /**
+   * 写操作后失效。
+   *
+   * 不传 resource 就整体清空；传了就只清与该资源相关的条目（外加聚合/报表类）。
+   * 为什么要分档：前端每次切页都会 PATCH 一次 /api/v1/settings/app（记住上次停留的页面），
+   * 如果这条写也把整片缓存清掉，30 秒缓存等于没有——实测每次切页 17 个接口全部 miss。
+   */
+  flush(resource?: string): number {
+    if (!resource) {
+      const n = this.map.size
+      this.map.clear()
+      return n
+    }
+    const marker = `/api/v1/${resource}`
+    let n = 0
+    for (const key of [...this.map.keys()]) {
+      if (key.includes(marker) || RELATED.some((m) => key.includes(m))) {
+        this.map.delete(key)
+        n += 1
+      }
+    }
     return n
   }
 
@@ -83,6 +100,23 @@ export class ListCache {
 }
 
 export const listCache = new ListCache()
+
+/** 跨表聚合类接口：任何写都可能影响，遇到写就一并清掉 */
+const RELATED = ['/api/v1/aggregate', '/api/v1/reports', '/api/v1/transaction', '/api/v1/migration', '/api/v1/backup']
+
+/**
+ * 从 URL 里取资源名：/api/v1/tasks/abc → tasks。
+ * 服务端拿到的是含前缀的完整路径，前端拿到的是相对路径（/tasks/abc），两种都要认。
+ * 取不到、或是"动作型"入口（事务批量、迁移、备份、运维）一律返回 undefined＝整体失效。
+ */
+export function resourceOf(url: string): string | undefined {
+  const parts = url.split('?')[0]?.split('/').filter(Boolean) ?? []
+  const rest = parts[0] === 'api' && parts[1] === 'v1' ? parts.slice(2) : parts
+  const name = rest[0]
+  if (!name) return undefined
+  if (['transaction', 'migration', 'backup', 'restore', 'aggregate', 'ops'].includes(name)) return undefined
+  return name
+}
 
 /** 不参与缓存的前缀：会话、文件、管理后台、迁移、探针 */
 const SKIP_PREFIXES = ['/api/v1/auth', '/api/v1/blobs', '/api/v1/admin', '/api/v1/migration', '/health', '/api/v1/workspaces']

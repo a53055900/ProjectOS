@@ -10,6 +10,21 @@
  *  2. 登录态变化（登录/退出/切换工作区）先清空——不能把 A 工作区的列表给 B 看。
  *  3. 只清不猜：不做"某条记录影响哪些列表"的反向索引，整片清空的成本远低于算错。
  */
+const RELATED = ['/api/v1/aggregate', '/api/v1/reports', '/api/v1/transaction', '/api/v1/migration', '/api/v1/backup']
+
+/**
+ * 从路径里取资源名：/api/v1/tasks/abc 与相对路径 /tasks/abc 都要认。
+ * 动作型入口（事务批量、迁移、备份、运维）返回 undefined，表示整体失效。
+ */
+export function resourceOf(path: string): string | undefined {
+  const parts = path.split('?')[0]?.split('/').filter(Boolean) ?? []
+  const rest = parts[0] === 'api' && parts[1] === 'v1' ? parts.slice(2) : parts
+  const name = rest[0]
+  if (!name) return undefined
+  if (['transaction', 'migration', 'backup', 'restore', 'aggregate', 'ops'].includes(name)) return undefined
+  return name
+}
+
 interface Entry {
   at: number
   data: unknown
@@ -52,8 +67,33 @@ export class GetCache {
     this.map.set(key, { at: Date.now(), data })
   }
 
+  /** 整体清空（换账号、换工作区、退出登录） */
   clear(): void {
     this.map.clear()
+  }
+
+  /**
+   * 写操作后的按资源失效。
+   *
+   * 门槛：前端每次切页都会 PATCH /settings/app 记住停留位置，
+   * 若这条写也整片清空，30 秒缓存等于不存在（实测每次切页 17 个接口全部 miss）。
+   * 因此只清"同一资源 + 聚合/报表类"，其余条目继续吃 30 秒的余量。
+   */
+  invalidate(resource?: string): number {
+    if (!resource) {
+      const n = this.map.size
+      this.map.clear()
+      return n
+    }
+    const marker = `/api/v1/${resource}`
+    let n = 0
+    for (const key of [...this.map.keys()]) {
+      if (key.includes(marker) || RELATED.some((m) => key.includes(m))) {
+        this.map.delete(key)
+        n += 1
+      }
+    }
+    return n
   }
 
   get size(): number {

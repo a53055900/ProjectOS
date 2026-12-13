@@ -14,7 +14,7 @@
 import { describe, expect, it, beforeAll, afterAll } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { installListCache } from '../src/http/listCacheHook.js'
-import { ListCache, cacheablePath } from '../src/http/listCache.js'
+import { ListCache, cacheablePath, resourceOf } from '../src/http/listCache.js'
 
 interface FakeCtx {
   workspaceId: string
@@ -42,6 +42,7 @@ function buildTinyApp(cache: ListCache) {
     rows = [...rows, body]
     return { ok: true }
   })
+  app.patch('/api/v1/settings/app', async () => ({ ok: true }))
   app.get('/api/v1/auth/session', async () => ({ user: ctx.username }))
   return {
     app,
@@ -128,6 +129,27 @@ describe('GET 短缓存钩子', () => {
     const other = await ctx.app.inject({ method: 'GET', url: '/api/v1/projects?ws=isolate' })
     expect(other.headers['x-list-cache']).toBe('miss')
     ctx.setCtx({ workspaceId: 'ws-1' })
+  })
+
+  it('写无关资源（切页时那条 PATCH settings）不清空业务列表缓存', async () => {
+    await ctx.app.inject({ method: 'GET', url: '/api/v1/projects' })
+    await ctx.app.inject({ method: 'PATCH', url: '/api/v1/settings/app', payload: { lastRoute: 'devices' } })
+    const again = await ctx.app.inject({ method: 'GET', url: '/api/v1/projects' })
+    expect(again.headers['x-list-cache']).toBe('hit')
+  })
+
+  it('写同一资源会清掉该资源的缓存', async () => {
+    await ctx.app.inject({ method: 'GET', url: '/api/v1/projects' })
+    await ctx.app.inject({ method: 'POST', url: '/api/v1/projects', payload: { id: 'c', name: '三号' } })
+    const again = await ctx.app.inject({ method: 'GET', url: '/api/v1/projects' })
+    expect(again.headers['x-list-cache']).toBe('miss')
+  })
+
+  it('资源名解析：业务写=资源名，动作型入口=整体失效', () => {
+    expect(resourceOf('/api/v1/tasks/abc')).toBe('tasks')
+    expect(resourceOf('/api/v1/settings/app')).toBe('settings')
+    expect(resourceOf('/api/v1/transaction')).toBeUndefined()
+    expect(resourceOf('/api/v1/migration/import')).toBeUndefined()
   })
 
   it('鉴权接口不做缓存', async () => {
