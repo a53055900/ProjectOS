@@ -517,7 +517,7 @@ async function doExport() {
             </GlassInput>
           </div>
           <GlassSegmented v-model="report.filterState.stockLevel" :options="STOCK_LEVEL_OPTS" size="sm" class="max-sm:w-full" />
-          <MobileFilterGroup label="更多筛选" :count="advCount">
+          <MobileFilterGroup label="更多筛选" :count="advCount" @reset="report.reset">
             <GlassInput v-model="report.filterState.category" size="sm" placeholder="类别" class="sm:max-w-[120px]" />
             <GlassInput v-model="report.filterState.brand" size="sm" placeholder="品牌" class="sm:max-w-[120px]" />
             <GlassSelectMenu
@@ -538,7 +538,7 @@ async function doExport() {
               class="sm:max-w-[240px]"
               @update:model-value="(v) => setPid(v as string)"
             />
-            <GlassButton size="sm" variant="ghost" class="justify-center" @click="report.reset">
+            <GlassButton size="sm" variant="ghost" class="justify-center max-sm:hidden" @click="report.reset">
               <RotateCcw class="h-3.5 w-3.5" />重置
             </GlassButton>
           </MobileFilterGroup>

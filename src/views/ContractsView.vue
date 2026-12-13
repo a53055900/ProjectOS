@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 合同回款全局视图：合同台账 + 回款计划 + 客户维度汇总 + 多维筛选 + Excel 导出 */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
@@ -12,6 +12,8 @@ import GlassStat from '@/components/glass/GlassStat.vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassSegmented from '@/components/glass/GlassSegmented.vue'
 import GlassSheet from '@/components/glass/GlassSheet.vue'
+import GlassPager from '@/components/glass/GlassPager.vue'
+import { usePager } from '@/composables/usePager'
 import { contractService, paymentService } from '@/services/contractService'
 import { customerService } from '@/services/customerService'
 import { useLookups } from '@/composables/useLookups'
@@ -68,6 +70,18 @@ const shown = computed(() => {
   const list = report.filtered.value
   return sel.value ? list.filter((c) => c.projectId === sel.value) : list
 })
+
+/* 合同台账按 20 条分页：账套常年会攒到几百份，一次性铺满屏幕不好找 */
+const {
+  total: cTotal,
+  page: cPage,
+  per: cPer,
+  paged: cPaged,
+  go: goCPage,
+  setPer: setCPer,
+  reset: resetCPage,
+} = usePager(() => shown.value, 20)
+watch([() => report.filterState, sel], () => resetCPage(), { deep: true })
 
 const ownPayments = computed(() => {
   const ids = new Set(shown.value.map((c) => c.id))
@@ -358,7 +372,7 @@ async function doExport() {
             </thead>
             <tbody>
               <tr
-                v-for="c in shown"
+                v-for="c in cPaged"
                 :key="c.id"
                 class="cursor-pointer border-b border-nv-line last:border-0 hover:bg-nv-1"
                 @click="router.push(`/projects/${c.projectId}?tab=contract`)"
@@ -413,6 +427,13 @@ async function doExport() {
             </tbody>
           </table>
         </div>
+        <GlassPager
+          :total="cTotal"
+          :page="cPage"
+          :per="cPer"
+          @update:page="goCPage"
+          @update:per="setCPer"
+        />
       </GlassCard>
     </div>
 

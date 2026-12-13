@@ -44,8 +44,12 @@ const props = withDefaults(
     chunkSize?: number
     /** 服务端分页信息：传入后表格底部渲染分页条，且关闭渐进渲染（一页就是全部行） */
     paging?: { page: number; pageSize: number; total: number }
+    /** 客户端分页：行数超过一页时在组件内切片并渲染分页条（排序仍对全量生效） */
+    paginate?: boolean
+    /** 客户端分页每页条数 */
+    perPage?: number
   }>(),
-  { emptyText: '暂无数据', hoverable: true, label: '', virtual: true, chunkSize: 60 },
+  { emptyText: '暂无数据', hoverable: true, label: '', virtual: true, chunkSize: 60, paginate: false, perPage: 50 },
 )
 
 const emit = defineEmits<{
@@ -181,10 +185,35 @@ function goPage(next: number) {
   if (clamped !== p.page) emit('update:page', clamped)
 }
 const PAGE_SIZES = [50, 100, 200]
+const CLIENT_SIZES = [20, 50, 100]
+
+/* ----- 客户端分页 ----- */
+const clientPage = ref(1)
+const clientPer = ref(props.perPage)
+const clientPaging = computed(
+  () => props.paginate && !props.paging && sortedRows.value.length > clientPer.value,
+)
+const clientPages = computed(() => Math.max(1, Math.ceil(sortedRows.value.length / Math.max(1, clientPer.value))))
+const clientRows = computed(() => {
+  if (!clientPaging.value) return null
+  const start = (clientPage.value - 1) * clientPer.value
+  return sortedRows.value.slice(start, start + clientPer.value)
+})
+function goClientPage(next: number) {
+  clientPage.value = Math.min(clientPages.value, Math.max(1, next))
+}
+function setClientPer(v: number) {
+  clientPer.value = Math.max(10, v)
+  clientPage.value = 1
+}
 
 const shown = ref(props.virtual ? props.chunkSize : Number.MAX_SAFE_INTEGER)
 const renderedRows = computed(() => (shown.value >= sortedRows.value.length ? sortedRows.value : sortedRows.value.slice(0, shown.value)))
-const hasMore = computed(() => props.virtual && !pagingActive.value && shown.value < sortedRows.value.length)
+/** 真正渲染的行：客户端分页优先，其次渐进追加 */
+const viewRows = computed(() => clientRows.value ?? renderedRows.value)
+const hasMore = computed(
+  () => props.virtual && !pagingActive.value && !clientPaging.value && shown.value < sortedRows.value.length,
+)
 const remaining = computed(() => Math.max(0, sortedRows.value.length - shown.value))
 
 const sentinels = ref<HTMLElement[]>([])
@@ -214,6 +243,15 @@ onMounted(() => {
 onBeforeUnmount(() => {
   io?.disconnect()
   io = null
+})
+watch(
+  () => props.rows.length,
+  () => {
+    clientPage.value = 1
+  },
+)
+watch(clientPages, (n) => {
+  if (clientPage.value > n) clientPage.value = n
 })
 watch(
   () => props.rows,
@@ -310,7 +348,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
         </thead>
         <tbody class="lg-stagger [&>tr:last-child]:border-b-0">
           <tr
-            v-for="row in renderedRows"
+            v-for="row in viewRows"
             :key="key(row)"
             class="hairline-t transition-colors"
             :class="hoverable ? 'cursor-pointer hover:bg-nv-2 focus-visible:bg-nv-2 focus-visible:outline-none' : ''"
@@ -336,6 +374,24 @@ function onRowKey(e: KeyboardEvent, row: T) {
           </tr>
         </tbody>
       </table>
+      <div v-if="clientPaging" class="hairline-t flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+        <span class="text-[12px] text-ink-3">
+          共 <strong class="text-ink-1">{{ sortedRows.length }}</strong> 条 · 第 {{ clientPage }} / {{ clientPages }} 页
+          <span class="ml-1 text-ink-4">（已按当前排序分页）</span>
+        </span>
+        <div class="flex items-center gap-1.5">
+          <select
+            class="focus-ring rounded-lg border border-hairline bg-surface-1 px-1.5 py-1 text-[12px] text-ink-2"
+            :value="clientPer"
+            aria-label="每页显示条数"
+            @change="setClientPer(Number(($event.target as HTMLSelectElement).value))"
+          >
+            <option v-for="size in CLIENT_SIZES" :key="size" :value="size">{{ size }} 条/页</option>
+          </select>
+          <GlassButton size="xs" :disabled="clientPage <= 1" @click="goClientPage(clientPage - 1)">上一页</GlassButton>
+          <GlassButton size="xs" :disabled="clientPage >= clientPages" @click="goClientPage(clientPage + 1)">下一页</GlassButton>
+        </div>
+      </div>
       <div v-if="paging" class="hairline-t flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
         <span class="text-[12px] text-ink-3">
           共 <strong class="text-ink-1">{{ paging.total }}</strong> 条 · 第 {{ paging.page }} / {{ totalPages }} 页
@@ -362,7 +418,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
 
     <!-- 移动端：卡片列表 -->
     <div class="lg-stagger space-y-2 md:hidden">
-      <slot name="card" v-for="row in renderedRows" :key="key(row)" :row="row">
+      <slot name="card" v-for="row in viewRows" :key="key(row)" :row="row">
         <button
           type="button"
           class="focus-ring block w-full rounded-2xl border border-hairline bg-surface-1 p-3 text-left"
@@ -375,6 +431,13 @@ function onRowKey(e: KeyboardEvent, row: T) {
         </button>
       </slot>
       <GlassEmpty v-if="!loading && !sortedRows.length" :compact="true" :text="emptyText" />
+      <div v-if="clientPaging" class="flex items-center justify-between rounded-2xl border border-hairline bg-surface-1 px-3 py-2">
+        <span class="text-[12px] text-ink-3">共 {{ sortedRows.length }} 条 · {{ clientPage }}/{{ clientPages }} 页</span>
+        <div class="flex items-center gap-1.5">
+          <GlassButton size="xs" :disabled="clientPage <= 1" @click="goClientPage(clientPage - 1)">上一页</GlassButton>
+          <GlassButton size="xs" :disabled="clientPage >= clientPages" @click="goClientPage(clientPage + 1)">下一页</GlassButton>
+        </div>
+      </div>
       <div v-if="paging" class="flex items-center justify-between rounded-2xl border border-hairline bg-surface-1 px-3 py-2">
         <span class="text-[12px] text-ink-3">共 {{ paging.total }} 条 · {{ paging.page }}/{{ totalPages }}</span>
         <div class="flex items-center gap-1.5">

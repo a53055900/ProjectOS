@@ -311,7 +311,7 @@ async function doExport() {
 
       <!-- 次要条件：手机折叠，桌面平铺 -->
       <div class="mt-2 sm:mt-2.5">
-        <MobileFilterGroup :count="advCount">
+        <MobileFilterGroup :count="advCount" @reset="report.reset">
           <GlassSegmented v-model="report.filterState.priority" :options="PRIORITY_FILTER_OPTS" size="sm" class="max-sm:col-span-2" />
           <GlassSegmented v-model="report.filterState.overdue" :options="OVERDUE_OPTS" size="sm" class="max-sm:col-span-2" />
           <GlassInput v-model="pid" size="sm" :options="PROJECT_FILTER" class="max-sm:col-span-2 sm:max-w-[180px]" />
@@ -329,7 +329,7 @@ async function doExport() {
             class="sm:max-w-[150px]"
             @update:model-value="(v) => report.setDateRange('dueDate', [report.getDateRange('dueDate')[0], String(v ?? '')])"
           />
-          <GlassButton size="xs" variant="ghost" class="max-sm:col-span-2" @click="report.reset">
+          <GlassButton size="xs" variant="ghost" class="max-sm:hidden" @click="report.reset">
             <RotateCcw class="h-3.5 w-3.5" />重置筛选
           </GlassButton>
         </MobileFilterGroup>

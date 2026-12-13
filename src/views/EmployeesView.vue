@@ -383,7 +383,7 @@ async function doExport() {
           </GlassInput>
         </div>
         <GlassSegmented v-model="report.filterState.status" :options="STATUS_OPTS" size="sm" class="max-sm:w-full" />
-        <MobileFilterGroup label="更多筛选" :count="advCount">
+        <MobileFilterGroup label="更多筛选" :count="advCount" @reset="report.reset">
           <GlassInput v-model="report.filterState.department" size="sm" placeholder="部门" class="sm:max-w-[120px]" />
           <GlassInput v-model="report.filterState.position" size="sm" placeholder="职位" class="sm:max-w-[120px]" />
           <GlassInput v-model="report.filterState.skill" size="sm" placeholder="技术方向" class="sm:max-w-[120px]" />
@@ -406,7 +406,7 @@ async function doExport() {
               @update:model-value="(v) => report.setDateRange('hireDate', [report.getDateRange('hireDate')[0], String(v ?? '')])"
             />
           </div>
-          <GlassButton size="sm" variant="ghost" class="justify-center" @click="report.reset">
+          <GlassButton size="sm" variant="ghost" class="justify-center max-sm:hidden" @click="report.reset">
             <RotateCcw class="h-3.5 w-3.5" />重置筛选
           </GlassButton>
         </MobileFilterGroup>

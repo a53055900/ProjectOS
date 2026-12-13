@@ -48,12 +48,15 @@ const props = withDefaults(
     hoverable?: boolean
     /** 服务端分页信息：传入后表格底部出现分页条 */
     paging?: { page: number; pageSize: number; total: number }
+    /** 客户端分页（默认开）：行数超过 perPage 时表格内切片并显示分页条 */
+    paginate?: boolean
+    perPage?: number
     /** 搜索交给服务端：开启后不再本地过滤，只把关键字上抛给父级请求 */
     serverSearch?: boolean
     /** 取数失败时的文案：有值就地在位显示「没加载出来 + 重试」，不要把整页顶掉 */
     error?: string
   }>(),
-  { emptyText: '暂无数据', loading: false },
+  { emptyText: '暂无数据', loading: false, paginate: true, perPage: 50 },
 )
 
 const emit = defineEmits<{
@@ -124,6 +127,8 @@ function onKeyword(v: string | number | undefined) {
         :persist-key="persistKey"
         :hoverable="hoverable"
         :paging="paging"
+        :paginate="paginate && !paging"
+        :per-page="perPage"
         @row-click="(r: T) => emit('rowClick', r)"
         @update:page="(p: number) => emit('update:page', p)"
         @update:page-size="(n: number) => emit('update:pageSize', n)"
