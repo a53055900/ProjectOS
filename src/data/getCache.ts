@@ -1,0 +1,68 @@
+/**
+ * 前端 GET 短缓存（30 秒），与后端 X-List-Cache 同口径。
+ *
+ * 目的不是"少发一次请求"这么简单：工作台里 32 个路由共用十来个字典/列表接口，
+ * 来回切页时同一份数据被反复取，返回上一页要重走一遍网络 + 渲染。
+ * 加一层 30 秒的进程内缓存后，切回上一页是即时的。
+ *
+ * 三条硬约束（对应"写后立刻可见"这条验收口径）：
+ *  1. 任何写请求发出前先清空——写完再读，读到的必须是新值。
+ *  2. 登录态变化（登录/退出/切换工作区）先清空——不能把 A 工作区的列表给 B 看。
+ *  3. 只清不猜：不做"某条记录影响哪些列表"的反向索引，整片清空的成本远低于算错。
+ */
+interface Entry {
+  at: number
+  data: unknown
+}
+
+export class GetCache {
+  private readonly map = new Map<string, Entry>()
+  private hits = 0
+  private misses = 0
+
+  constructor(
+    readonly ttlMs = 30_000,
+    readonly maxEntries = 200,
+  ) {}
+
+  get<T>(key: string): T | undefined {
+    const e = this.map.get(key)
+    if (!e) {
+      this.misses += 1
+      return undefined
+    }
+    if (Date.now() - e.at > this.ttlMs) {
+      this.map.delete(key)
+      this.misses += 1
+      return undefined
+    }
+    this.hits += 1
+    // 命中挪到队尾，近似 LRU
+    this.map.delete(key)
+    this.map.set(key, e)
+    return e.data as T
+  }
+
+  set(key: string, data: unknown): void {
+    if (data === undefined) return
+    if (this.map.size >= this.maxEntries) {
+      const oldest = this.map.keys().next().value
+      if (oldest !== undefined) this.map.delete(oldest)
+    }
+    this.map.set(key, { at: Date.now(), data })
+  }
+
+  clear(): void {
+    this.map.clear()
+  }
+
+  get size(): number {
+    return this.map.size
+  }
+
+  stats(): { size: number; hits: number; misses: number; ttlMs: number } {
+    return { size: this.map.size, hits: this.hits, misses: this.misses, ttlMs: this.ttlMs }
+  }
+}
+
+export const getCache = new GetCache()

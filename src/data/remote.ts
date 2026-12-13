@@ -7,6 +7,7 @@
 import type { BaseEntity } from '@/models'
 import { uid } from '@/utils'
 import { fetchWithRetry, markNetworkFailure, markOnline, markServerFailure } from './connection'
+import { getCache } from './getCache'
 import { RemoteError, VersionConflictError, type DataSource, type ListResult, type Query } from './types'
 
 /** 基础路径：部署时由 nginx 反代 /api/v1/ 到 127.0.0.1:18083（见 deploy.sh） */
@@ -17,10 +18,16 @@ let activeWorkspaceId: string | null = null
 
 export function setRemoteSession(token: string | null): void {
   csrfToken = token
+  // 换账号/换会话：缓存里的列表可能属于上一个人，必须整片丢弃
+  getCache.clear()
+  inflightGet.clear()
 }
 
 export function setRemoteWorkspace(id: string | null): void {
   activeWorkspaceId = id
+  // 换工作区同理：同一账户在不同工作区看到的项目/任务完全不同
+  getCache.clear()
+  inflightGet.clear()
 }
 
 export async function uploadRemoteBlob(file: File | Blob, name = 'upload.bin'): Promise<{ id: string; name: string; mime: string; size: number }> {
@@ -79,11 +86,21 @@ const inflightGet = new Map<string, Promise<unknown>>()
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const isGet = !init.method || init.method === 'GET'
-  if (!isGet) return doRequest<T>(path, init)
+  if (!isGet) {
+    // 写请求先失效再发出：不回写、不等待，宁可多查一次库也不给出一份旧列表
+    getCache.clear()
+    inflightGet.clear()
+    return doRequest<T>(path, init)
+  }
   const key = `${activeWorkspaceId ?? ''}|${path}`
+  const cached = getCache.get<T>(key)
+  if (cached !== undefined) return cached
   const hit = inflightGet.get(key)
   if (hit) return hit as Promise<T>
-  const p = doRequest<T>(path, init)
+  const p = doRequest<T>(path, init).then((data) => {
+    getCache.set(key, data)
+    return data
+  })
   inflightGet.set(key, p)
   void p.finally(() => inflightGet.delete(key))
   return p

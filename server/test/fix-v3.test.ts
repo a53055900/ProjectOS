@@ -219,7 +219,9 @@ describe('P2-4 管理接口不泄露内部路径', () => {
     expect(r.statusCode).toBe(200)
     const body = j(r)
     // 只允许存活/依赖状态类字段；任何路径、版本、主机名都不应外露
-    expect(Object.keys(body).sort()).toEqual(['db', 'schema', 'status', 'time', 'uptime'])
+    // cache 只放命中计数与 TTL，属运维观测值，不含任何数据内容
+    expect(Object.keys(body).sort()).toEqual(['cache', 'db', 'schema', 'status', 'time', 'uptime'])
+    expect(Object.keys((body as { cache: Record<string, unknown> }).cache).sort()).toEqual(['hits', 'misses', 'size', 'ttlMs'])
     expect(JSON.stringify(body)).not.toMatch(/projectos\.db|\/var\/lib|127\.0\.0\.1|password/i)
   })
 

@@ -17,6 +17,7 @@ import { registerOpsRoutes } from './routes/ops.js'
 import { registerAuthRoutes } from './routes/auth.js'
 import { AuthStore } from './auth/store.js'
 import { installAuthHook, installWorkspaceHook } from './auth/http.js'
+import { installListCache } from './http/listCacheHook.js'
 import { WorkspaceStore } from './db/workspaces.js'
 import { registerWorkspaceRoutes } from './routes/workspaces.js'
 import path from 'node:path'
@@ -85,6 +86,9 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   // 工作区钩子先解析已登录请求；匿名业务请求不提前报工作区错误，
   // 交给认证钩子统一返回 401。
   installAuthHook(app, authStore)
+  // GET 列表短缓存必须挂在鉴权之后：未登录请求不能进缓存，key 也依赖 session/workspace
+  const listCache = installListCache(app)
+  app.decorate('listCache', listCache)
   await registerAuthRoutes(app, authStore)
   await registerWorkspaceRoutes(app, workspaceStore)
   app.addHook('onClose', async () => {
@@ -112,6 +116,7 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
       db: dbOk ? 'up' : 'down',
       schema,
       uptime: Math.round(process.uptime()),
+      cache: listCache.stats(),
       time: new Date().toISOString(),
     }
   })
