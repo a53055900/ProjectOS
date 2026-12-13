@@ -131,6 +131,23 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 
+/**
+ * 业务专用接口的统一出口（回款登记、项目重算等）。
+ * 复用同一套 header 装配：工作区、CSRF、幂等键、401 失效广播，
+ * 因此业务侧不需要自己拼 fetch，也不会漏掉幂等键导致重试重复记账。
+ */
+export async function apiPost<T>(path: string, body?: unknown, headersInit?: Record<string, string>): Promise<T> {
+  return request<T>(path, {
+    method: 'POST',
+    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: headersInit,
+  })
+}
+
+export async function apiGet<T>(path: string): Promise<T> {
+  return request<T>(path, { method: 'GET' })
+}
+
 /** 403 且不是「还没设密码」——属于模块权限，读路径按空数据处理 */
 function isModuleForbidden(e: unknown): boolean {
   return e instanceof RemoteError && e.status === 403 && e.code !== 'PASSWORD_SETUP_REQUIRED'

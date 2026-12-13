@@ -55,6 +55,101 @@ function filterableFields(resource: string): Set<string> {
   return idxFields
 }
 
+/* ============================================================
+   入参校验（P1）：类型、长度、数值范围、引用存在性
+   目标不是做「全字段 schema」，而是把会污染数据的输入挡在库外：
+   - 20 位数字当名字存成 1.2345678901234567e19（精度丢失）
+   - -500 的金额、4000 字的名称
+   - 引用不存在的项目 id，产生孤儿行
+   ============================================================ */
+
+/** 引用关系：资源 → 字段 → 目标表。只列「父子必须存在」的强引用 */
+const REFERENCE_MAP: Record<string, Record<string, string>> = {
+  contracts: { projectId: 'projects' },
+  payments: { contractId: 'contracts', projectId: 'projects' },
+  tasks: { projectId: 'projects', ownerId: 'employees' },
+  bomItems: { projectId: 'projects' },
+  reports: { projectId: 'projects', employeeId: 'employees' },
+  workQty: { projectId: 'projects', reportId: 'reports' },
+  workRecords: { projectId: 'projects' },
+  devices: { projectId: 'projects' },
+  tickets: { projectId: 'projects', deviceId: 'devices' },
+  costs: { projectId: 'projects' },
+  orders: { projectId: 'projects' },
+  settlements: { projectId: 'projects' },
+  subcontractors: { projectId: 'projects' },
+  laborEntries: { projectId: 'projects', subcontractorId: 'subcontractors' },
+  photos: { projectId: 'projects' },
+}
+
+const MONEY_RE = /(amount|price|cost|budget|fee|paid|received|submitted|approved)/i
+const NAME_RE = /^(name|title|code|customerName|supplierName|contractor)$/i
+const LONG_RE = /^(content|description|remark|problems|planTomorrow|conclusion|address)$/i
+
+function textLimit(field: string): number {
+  if (NAME_RE.test(field)) return 200
+  if (LONG_RE.test(field)) return 20000
+  return 5000
+}
+
+/**
+ * 归一 + 校验。返回 { entity } 或 { error }。
+ * 只处理请求里出现的字段，未出现的保持不动（PATCH 语义）。
+ */
+function normalizeEntity(def: { cols: { name: string; type: string }[] }, raw: Entity): { entity: Entity } | { error: { code: string; message: string } } {
+  const out: Entity = {}
+  const byName = new Map(def.cols.map((c) => [c.name, c]))
+  for (const [k, v] of Object.entries(raw)) {
+    if (v === undefined) continue
+    const col = byName.get(k)
+    // 未声明字段不落库（宁可丢弃，也不要写入来路不明的列）
+    if (!col) continue
+    if (col.type === 'real' || col.type === 'int') {
+      if (v === null || v === '') { out[k] = null; continue }
+      const num = typeof v === 'number' ? v : Number(v)
+      if (!Number.isFinite(num)) return { error: { code: 'VALUE_NOT_NUMBER', message: `字段 ${k} 必须是数字` } }
+      if (Math.abs(num) > 1e12) return { error: { code: 'VALUE_OUT_OF_RANGE', message: `字段 ${k} 超出可表示范围` } }
+      if (MONEY_RE.test(k) && num < 0) return { error: { code: 'VALUE_OUT_OF_RANGE', message: `字段 ${k} 不能为负数` } }
+      out[k] = col.type === 'int' ? Math.round(num) : num
+    } else if (col.type === 'bool') {
+      out[k] = v === true || v === 1 || v === '1' ? 1 : 0
+    } else if (col.type === 'json') {
+      out[k] = v
+    } else {
+      const s = typeof v === 'string' ? v : String(v)
+      const limit = textLimit(k)
+      if (s.length > limit) {
+        return { error: { code: 'VALUE_TOO_LONG', message: `字段 ${k} 超过 ${limit} 字上限（当前 ${s.length}）` } }
+      }
+      out[k] = s
+    }
+  }
+  // 时间戳不是表列，但迁移/导入需要原样保留客户端给的值（无损往返）
+  for (const k of ['createdAt', 'updatedAt']) {
+    const v = raw[k]
+    if (typeof v === 'string' && v.length <= 40) out[k] = v
+  }
+  return { entity: out }
+}
+
+/** 引用校验：值非空时必须指向一条未删除的父记录 */
+function validateReferences(
+  db: import('better-sqlite3').Database,
+  resource: string,
+  entity: Entity,
+): { code: string; message: string; status: number } | null {
+  const map = REFERENCE_MAP[resource]
+  if (!map) return null
+  for (const [field, table] of Object.entries(map)) {
+    if (!(field in entity)) continue
+    const value = entity[field]
+    if (value === null || value === '') continue
+    const hit = db.prepare(`SELECT id FROM ${table} WHERE id = ? AND "deletedAt" IS NULL`).get(String(value))
+    if (!hit) return { code: 'REFERENCE_INVALID', message: `字段 ${field} 指向的${table}记录不存在`, status: 400 }
+  }
+  return null
+}
+
 function quoted(name: string): string {
   return `"${name.replace(/"/g, '""')}"`
 }
@@ -130,8 +225,13 @@ export async function registerResourceRoutes(app: FastifyInstance) {
           if (!changed.changes) throw new Error('记录不存在')
           return { id: op.id, deletedAt: now }
         }
-        const entity = op.entity
-        if (!entity?.id) throw new Error('操作缺少实体 id')
+        const raw = op.entity
+        if (!raw?.id) throw new Error('操作缺少实体 id')
+        const norm = normalizeEntity(def, raw)
+        if ('error' in norm) throw new Error(norm.error.message)
+        const entity: Entity = { ...norm.entity, id: raw.id }
+        const refRule = validateReferences(db, op.resource, entity)
+        if (refRule) throw new Error(refRule.message)
         const rule = validateBusinessRules(db, op.resource, entity, String(entity.id))
         if (rule) throw new Error(rule.message)
         const row = entityToRow(def, entity)
@@ -340,7 +440,12 @@ export async function registerResourceRoutes(app: FastifyInstance) {
       if (!body.id || typeof body.id !== 'string') {
         return err(rep, 400, 'VALIDATION_FAILED', '缺少 id')
       }
-      const businessRule = validateBusinessRules(db, resource, body, body.id)
+      const norm = normalizeEntity(def, body)
+      if ('error' in norm) return err(rep, 400, norm.error.code, norm.error.message)
+      const entity: Entity = { ...norm.entity, id: body.id }
+      const refRule = validateReferences(db, resource, entity)
+      if (refRule) return err(rep, refRule.status, refRule.code, refRule.message)
+      const businessRule = validateBusinessRules(db, resource, entity, body.id)
       if (businessRule) return err(rep, businessRule.status, businessRule.code, businessRule.message)
       // If-None-Match: * —— 已存在则拒绝，避免重试产生重复
       const exists = db.prepare(`SELECT id FROM ${quoted(def.name)} WHERE id = ?`).get(body.id)
@@ -348,7 +453,7 @@ export async function registerResourceRoutes(app: FastifyInstance) {
         return err(rep, 409, 'VERSION_CONFLICT', '记录已存在')
       }
 
-      const row = entityToRow(def, body)
+      const row = entityToRow(def, entity)
       const stmt = db.prepare(
         `INSERT INTO ${quoted(def.name)} (${columnList(def)}) VALUES (${columnList(def).split(',').map(() => '?').join(',')})
          ON CONFLICT(id) DO UPDATE SET ${conflictSet(def)}`,
@@ -358,12 +463,12 @@ export async function registerResourceRoutes(app: FastifyInstance) {
       } catch (e) {
         return err(rep, 400, 'VALIDATION_FAILED', e instanceof Error ? e.message : String(e))
       }
-      upsertMultivalue(db, def.name, body)
+      upsertMultivalue(db, def.name, entity)
 
       const saved = db.prepare(`SELECT * FROM ${quoted(def.name)} WHERE id = ?`).get(body.id) as Row
-      const entity = rowToEntity(def, saved)
-      saveIdempotent(db, req.headers['idempotency-key'], 'POST', `/api/v1/${resource}`, 201, entity)
-      return rep.status(201).send(entity)
+      const savedEntity = rowToEntity(def, saved)
+      saveIdempotent(db, req.headers['idempotency-key'], 'POST', `/api/v1/${resource}`, 201, savedEntity)
+      return rep.status(201).send(savedEntity)
     },
   )
 
@@ -393,7 +498,11 @@ export async function registerResourceRoutes(app: FastifyInstance) {
         }
       }
 
-      const merged: Entity = { ...rowToEntity(def, cur), ...(req.body ?? {}), id: req.params.id }
+      const norm = normalizeEntity(def, req.body ?? {})
+      if ('error' in norm) return err(rep, 400, norm.error.code, norm.error.message)
+      const refRule = validateReferences(db, req.params.resource, norm.entity)
+      if (refRule) return err(rep, refRule.status, refRule.code, refRule.message)
+      const merged: Entity = { ...rowToEntity(def, cur), ...norm.entity, id: req.params.id }
       const businessRule = validateBusinessRules(db, req.params.resource, merged, req.params.id)
       if (businessRule) return err(rep, businessRule.status, businessRule.code, businessRule.message)
       const row = entityToRow(def, merged)

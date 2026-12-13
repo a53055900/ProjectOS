@@ -91,6 +91,8 @@ const payOpen = ref(false)
 const paying = ref<Payment | null>(null)
 const payForm = ref({ amount: 0, date: TODAY(), remark: '' })
 const payErr = ref('')
+/** 提交锁：双击/连点只发一次请求，这是客户端的第一道防重（服务端幂等是第二道） */
+const paySubmitting = ref(false)
 
 function openReceive(p: Payment) {
   paying.value = p
@@ -101,15 +103,28 @@ function openReceive(p: Payment) {
 
 async function submitReceive() {
   const p = paying.value
-  if (!p) return
+  if (!p || paySubmitting.value) return
   const rest = n2(p.amount - p.received)
   const amt = n2(Number(payForm.value.amount) || 0)
   if (amt <= 0) return (payErr.value = '回款金额要大于 0')
   if (amt > rest + 0.001) return (payErr.value = `本次最多可收 ${money(rest)}`)
-  await paymentService.receive(p.id, amt, payForm.value.date || TODAY())
-  toast.ok('已登记回款', `${money(amt)}${amt < rest ? `，还剩 ${money(n2(rest - amt))} 未收` : '，该笔已结清'}`)
-  payOpen.value = false
-  await load()
+  paySubmitting.value = true
+  payErr.value = ''
+  try {
+    const r = await paymentService.receive(p.id, amt, payForm.value.date || TODAY())
+    toast.ok(
+      '已登记回款',
+      `${money(r.applied)}${r.settled ? '，该笔已结清' : `，还剩 ${money(r.remaining)} 未收`}`,
+    )
+    payOpen.value = false
+    await load()
+  } catch (e) {
+    // 失败必须让用户看见：旧版把异常吞在 await 后面，界面只会"没反应"
+    payErr.value = e instanceof Error ? e.message : '登记失败，请刷新后重试'
+    await load()
+  } finally {
+    paySubmitting.value = false
+  }
 }
 
 /* ----------------------------- 账龄分析 ----------------------------- */
@@ -423,8 +438,8 @@ function doExport() {
         <GlassInput v-model="payForm.remark" label="备注" placeholder="选填，如 转账 / 承兑 / 现金" />
         <p v-if="payErr" class="text-[12px] text-risk">{{ payErr }}</p>
         <div class="flex items-center gap-2 pt-1">
-          <GlassButton class="flex-1" @click="submitReceive">
-            <Wallet class="h-4 w-4" />确认登记
+          <GlassButton class="flex-1" :disabled="paySubmitting" @click="submitReceive">
+            <Wallet class="h-4 w-4" />{{ paySubmitting ? '提交中…' : '确认登记' }}
           </GlassButton>
           <GlassButton variant="ghost" @click="payOpen = false">取消</GlassButton>
         </div>

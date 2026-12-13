@@ -5,6 +5,30 @@ import path from 'node:path'
 import { SCHEMA_SQL } from './schema.js'
 import { ensureColumns } from './migrate.js'
 
+/** 尽力把数据文件收紧到 0600；非 root 或跨挂载失败时不影响启动 */
+function hardenFileMode(file: string): void {
+  for (const f of [file, `${file}-wal`, `${file}-shm`]) {
+    try {
+      fs.chmodSync(f, 0o600)
+    } catch {
+      /* 文件还没生成或权限不足，忽略 */
+    }
+  }
+}
+
+/**
+ * 清理过期幂等记录（默认 24 小时）。
+ * _idempotency 只承担「重试不重复记账」，历史值没有任何业务用途。
+ */
+function sweepIdempotency(db: Database.Database): void {
+  try {
+    const cutoff = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+    db.prepare('DELETE FROM _idempotency WHERE createdAt < ?').run(cutoff)
+  } catch {
+    /* 老库没有该表时忽略 */
+  }
+}
+
 export interface WorkspaceDbContext {
   id: string
   name: string
@@ -92,6 +116,15 @@ export class WorkspaceStore {
     return this.open(record)
   }
 
+  /** 健康检查用：拿到默认（优先 legacy）工作区的库句柄，不建新库 */
+  defaultDb(): Database.Database | null {
+    const record = this.registry
+      .prepare("SELECT id FROM workspaces WHERE status = 'active' ORDER BY (id = 'legacy') DESC, createdAt ASC LIMIT 1")
+      .get() as { id: string } | undefined
+    if (!record) return null
+    return this.resolve(record.id).db
+  }
+
   close(): void {
     for (const context of this.connections.values()) context.db.close()
     this.connections.clear()
@@ -111,6 +144,10 @@ export class WorkspaceStore {
     db.pragma('busy_timeout = 5000')
     db.exec(SCHEMA_SQL)
     ensureColumns(db)
+    // 数据文件只给运行账户读写：同机其他用户不应能整份拷走业务库（V3 实测 0644）
+    hardenFileMode(dbPath)
+    // 幂等表只用于 24 小时内的重放保护，过期行留着只会无限增长
+    sweepIdempotency(db)
     const context = { id: record.id, name: record.name, db, filesDir }
     this.connections.set(record.id, context)
     return context

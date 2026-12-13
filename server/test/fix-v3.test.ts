@@ -218,7 +218,9 @@ describe('P2-4 管理接口不泄露内部路径', () => {
     const r = await app.inject({ method: 'GET', url: '/health' })
     expect(r.statusCode).toBe(200)
     const body = j(r)
-    expect(Object.keys(body).sort()).toEqual(['status', 'time'])
+    // 只允许存活/依赖状态类字段；任何路径、版本、主机名都不应外露
+    expect(Object.keys(body).sort()).toEqual(['db', 'schema', 'status', 'time', 'uptime'])
+    expect(JSON.stringify(body)).not.toMatch(/projectos\.db|\/var\/lib|127\.0\.0\.1|password/i)
   })
 
   it('admin/health 不含数据库文件路径 / 数据目录路径', async () => {

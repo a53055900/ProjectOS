@@ -16,6 +16,8 @@ function canEditModule(module: 'cost' | 'employee' | 'project'): boolean {
 import { auditService } from '@/services/auditService'
 import { addDays, clamp, n2, TODAY } from '@/utils'
 import { DEFAULT_PHASE_WEIGHT } from '@/constants'
+import { dataMode } from '@/data/mode'
+import { apiPost } from '@/data/remote'
 import type { BomItem, Device, Project, Task } from '@/models'
 
 /** 已到货 / 已安装 / 已调试 / 已验收 的状态集合 */
@@ -436,6 +438,20 @@ export async function computeAutoProgress(projectId: string): Promise<number> {
 
 /** 重算并写回项目（含阶段进度回写 + 留痕） */
 export async function recalcProjectProgress(projectId: string, operator?: { id?: string; name?: string }): Promise<number> {
+  /**
+   * 服务端优先（P0）：进度是多家终端共写的一列，前端算完再「整对象 put」回去，
+   * 等于用一份可能过期的快照覆盖别人刚写的值（关页面漏更新、两人同时改互相抹）。
+   * 生产环境直接让服务端算并只 UPDATE 该改的列；本地模式（仅测试）保留原实现。
+   */
+  if (dataMode.value !== 'local') {
+    try {
+      const r = await apiPost<{ progress: number }>(`/projects/${encodeURIComponent(projectId)}/recalc`)
+      return r.progress
+    } catch (e) {
+      console.warn('[automation] 服务端重算失败', e)
+      return 0
+    }
+  }
   const [project, tasks] = await Promise.all([db.projects.get(projectId), db.tasks.where('projectId').equals(projectId).toArray()])
   if (!project) return 0
   const live = tasks.filter((t) => t.status !== 'canceled')

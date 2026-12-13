@@ -13,6 +13,7 @@ import { registerAggregateRoutes } from './routes/aggregate.js'
 import { registerFileRoutes } from './routes/files.js'
 import { registerMigrationRoutes } from './routes/migration.js'
 import { registerResourceRoutes } from './routes/resources.js'
+import { registerOpsRoutes } from './routes/ops.js'
 import { registerAuthRoutes } from './routes/auth.js'
 import { AuthStore } from './auth/store.js'
 import { installAuthHook, installWorkspaceHook } from './auth/http.js'
@@ -71,8 +72,11 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
     if (!text) return done(null, {})
     try {
       done(null, JSON.parse(text))
-    } catch (e) {
-      done(e instanceof Error ? e : new Error('Invalid JSON'), undefined)
+    } catch {
+      // 客户端提交了坏 JSON 是「请求写错了」，不是服务端故障：
+      // 显式给 400，避免落进全局 500 处理把客户端错误报成系统故障（V3 实测项）
+      const e = Object.assign(new Error('请求体不是合法 JSON'), { statusCode: 400, code: 'INVALID_JSON' })
+      done(e as Error, undefined)
     }
   })
 
@@ -89,13 +93,35 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   })
 
   // 存活探针（不带版本前缀，便于反向代理 / LB 使用）
-  app.get('/health', async () => ({ status: 'ok', time: new Date().toISOString() }))
+  // 加一次真实读库：只回 {status:ok} 而数据库已损坏的「假存活」会骗过监控
+  app.get('/health', async () => {
+    let dbOk = true
+    let schema = 0
+    try {
+      const probe = (app as FastifyInstance & { workspaceStore?: WorkspaceStore }).workspaceStore
+      const db = probe?.defaultDb?.()
+      if (db) {
+        schema = Number((db.prepare('PRAGMA user_version').get() as { user_version?: number } | undefined)?.user_version ?? 0)
+        db.prepare('SELECT 1').get()
+      }
+    } catch {
+      dbOk = false
+    }
+    return {
+      status: dbOk ? 'ok' : 'degraded',
+      db: dbOk ? 'up' : 'down',
+      schema,
+      uptime: Math.round(process.uptime()),
+      time: new Date().toISOString(),
+    }
+  })
 
   // 注册顺序：先静态路径的专用路由，再挂 /:resource 通配，避免通配抢占
   await registerAdminRoutes(app)
   await registerAggregateRoutes(app)
   await registerFileRoutes(app)
   await registerMigrationRoutes(app)
+  await registerOpsRoutes(app)
   await registerResourceRoutes(app)
 
   app.setNotFoundHandler((req, rep) => {

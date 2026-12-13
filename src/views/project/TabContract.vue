@@ -102,12 +102,21 @@ async function savePay() {
   await load()
 }
 
+const receivingId = ref('')
+
 async function receive(p: Payment) {
   const rest = n2(p.amount - p.received)
-  if (rest <= 0) return
-  await paymentService.receive(p.id, rest)
-  toast.ok('已登记收款', money(rest))
-  await load()
+  if (rest <= 0 || receivingId.value) return
+  receivingId.value = p.id
+  try {
+    const r = await paymentService.receive(p.id, rest)
+    toast.ok('已登记收款', money(r.applied))
+    await load()
+  } catch (e) {
+    toast.err?.('登记失败', e instanceof Error ? e.message : '请刷新后重试')
+  } finally {
+    receivingId.value = ''
+  }
 }
 
 const totalAmount = () => n2(payments.value.reduce((a, p) => a + p.amount, 0))
