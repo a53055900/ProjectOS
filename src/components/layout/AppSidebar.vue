@@ -175,7 +175,7 @@ function switchProject(id?: string | number) {
     <div class="glass glass-strong flex h-full flex-col overflow-hidden rounded-[26px]">
       <!-- Logo：只在手机抽屉里显示；桌面顶栏已有品牌区 -->
       <div v-if="!isSection" class="flex items-center gap-2.5 px-4 pt-5 pb-3">
-        <div class="relative h-10 w-14 shrink-0">
+        <div class="relative h-11 w-[74px] shrink-0">
           <img src="/brand/logo-mark-onlight.png" alt="天讯未来科技" class="logo-light absolute inset-0 h-full w-full object-contain" />
           <img src="/brand/logo-mark.png" alt="" aria-hidden="true" class="logo-dark absolute inset-0 h-full w-full object-contain" />
         </div>

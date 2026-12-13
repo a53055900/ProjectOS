@@ -79,7 +79,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 
     <!-- 品牌：顶栏左侧固定，不再和页面标题重复 -->
     <RouterLink to="/" class="focus-ring flex shrink-0 items-center gap-2.5 rounded-[14px] pr-1">
-      <span class="relative h-10 w-14 shrink-0">
+      <span class="relative h-11 w-[74px] shrink-0">
         <img src="/brand/logo-mark-onlight.png" alt="天讯未来科技" class="logo-light absolute inset-0 h-full w-full object-contain" />
         <img src="/brand/logo-mark.png" alt="" aria-hidden="true" class="logo-dark absolute inset-0 h-full w-full object-contain" />
       </span>
