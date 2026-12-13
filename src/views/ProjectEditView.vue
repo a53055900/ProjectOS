@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 项目新建 / 编辑页（P0-1 + P0-2：修复原来跳转 /projects/:id/edit 的死链） */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
@@ -87,11 +87,13 @@ onMounted(load)
 useShortcuts({ onSave: () => fireSave() })
 // 监听 fireSave 事件防止重复保存
 let saving = false
-window.addEventListener('wb:request-save', () => {
+function onRequestSave() {
   if (saving) return
   saving = true
   save().finally(() => (saving = false))
-})
+}
+onMounted(() => window.addEventListener('wb:request-save', onRequestSave))
+onBeforeUnmount(() => window.removeEventListener('wb:request-save', onRequestSave))
 watch(id, load)
 
 const projectFormRef = ref<InstanceType<typeof ProjectForm> | null>(null)
