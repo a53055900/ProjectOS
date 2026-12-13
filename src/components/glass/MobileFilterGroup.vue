@@ -81,7 +81,7 @@ function hide() {
     <Teleport to="body">
       <div
         v-if="open"
-        class="fixed inset-x-0 bottom-0 z-[126] flex max-h-[82dvh] flex-col overflow-hidden rounded-t-[26px] border border-glass-line bg-surface-1 shadow-float sm:hidden"
+        class="glass glass-strong fixed inset-x-0 bottom-0 z-[126] flex max-h-[82dvh] flex-col overflow-hidden rounded-t-[26px] border border-glass-line shadow-float sm:hidden"
         role="dialog"
         aria-modal="true"
         :aria-label="title"
@@ -108,7 +108,7 @@ function hide() {
             <slot />
           </div>
         </div>
-        <div class="hairline-t flex shrink-0 items-center gap-2 bg-nv-1 px-4 py-3">
+        <div class="hairline-t flex shrink-0 items-center gap-2 px-4 py-3">
           <button
             v-if="resettable"
             type="button"

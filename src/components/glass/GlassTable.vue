@@ -381,7 +381,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
         </span>
         <div class="flex items-center gap-1.5">
           <select
-            class="focus-ring rounded-lg border border-hairline bg-surface-1 px-1.5 py-1 text-[12px] text-ink-2"
+            class="focus-ring rounded-lg border border-black/10 bg-bg-raise px-1.5 py-1 text-[12px] text-ink-2"
             :value="clientPer"
             aria-label="每页显示条数"
             @change="setClientPer(Number(($event.target as HTMLSelectElement).value))"
@@ -431,7 +431,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
         </button>
       </slot>
       <GlassEmpty v-if="!loading && !sortedRows.length" :compact="true" :text="emptyText" />
-      <div v-if="clientPaging" class="flex items-center justify-between rounded-2xl border border-hairline bg-surface-1 px-3 py-2">
+      <div v-if="clientPaging" class="flex items-center justify-between rounded-2xl border border-black/5 bg-bg-raise px-3 py-2 dark:border-white/10">
         <span class="text-[12px] text-ink-3">共 {{ sortedRows.length }} 条 · {{ clientPage }}/{{ clientPages }} 页</span>
         <div class="flex items-center gap-1.5">
           <GlassButton size="xs" :disabled="clientPage <= 1" @click="goClientPage(clientPage - 1)">上一页</GlassButton>

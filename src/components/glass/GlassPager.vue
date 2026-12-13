@@ -34,7 +34,7 @@ function setPer(e: Event) {
 <template>
   <div
     v-if="visible"
-    class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-hairline bg-surface-1 px-3 py-2 md:rounded-none md:border-0 md:border-t md:border-hairline md:bg-transparent md:px-4 md:py-2.5"
+    class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/5 bg-bg-raise px-3 py-2 dark:border-white/10 md:rounded-none md:border-0 md:border-t md:border-black/5 md:bg-transparent md:px-4 md:py-2.5"
   >
     <span class="text-[12px] text-ink-3">
       共 <strong class="text-ink-1">{{ total }}</strong> 条 · 第 {{ page }} / {{ pages }} 页
@@ -42,7 +42,7 @@ function setPer(e: Event) {
     <div class="flex items-center gap-1.5">
       <select
         v-if="!compact"
-        class="focus-ring hidden rounded-lg border border-hairline bg-surface-1 px-1.5 py-1 text-[12px] text-ink-2 md:block"
+        class="focus-ring hidden rounded-lg border border-black/10 bg-bg-raise px-1.5 py-1 text-[12px] text-ink-2 md:block"
         :value="per"
         aria-label="每页显示条数"
         @change="setPer"
