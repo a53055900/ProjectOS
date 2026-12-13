@@ -214,21 +214,29 @@ watch(projectId, load)
           </div>
         </div>
 
-        <div class="mt-4 flex flex-wrap items-center gap-3">
-          <GlassAvatar :name="empName(project.ownerId)" :hue="empOf(project.ownerId)?.avatarHue ?? 210" :size="28" />
-          <div class="min-w-0 flex-1">
-            <p class="text-[12.5px] text-ink-2">
+        <div class="mt-4 space-y-2.5">
+          <div class="flex items-start gap-2.5">
+            <GlassAvatar
+              :name="empName(project.ownerId)"
+              :hue="empOf(project.ownerId)?.avatarHue ?? 210"
+              :size="28"
+              class="mt-0.5 shrink-0"
+            />
+            <!-- 负责人与锁定说明：允许整段换行，不再被右侧按钮挤成一字一列 -->
+            <p class="min-w-0 flex-1 text-[12.5px] leading-5 text-ink-2">
               {{ empName(project.ownerId) }} · 项目负责人
-              <span v-if="project.progressMode === 'manual'" class="ml-2 text-[12px] text-warn">
+              <span v-if="project.progressMode === 'manual'" class="text-[12px] text-warn">
                 进度已人工锁定（自动值 {{ project.autoProgress ?? 0 }}%）
               </span>
             </p>
           </div>
-          <GlassButton size="sm" variant="ghost" @click="recalcNow">重算进度</GlassButton>
-          <GlassButton size="sm" variant="secondary" @click="router.push(`/projects/${project.id}/edit`)">
-            编辑项目
-          </GlassButton>
-          <GlassButton size="sm" tone="risk" @click="archiveProject">归档项目</GlassButton>
+          <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+            <GlassButton size="sm" variant="ghost" @click="recalcNow">重算进度</GlassButton>
+            <GlassButton size="sm" variant="secondary" @click="router.push(`/projects/${project.id}/edit`)">
+              编辑项目
+            </GlassButton>
+            <GlassButton size="sm" tone="risk" @click="archiveProject">归档项目</GlassButton>
+          </div>
         </div>
       </GlassCard>
 

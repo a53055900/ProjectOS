@@ -21,6 +21,7 @@ import { useAppStore } from '@/stores/app'
 import { dashboardService } from '@/services/dashboardService'
 import { useTheme } from '@/composables/useTheme'
 import { useToast } from '@/composables/useToast'
+import { useTodoDone } from '@/composables/useTodoDone'
 import { connectionState } from '@/data/connection'
 
 const route = useRoute()
@@ -28,7 +29,10 @@ const router = useRouter()
 const app = useAppStore()
 const { err: toastErr } = useToast()
 
-const todos = ref(0)
+const { doneMap } = useTodoDone()
+const todoList = ref<Awaited<ReturnType<typeof dashboardService.todos>>>([])
+/* 角标＝未处理条数：已标记处理的要从这里扣掉，否则和待办中心对不上 */
+const undoneCount = computed(() => todoList.value.filter((t) => !doneMap.value[t.id]).length)
 const connectionLabel = computed(() => ({ online: '服务器已连接', degraded: '服务器响应较慢', offline: '服务器连接中断' }[connectionState.value]))
 const quickAddOpen = ref(false)
 const searchOpen = computed({
@@ -37,8 +41,7 @@ const searchOpen = computed({
 })
 
 async function loadTodos() {
-  const list = await dashboardService.todos()
-  todos.value = list.length
+  todoList.value = await dashboardService.todos()
 }
 
 onMounted(async () => {
@@ -203,7 +206,7 @@ function ptrEnd() {
 
     <!-- 整页玻璃托盘：顶栏一级导航 + 左侧二级菜单 + 内容区 -->
     <div class="app-frame flex h-full flex-col rounded-none p-0 sm:m-3 sm:h-[calc(100%-1.5rem)] sm:rounded-[28px]">
-      <TopBar :todo-count="todos" @quick-add="quickAddOpen = true" />
+      <TopBar :todo-count="undoneCount" @quick-add="quickAddOpen = true" />
 
       <div class="flex min-h-0 flex-1">
         <!-- 桌面：只显示当前一级下的二级菜单 -->

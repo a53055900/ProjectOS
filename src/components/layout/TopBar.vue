@@ -12,6 +12,7 @@ import GlassInput from '@/components/glass/GlassInput.vue'
 import { dashboardService } from '@/services/dashboardService'
 import type { TodoItem } from '@/models'
 import PrimaryNav from './PrimaryNav.vue'
+import { useTodoDone } from '@/composables/useTodoDone'
 
 const props = defineProps<{ todoCount?: number }>()
 const emit = defineEmits<{ quickAdd: [] }>()
@@ -35,8 +36,11 @@ const bellLoading = ref(false)
 const items = ref<TodoItem[]>([])
 const bellRoot = ref<HTMLElement | null>(null)
 
-const highCount = computed(() => items.value.filter((i) => i.priority === 'high').length)
-const topItems = computed(() => items.value.slice(0, 6))
+/* 与待办中心共用「已处理」状态：处理过的条目不再出现在铃铛里，数字才对得上 */
+const { doneMap } = useTodoDone()
+const openItems = computed(() => items.value.filter((i) => !doneMap.value[i.id]))
+const highCount = computed(() => openItems.value.filter((i) => i.priority === 'high').length)
+const topItems = computed(() => openItems.value.slice(0, 6))
 
 async function toggleBell() {
   bellOpen.value = !bellOpen.value
@@ -139,12 +143,12 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
       <Transition name="v-fade">
         <div
           v-if="bellOpen"
-          class="glass glass-strong absolute right-0 top-11 z-50 w-[320px] overflow-hidden rounded-2xl p-0 shadow-xl sm:w-[360px]"
+          class="glass glass-opaque absolute right-0 top-11 z-50 w-[min(320px,calc(100vw-80px))] overflow-hidden rounded-2xl p-0 shadow-xl"
         >
           <div class="flex items-center justify-between border-b border-glass-line px-4 py-2.5">
             <div class="flex items-center gap-1.5">
               <span class="text-[13px] font-semibold text-ink-1">通知与待办</span>
-              <span v-if="items.length" class="rounded-full bg-nv-4 px-1.5 text-[12px] text-ink-3">{{ items.length }}</span>
+              <span v-if="openItems.length" class="rounded-full bg-nv-4 px-1.5 text-[12px] text-ink-3">{{ openItems.length }}</span>
             </div>
             <span v-if="highCount" class="text-[12px] text-risk">{{ highCount }} 条紧急</span>
           </div>
@@ -154,7 +158,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
             <Check class="h-5 w-5 text-ok" />
             <p class="text-[12.5px] text-ink-3">今天没有待处理事项</p>
           </div>
-          <ul v-else class="max-h-[320px] overflow-y-auto scroll-thin">
+          <ul v-else class="fade-b max-h-[320px] overflow-y-auto scroll-thin">
             <li v-for="t in topItems" :key="t.id">
               <button
                 type="button"

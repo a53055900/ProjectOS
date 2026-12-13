@@ -11,6 +11,7 @@ import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
 import { useToast } from '@/composables/useToast'
 import { dashboardService } from '@/services/dashboardService'
+import { useTodoDone } from '@/composables/useTodoDone'
 import { PRIORITY, labelOf, type Option } from '@/constants'
 import type { Priority, TodoItem, TodoKind } from '@/models'
 import {
@@ -33,31 +34,20 @@ const filter = ref<'all' | Priority | 'done'>('all')
 /**
  * 已处理：待办本身是「聚合视图」，处理后原始事项可能还在（如未结案的问题），
  * 因此把「已处理」记在本地（服务器不可用时也不会丢），点进已处理列表能跳回原页面。
+ * 这份状态与顶部铃铛、角标共用，避免三处口径不一致。
  */
-const DONE_KEY = 'projectos.todo.done'
-const doneMap = ref<Record<string, string>>({})
+const { doneMap, markDone: markDoneId, undoDone: undoDoneId, prune } = useTodoDone()
 
-function loadDone() {
-  try { doneMap.value = JSON.parse(localStorage.getItem(DONE_KEY) || '{}') as Record<string, string> } catch { doneMap.value = {} }
-}
-function saveDone() {
-  try { localStorage.setItem(DONE_KEY, JSON.stringify(doneMap.value)) } catch (e) { console.warn('[todo] 已处理同步失败，本轮保留本地展示', e) }
-}
 function markDone(t: TodoItem, e?: Event) {
   e?.stopPropagation()
-  doneMap.value = { ...doneMap.value, [t.id]: new Date().toISOString() }
-  saveDone()
+  markDoneId(t.id)
   ok('已处理')
 }
 function undoDone(t: TodoItem, e?: Event) {
   e?.stopPropagation()
-  const next = { ...doneMap.value }
-  delete next[t.id]
-  doneMap.value = next
-  saveDone()
+  undoDoneId(t.id)
   ok('已恢复为待办')
 }
-
 const PRI_TONE = { high: 'risk', medium: 'warn', low: 'idle' } as const
 const KIND_ICON: Record<TodoKind, any> = {
   projectDelay: AlertTriangle,
@@ -102,8 +92,8 @@ const filtered = computed(() => {
 })
 
 onMounted(async () => {
-  loadDone()
   todos.value = await dashboardService.todos()
+  prune(todos.value.map((t) => t.id))
   loading.value = false
 })
 
@@ -243,11 +233,20 @@ function go(t: TodoItem) {
       </div>
     </div>
 
+    <!-- 空态分三种：真空、已全部处理、筛选后为空，避免「明明铃铛有数、这里说没有」 -->
     <GlassEmpty
       v-if="!filtered.length && !loading"
-      :text="filter === 'done' ? '暂无已处理记录' : '恭喜，没有待办事项'"
-      :hint="filter === 'done' ? '处理完成的待办会保留在这里，可点击跳回对应项目' : '项目运行良好'"
-    />
+      :text="filter === 'done' ? '暂无已处理记录'
+        : counts.total === 0 && counts.done > 0 ? `当前 ${counts.done} 条待办都已处理`
+        : filter === 'all' ? '恭喜，没有待办事项' : '这个优先级下暂无待办'"
+      :hint="filter === 'done'
+        ? '处理完成的待办会保留在这里，可点击跳回对应项目'
+        : counts.total === 0 && counts.done > 0 ? '在「已处理」页签里可以一键恢复为待办' : '项目运行良好'"
+    >
+      <GlassButton v-if="counts.done > 0 && filter !== 'done'" variant="ghost" size="sm" @click="filter = 'done'">
+        查看已处理（{{ counts.done }}）
+      </GlassButton>
+    </GlassEmpty>
 
     <GlassCard v-else-if="mode === 'list'" padding="sm">
     <div class="grid gap-1.5">
