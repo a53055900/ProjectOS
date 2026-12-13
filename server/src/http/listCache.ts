@@ -84,9 +84,12 @@ export class ListCache {
       return n
     }
     const marker = `/api/v1/${resource}`
+    // settings 是纯界面偏好（主题、侧栏、上次停留位置），与业务数据无关：
+    // 切页时它每次都会写一次，若牵连报表/聚合就白清了
+    const related = resource === 'settings' ? [] : RELATED
     let n = 0
     for (const key of [...this.map.keys()]) {
-      if (key.includes(marker) || RELATED.some((m) => key.includes(m))) {
+      if (key.includes(marker) || related.some((m) => key.includes(m))) {
         this.map.delete(key)
         n += 1
       }

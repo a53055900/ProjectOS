@@ -43,6 +43,7 @@ function buildTinyApp(cache: ListCache) {
     return { ok: true }
   })
   app.patch('/api/v1/settings/app', async () => ({ ok: true }))
+  app.get('/api/v1/reports', async () => ({ rows: rows.length }))
   app.get('/api/v1/auth/session', async () => ({ user: ctx.username }))
   return {
     app,
@@ -135,6 +136,13 @@ describe('GET 短缓存钩子', () => {
     await ctx.app.inject({ method: 'GET', url: '/api/v1/projects' })
     await ctx.app.inject({ method: 'PATCH', url: '/api/v1/settings/app', payload: { lastRoute: 'devices' } })
     const again = await ctx.app.inject({ method: 'GET', url: '/api/v1/projects' })
+    expect(again.headers['x-list-cache']).toBe('hit')
+  })
+
+  it('settings 写入不牵连报表/聚合缓存', async () => {
+    await ctx.app.inject({ method: 'GET', url: '/api/v1/reports?date=2026-12-14' })
+    await ctx.app.inject({ method: 'PATCH', url: '/api/v1/settings/app', payload: { theme: 'dark' } })
+    const again = await ctx.app.inject({ method: 'GET', url: '/api/v1/reports?date=2026-12-14' })
     expect(again.headers['x-list-cache']).toBe('hit')
   })
 

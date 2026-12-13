@@ -86,9 +86,11 @@ export class GetCache {
       return n
     }
     const marker = `/api/v1/${resource}`
+    // settings 只是界面偏好，切页时会频繁写，不该牵连报表/聚合缓存
+    const related = resource === 'settings' ? [] : RELATED
     let n = 0
     for (const key of [...this.map.keys()]) {
-      if (key.includes(marker) || RELATED.some((m) => key.includes(m))) {
+      if (key.includes(marker) || related.some((m) => key.includes(m))) {
         this.map.delete(key)
         n += 1
       }
