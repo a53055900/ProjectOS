@@ -1,6 +1,8 @@
 import { createApp, defineComponent, h } from 'vue'
 import ConnectionGate from './components/auth/ConnectionGate.vue'
 import { logoutFromServer } from './data/serverSession'
+import { setRemoteRecalc } from './automation/rules'
+import { apiPost } from './data/remote'
 import './styles/index.css'
 import './styles/motion.css'
 import './styles/ios26.css'
@@ -56,6 +58,12 @@ const Root = defineComponent({
 })
 
 if (new URLSearchParams(location.search).get('perf') === 'lite') document.documentElement.dataset.perf = 'lite'
+/* 进度重算交给服务端：前端只发一个「请重算」的请求，不再回写整条项目 */
+setRemoteRecalc(async (projectId) => {
+  const r = await apiPost<{ progress: number }>(`/projects/${encodeURIComponent(projectId)}/recalc`)
+  return r.progress
+})
+
 const app = createApp(Root)
 
 /**

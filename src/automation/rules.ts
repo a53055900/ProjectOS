@@ -16,8 +16,18 @@ function canEditModule(module: 'cost' | 'employee' | 'project'): boolean {
 import { auditService } from '@/services/auditService'
 import { addDays, clamp, n2, TODAY } from '@/utils'
 import { DEFAULT_PHASE_WEIGHT } from '@/constants'
-import { dataMode } from '@/data/mode'
-import { apiPost } from '@/data/remote'
+
+/**
+ * 服务端重算的注入点。
+ *
+ * rules.ts 同时被浏览器和服务端（boot 补丁）打包，绝对不能在模块顶层
+ * import 浏览器专属模块（fetch / import.meta.env），否则后端会启动即崩。
+ * 因此这里只留一个可注入的回调，浏览器入口 main.ts 负责注册真实实现。
+ */
+let remoteRecalc: ((projectId: string) => Promise<number>) | null = null
+export function setRemoteRecalc(fn: (projectId: string) => Promise<number>): void {
+  remoteRecalc = fn
+}
 import type { BomItem, Device, Project, Task } from '@/models'
 
 /** 已到货 / 已安装 / 已调试 / 已验收 的状态集合 */
@@ -443,10 +453,9 @@ export async function recalcProjectProgress(projectId: string, operator?: { id?:
    * 等于用一份可能过期的快照覆盖别人刚写的值（关页面漏更新、两人同时改互相抹）。
    * 生产环境直接让服务端算并只 UPDATE 该改的列；本地模式（仅测试）保留原实现。
    */
-  if (dataMode.value !== 'local') {
+  if (remoteRecalc) {
     try {
-      const r = await apiPost<{ progress: number }>(`/projects/${encodeURIComponent(projectId)}/recalc`)
-      return r.progress
+      return await remoteRecalc(projectId)
     } catch (e) {
       console.warn('[automation] 服务端重算失败', e)
       return 0
