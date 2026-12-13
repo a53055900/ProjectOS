@@ -6,7 +6,7 @@
  * 原生 <select> 与卡内绝对定位弹层都会被裁掉——这正是「下拉菜单文字显示不全」的原因。
  * 面板统一挂到 body，按触发器位置定位，并对文本做不换行 + 省略 + title 兜底。
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ChevronDown, Check, Search } from '@lucide/vue'
 
 interface Opt { value: string; label: string; hint?: string; dot?: string }
@@ -115,18 +115,27 @@ function onKey(e: KeyboardEvent) {
 
 function onMove() { if (open.value) place() }
 
-onMounted(() => {
+/* V4：四个全局监听只在展开时挂载，收起即解绑。
+   一个页面常有几十个下拉，常驻挂载会让 window/document 监听器随路由累积。 */
+let bound = false
+function bindGlobal() {
+  if (bound) return
   document.addEventListener('pointerdown', onDocDown, true)
   document.addEventListener('keydown', onKey)
   window.addEventListener('scroll', onMove, true)
   window.addEventListener('resize', onMove)
-})
-onBeforeUnmount(() => {
+  bound = true
+}
+function unbindGlobal() {
+  if (!bound) return
   document.removeEventListener('pointerdown', onDocDown, true)
   document.removeEventListener('keydown', onKey)
   window.removeEventListener('scroll', onMove, true)
   window.removeEventListener('resize', onMove)
-})
+  bound = false
+}
+watch(open, (v) => (v ? bindGlobal() : unbindGlobal()))
+onBeforeUnmount(unbindGlobal)
 
 watch(() => props.options.length, () => { if (open.value) nextTick(place) })
 </script>

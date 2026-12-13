@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 玻璃弹窗：桌面居中 Dialog；移动端自动降级为 Bottom Sheet */
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { nextTick, onUnmounted, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -65,12 +65,25 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onKey, true))
-onUnmounted(() => window.removeEventListener('keydown', onKey, true))
+/* V4：keydown 只在弹窗真正打开时挂载。页面里常驻的十几个 GlassModal
+   关闭状态下不再占监听器，也避免组件被过渡动画延迟销毁时在 window 上堆积。 */
+let keyBound = false
+function bindKey() {
+  if (keyBound) return
+  window.addEventListener('keydown', onKey, true)
+  keyBound = true
+}
+function unbindKey() {
+  if (!keyBound) return
+  window.removeEventListener('keydown', onKey, true)
+  keyBound = false
+}
 
 watch(
   () => props.open,
   async (v) => {
+    if (v) bindKey()
+    else unbindKey()
     document.body.style.overflow = v ? 'hidden' : ''
     if (v) {
       lastFocused = (document.activeElement as HTMLElement | null) ?? null
@@ -82,7 +95,10 @@ watch(
     }
   },
 )
-onUnmounted(() => (document.body.style.overflow = ''))
+onUnmounted(() => {
+  unbindKey()
+  document.body.style.overflow = ''
+})
 </script>
 
 <template>
