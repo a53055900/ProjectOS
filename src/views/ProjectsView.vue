@@ -20,6 +20,7 @@ import { fmtDate, money, moneyShort } from '@/utils'
 import { isDemoId } from '@/utils/demoData'
 import type { Project, ProjectStatus } from '@/models'
 import { ArrowUpDown, Building2, FilePlus2, MapPin, Plus, Search, SlidersHorizontal, UserRound } from '@lucide/vue'
+import { cmpText } from '@/utils/sort'
 
 const app = useAppStore()
 const router = useRouter()
@@ -49,8 +50,8 @@ const matched = computed(() => {
   list = [...list].sort((a, b) => {
     if (sortBy.value === 'amount') return b.contractAmount - a.contractAmount
     if (sortBy.value === 'progress') return b.progress - a.progress
-    if (sortBy.value === 'name') return a.name.localeCompare(b.name)
-    return a.endDate.localeCompare(b.endDate)
+    if (sortBy.value === 'name') return cmpText(a.name, b.name)
+    return cmpText(a.endDate, b.endDate)
   })
   return list
 })

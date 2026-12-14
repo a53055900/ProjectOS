@@ -22,6 +22,7 @@
 import { db } from '@/database'
 import { n2 } from '@/utils'
 import dayjs from 'dayjs'
+import { cmpText } from '@/utils/sort'
 
 export interface EvmPoint {
   date: string // YYYY-MM-DD
@@ -106,7 +107,7 @@ export async function computeEvm(projectId: string, today = new Date()): Promise
   const complete = covered >= 3
 
   // 假定 AC 按 cost.date 累计（若不均匀，则线性插值）
-  const sorted = [...costs].sort((a, b) => a.date.localeCompare(b.date))
+  const sorted = [...costs].sort((a, b) => cmpText(a.date, b.date))
   const costByDate = new Map<string, number>()
   for (const c of sorted) costByDate.set(c.date, (costByDate.get(c.date) ?? 0) + c.amount)
 

@@ -14,6 +14,7 @@ import { useToast } from '@/composables/useToast'
 import { RISK_LEVEL, RISK_STATUS, labelOf } from '@/constants'
 import type { Risk } from '@/models'
 import { ShieldAlert } from '@lucide/vue'
+import { cmpText } from '@/utils/sort'
 
 const toast = useToast()
 const alerts = ref<AlertItem[]>([])
@@ -26,7 +27,7 @@ async function load() {
   loading.value = true
   const [a, r] = await Promise.all([collectAlerts(), riskService.list()])
   alerts.value = a
-  risks.value = r.sort((x, y) => y.foundAt.localeCompare(x.foundAt))
+  risks.value = r.sort((x, y) => cmpText(y.foundAt, x.foundAt))
   loading.value = false
 }
 onMounted(load)

@@ -5,6 +5,7 @@ import { dispatch } from '@/automation/engine'
 import { isOverdue } from '@/utils'
 import type { Task, TaskDependency, TaskStatus } from '@/models'
 import { isServerWorker } from '@/data/serverSession'
+import { cmpText } from '@/utils/sort'
 
 const repo = createRepository<Task>(db.tasks, 'tsk')
 
@@ -42,7 +43,7 @@ export const taskService = {
 
   async byProject(projectId: string): Promise<Task[]> {
     const list = await db.tasks.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => a.order - b.order || a.startDate.localeCompare(b.startDate))
+    return list.sort((a, b) => a.order - b.order || cmpText(a.startDate, b.startDate))
   },
 
   async byStatus(status: TaskStatus): Promise<Task[]> {

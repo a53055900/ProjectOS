@@ -1,6 +1,7 @@
 import { db } from '@/database'
 import { createRepository } from './base'
 import type { Risk, WorkRecord } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const recRepo = createRepository<WorkRecord>(db.workRecords, 'wrec')
 const riskRepo = createRepository<Risk>(db.risks, 'rsk')
@@ -11,7 +12,7 @@ export const workRecordService = {
 
   async byProject(projectId: string, type?: WorkRecord['type']): Promise<WorkRecord[]> {
     const list = await db.workRecords.where('projectId').equals(projectId).toArray()
-    return (type ? list.filter((r) => r.type === type) : list).sort((a, b) => b.date.localeCompare(a.date))
+    return (type ? list.filter((r) => r.type === type) : list).sort((a, b) => cmpText(b.date, a.date))
   },
 }
 
@@ -21,7 +22,7 @@ export const riskService = {
 
   async byProject(projectId: string): Promise<Risk[]> {
     const list = await db.risks.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.foundAt.localeCompare(a.foundAt))
+    return list.sort((a, b) => cmpText(b.foundAt, a.foundAt))
   },
 
   async close(id: string): Promise<void> {

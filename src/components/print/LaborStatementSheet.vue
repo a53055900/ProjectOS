@@ -7,6 +7,7 @@
 import { computed } from 'vue'
 import { rmbUpper } from '@/utils/rmb'
 import type { LaborEntry, Subcontractor } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const props = defineProps<{
   sub: Subcontractor
@@ -36,7 +37,7 @@ const dateCn = (d?: string) => {
 /** 每行累计已付，方便对方当场核到某一笔 */
 const rows = computed(() => {
   let runPaid = 0
-  const list = [...props.entries].sort((a, b) => a.date.localeCompare(b.date))
+  const list = [...props.entries].sort((a, b) => cmpText(a.date, b.date))
   return list.map((e, i) => {
     if (e.type === '付款') runPaid += e.amount || 0
     return { ...e, idx: i + 1, runPaid }

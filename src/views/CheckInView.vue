@@ -22,6 +22,7 @@ import { saveBlob, resolveUrl, revokeUrl } from '@/database/blob'
 import { fmtDate } from '@/utils'
 import { Camera, LogIn, LogOut, MapPin, RefreshCw } from '@lucide/vue'
 import type { CheckIn, CheckInKind } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const { employees, empName, projName, projOptions } = useLookups()
 const { ok, err } = useToast()
@@ -220,7 +221,7 @@ const adminSummary = computed(() => {
     cur.last = r
     map.set(r.employeeId, cur)
   }
-  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh'))
+  return [...map.values()].sort((a, b) => cmpText(a.name, b.name))
 })
 const activeStaff = computed(() => employees.value.filter((e) => e.status !== 'off'))
 const checkedIds = computed(() => new Set(adminRows.value.map((r) => r.employeeId)))

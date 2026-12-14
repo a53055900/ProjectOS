@@ -2,6 +2,7 @@ import { db } from '@/database'
 import { createRepository } from './base'
 import { dispatch } from '@/automation/engine'
 import type { ProjectChange } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const repo = createRepository<ProjectChange>(db.changes, 'chg')
 
@@ -27,7 +28,7 @@ export const changeService = {
 
   async byProject(projectId: string): Promise<ProjectChange[]> {
     const list = await db.changes.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.date.localeCompare(a.date))
+    return list.sort((a, b) => cmpText(b.date, a.date))
   },
 
   async summary(projectId: string) {

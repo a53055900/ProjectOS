@@ -2,6 +2,7 @@ import { db } from '@/database'
 import { createRepository } from './base'
 import { deleteBlob, saveBlob } from '@/database/blob'
 import type { ProjectDoc } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const docRepo = createRepository<ProjectDoc>(db.docs, 'doc')
 
@@ -10,7 +11,7 @@ export const docService = {
 
   async byProject(projectId: string): Promise<ProjectDoc[]> {
     const list = await db.docs.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt))
+    return list.sort((a, b) => cmpText(b.uploadedAt, a.uploadedAt))
   },
 
   /** 上传资料：先存 Blob，再写记录 */

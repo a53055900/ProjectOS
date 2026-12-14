@@ -48,6 +48,17 @@ export default ts.config(
       'vue/html-closing-bracket-spacing': 'off',
       // 排版类规则交给 Prettier；这里只保留可能引发真实问题的检查
       'no-useless-assignment': 'warn',
+      /**
+       * 禁止在成员表达式上直接调 localeCompare：x.date.localeCompare(...) 在字段缺失时抛
+       * TypeError，整页被错误边界顶成"页面渲染出错/重试"（线上真实事故）。
+       * 统一走 @/utils/sort 的 cmpText；String(x).localeCompare 这类已自带兜底的写法放行。
+       */
+      'no-restricted-syntax': ['error', {
+        // 只拦"裸字段访问"这一种：a.date.localeCompare(...)；
+        // (a.date || '').localeCompare 与 String(x).localeCompare 自带兜底，放行
+        selector: "CallExpression[callee.property.name='localeCompare'][callee.object.type='MemberExpression']",
+        message: '排序请用 cmpText(a, b)（@/utils/sort），直接调 localeCompare 遇缺字段会崩整页',
+      }],
       'no-irregular-whitespace': ['error', { skipStrings: true, skipTemplates: true, skipComments: true }],
     },
   },

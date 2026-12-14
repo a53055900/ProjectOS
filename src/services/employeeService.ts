@@ -1,6 +1,7 @@
 import { db } from '@/database'
 import { createRepository } from './base'
 import type { DailyReport, Employee, Task } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const repo = createRepository<Employee>(db.employees, 'emp')
 
@@ -29,7 +30,7 @@ export const employeeService = {
     const myTasks = tasks.filter((t) => t.ownerId === employeeId || t.memberIds.includes(employeeId))
     const hours = reports.reduce((a, r) => a + (r.hours || 0), 0)
     return {
-      reports: reports.sort((a, b) => b.date.localeCompare(a.date)),
+      reports: reports.sort((a, b) => cmpText(b.date, a.date)),
       tasks: myTasks,
       hours,
       laborCost: hours * (emp?.hourRate ?? 0),

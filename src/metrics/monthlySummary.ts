@@ -18,6 +18,7 @@ import { db } from '@/database'
 import { money, n2 } from '@/utils'
 import dayjs from 'dayjs'
 import type { Task } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 /**
  * 以「任务完成率」真实推导进度，替代原先 `newTasksDone * 3` 的拍脑袋系数。
@@ -96,7 +97,7 @@ export async function buildMonthlyReport(projectId: string, month: string): Prom
   // 每日成本
   const dayMap = new Map<string, number>()
   for (const c of mCosts) dayMap.set(c.date, (dayMap.get(c.date) ?? 0) + c.amount)
-  const daily = [...dayMap.entries()].map(([date, amount]) => ({ date, amount })).sort((a, b) => a.date.localeCompare(b.date))
+  const daily = [...dayMap.entries()].map(([date, amount]) => ({ date, amount })).sort((a, b) => cmpText(a.date, b.date))
 
   // 工时
   const totalHours = mReports.reduce((a, r) => a + r.hours, 0)

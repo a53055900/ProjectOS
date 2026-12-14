@@ -13,6 +13,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { useLookups } from '@/composables/useLookups'
 import { rmbUpper } from '@/utils/rmb'
 import type { Project, Settlement } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const route = useRoute()
 const settings = useSettingsStore()
@@ -48,7 +49,7 @@ onBeforeUnmount(() => {
 
 const items = computed(() => {
   const base = scope.value === 'income' ? rows.value.filter((r) => r.type === '收入结算') : rows.value
-  return [...base].sort((a, b) => a.date.localeCompare(b.date))
+  return [...base].sort((a, b) => cmpText(a.date, b.date))
 })
 
 const totals = computed(() => {

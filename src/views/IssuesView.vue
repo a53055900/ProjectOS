@@ -20,6 +20,7 @@ import { ISSUE_STATUS, PRIORITY, labelOf } from '@/constants'
 import { daysBetween, fmtDate, relativeDay } from '@/utils'
 import type { Issue } from '@/models'
 import { ArrowRight, Pencil, Plus, Search, Trash2, TriangleAlert } from '@lucide/vue'
+import { cmpText } from '@/utils/sort'
 
 const app = useAppStore()
 const { empName, projName, projOptions } = useLookups()
@@ -56,7 +57,7 @@ const filtered = computed(() => {
 async function load() {
   loading.value = true
   const [list, s] = await Promise.all([issueService.list(), issueService.stats()])
-  issues.value = list.sort((a, b) => b.foundAt.localeCompare(a.foundAt))
+  issues.value = list.sort((a, b) => cmpText(b.foundAt, a.foundAt))
   stats.value = s
   loading.value = false
 }

@@ -16,6 +16,7 @@ import type {
   PurchaseOrderItem,
   Task,
 } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 /** 时间维度（P1-9） */
 export type TimeGrain = 'day' | 'week' | 'month' | 'quarter' | 'year'
@@ -249,7 +250,7 @@ export async function byTime(grain: TimeGrain = 'month', scope?: CompanyScope): 
 
   return [...map.values()]
     .map((r) => ({ ...r, hours: n2(r.hours), laborCost: n2(r.laborCost), cost: n2(r.cost), income: n2(r.income) }))
-    .sort((a, b) => a.key.localeCompare(b.key))
+    .sort((a, b) => cmpText(a.key, b.key))
 }
 
 /* ============================ 按人员 ============================ */

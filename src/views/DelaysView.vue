@@ -13,6 +13,7 @@ import { delayService } from '@/services/delayService'
 import { projectService } from '@/services/projectService'
 import { useToast } from '@/composables/useToast'
 import type { DelayReason, DelayResponsible, DelayStatus, ProjectDelay } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const router = useRouter()
 const toast = useToast()
@@ -46,7 +47,7 @@ const label = (arr: { value: string; label: string }[], v?: string) => arr.find(
 async function load() {
   loading.value = true
   const [items, projects] = await Promise.all([delayService.list(), projectService.list()])
-  list.value = items.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  list.value = items.sort((a, b) => cmpText(b.createdAt, a.createdAt))
   projName.value = Object.fromEntries(projects.map((p) => [p.id, p.name]))
   loading.value = false
 }

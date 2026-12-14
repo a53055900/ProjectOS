@@ -4,6 +4,7 @@ import { createRepository } from './base'
 import { isWatermarkEnabled, watermarkImage } from '@/utils/watermark'
 import { getStoredServerSession } from '@/data/serverSession'
 import type { Photo } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const repo = createRepository<Photo>(db.photos, 'pho')
 
@@ -35,7 +36,7 @@ export const photoService = {
 
   async byProject(projectId: string): Promise<Photo[]> {
     const list = await db.photos.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.date.localeCompare(a.date))
+    return list.sort((a, b) => cmpText(b.date, a.date))
   },
 
   async byCategory(category: Photo['category']): Promise<Photo[]> {

@@ -3,6 +3,7 @@ import { db } from '@/database'
 import { createRepository } from './base'
 import { TODAY } from '@/utils'
 import type { Tool, ToolLoan } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const toolRepo = createRepository<Tool>(db.tools, 'tol')
 const loanRepo = createRepository<ToolLoan>(db.toolLoans, 'lon')
@@ -13,7 +14,7 @@ export const toolService = {
   async loans(toolId?: string): Promise<ToolLoan[]> {
     const all = await db.toolLoans.toArray()
     const list = toolId ? all.filter((l) => l.toolId === toolId) : all
-    return list.sort((a, b) => b.borrowAt.localeCompare(a.borrowAt))
+    return list.sort((a, b) => cmpText(b.borrowAt, a.borrowAt))
   },
 
   /** 超期未归还 */

@@ -4,6 +4,7 @@ import { dispatch } from '@/automation/engine'
 import { n2, makeCode, TODAY } from '@/utils'
 import { materialService } from '@/services/materialService'
 import type { PurchaseOrder, PurchaseOrderItem } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const orderRepo = createRepository<PurchaseOrder>(db.orders, 'po')
 const itemRepo = createRepository<PurchaseOrderItem>(db.orderItems, 'poi')
@@ -19,7 +20,7 @@ export const purchaseService = {
 
   async byProject(projectId: string): Promise<PurchaseOrder[]> {
     const list = await db.orders.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.orderDate.localeCompare(a.orderDate))
+    return list.sort((a, b) => cmpText(b.orderDate, a.orderDate))
   },
 
   async items(orderId: string): Promise<PurchaseOrderItem[]> {

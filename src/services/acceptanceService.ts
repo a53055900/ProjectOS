@@ -2,6 +2,7 @@ import { db } from '@/database'
 import { createRepository } from './base'
 import { dispatch } from '@/automation/engine'
 import type { Acceptance } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const accRepo = createRepository<Acceptance>(db.acceptances, 'acc')
 
@@ -27,7 +28,7 @@ export const acceptanceService = {
 
   async byProject(projectId: string): Promise<Acceptance[]> {
     const list = await db.acceptances.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.date.localeCompare(a.date))
+    return list.sort((a, b) => cmpText(b.date, a.date))
   },
   /** 待验收项目（状态为 accepting 且尚无通过的甲方验收） */
   async pending() {

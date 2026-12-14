@@ -13,6 +13,7 @@ import { useSettingsStore } from '@/stores/settings'
 import { remoteBlobHeaders, remoteBlobUrl } from '@/data/remote'
 import { n2 } from '@/utils'
 import type { LaborAccount, Project } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const settings = useSettingsStore()
 
@@ -33,7 +34,7 @@ const scopeOptions = [
 onMounted(async () => {
   try {
     const [data, list] = await Promise.all([laborService.loadAll(), projectService.list()])
-    accounts.value = [...data.accounts].sort((a, b) => b.due - a.due || a.sub.name.localeCompare(b.sub.name))
+    accounts.value = [...data.accounts].sort((a, b) => b.due - a.due || cmpText(a.sub.name, b.sub.name))
     projects.value = list
     document.title = '对账单 · 批量打印'
     await loadProofImages()

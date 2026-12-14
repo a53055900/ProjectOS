@@ -3,6 +3,7 @@ import { createRepository } from './base'
 import { dispatch } from '@/automation/engine'
 import { TODAY } from '@/utils'
 import type { Issue, IssueStatus } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const repo = createRepository<Issue>(db.issues, 'iss')
 
@@ -28,7 +29,7 @@ export const issueService = {
 
   async byProject(projectId: string): Promise<Issue[]> {
     const list = await db.issues.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.foundAt.localeCompare(a.foundAt))
+    return list.sort((a, b) => cmpText(b.foundAt, a.foundAt))
   },
 
   async byStatus(status: IssueStatus): Promise<Issue[]> {

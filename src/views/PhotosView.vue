@@ -22,6 +22,7 @@ import { PHOTO_CATEGORY, labelOf, colorOf } from '@/constants'
 import { download, fmtDate } from '@/utils'
 import type { Photo, PhotoCategory } from '@/models'
 import { Camera, Plus, Search, Trash2 } from '@lucide/vue'
+import { cmpText } from '@/utils/sort'
 
 const app = useAppStore()
 const { projOptions } = useLookups()
@@ -89,7 +90,7 @@ async function load() {
   photos.value = []
   const all = await db.photos.toArray()
   const list = pid.value ? all.filter((p) => p.projectId === pid.value) : all
-  photos.value = list.sort((a, b) => b.date.localeCompare(a.date))
+  photos.value = list.sort((a, b) => cmpText(b.date, a.date))
   failed.value = new Set()
   await loadUrls(photos.value)
   failed.value = new Set(photos.value.filter((p) => !urls.value[p.id]).map((p) => p.id))

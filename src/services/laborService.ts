@@ -3,6 +3,7 @@ import { createRepository } from './base'
 import { upsertAutoCost, removeAutoCost } from '@/automation/engine'
 import { n2 } from '@/utils'
 import type { LaborAccount, LaborEntry, Subcontractor } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const subRepo = createRepository<Subcontractor>(db.subcontractors, 'sc')
 const entryRepo = createRepository<LaborEntry>(db.laborEntries, 'lb')
@@ -19,7 +20,7 @@ function payableDelta(e: LaborEntry): number {
 export function computeAccount(sub: Subcontractor, entries: LaborEntry[]): LaborAccount {
   const mine = entries
     .filter((e) => e.subcontractorId === sub.id)
-    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt.localeCompare(a.createdAt))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || cmpText(b.createdAt, a.createdAt))
   const payable = n2(mine.reduce((a, e) => a + payableDelta(e), 0))
   const paid = n2(mine.filter((e) => e.type === '付款').reduce((a, e) => a + n2(e.amount), 0))
   const due = n2(payable - paid)

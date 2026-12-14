@@ -23,6 +23,7 @@ import { PURCHASE_STATUS, labelOf } from '@/constants'
 import { money, n2, TODAY } from '@/utils'
 import type { BomItem, Material, PurchaseOrder, PurchaseOrderItem } from '@/models'
 import { Download, Plus, RotateCcw, Search, Truck } from '@lucide/vue'
+import { cmpText } from '@/utils/sort'
 
 const { projName, projOptions } = useLookups()
 const app = useAppStore()
@@ -58,7 +59,7 @@ const report = useReportFilter<PurchaseOrder>({
 async function load() {
   loading.value = true
   const [o, all, mats] = await Promise.all([purchaseService.list(), purchaseService.allItems(), materialService.list()])
-  orders.value = o.sort((a, b) => b.orderDate.localeCompare(a.orderDate))
+  orders.value = o.sort((a, b) => cmpText(b.orderDate, a.orderDate))
   materials.value = mats
   itemsMap.value = Object.fromEntries(orders.value.map((x) => [x.id, all.filter((i) => i.orderId === x.id)]))
   loading.value = false

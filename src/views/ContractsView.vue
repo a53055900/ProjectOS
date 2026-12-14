@@ -28,6 +28,7 @@ import type { Contract, Payment } from '@/models'
 import { Download, RefreshCw, RotateCcw, Search, TriangleAlert, Wallet } from '@lucide/vue'
 import DemoTag from '@/components/common/DemoTag.vue'
 import { isDemoId } from '@/utils/demoData'
+import { cmpText } from '@/utils/sort'
 
 const router = useRouter()
 const app = useAppStore()
@@ -59,8 +60,8 @@ const report = useReportFilter<Contract>({
 async function load() {
   loading.value = true
   const [c, p] = await Promise.all([contractService.list(), paymentService.list()])
-  contracts.value = c.sort((a, b) => b.signDate.localeCompare(a.signDate))
-  payments.value = p.sort((a, b) => a.planDate.localeCompare(b.planDate))
+  contracts.value = c.sort((a, b) => cmpText(b.signDate, a.signDate))
+  payments.value = p.sort((a, b) => cmpText(a.planDate, b.planDate))
   loading.value = false
 }
 onMounted(load)

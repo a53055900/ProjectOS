@@ -3,6 +3,7 @@ import { createRepository } from './base'
 import { dispatch } from '@/automation/engine'
 import { recalcBom, rateOf } from '@/automation/rules'
 import type { BomItem, WorkQuantity } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const bomRepo = createRepository<BomItem>(db.bomItems, 'bom')
 const qtyRepo = createRepository<WorkQuantity>(db.workQty, 'wq')
@@ -13,7 +14,7 @@ export const bomService = {
 
   async byProject(projectId: string, kind?: BomItem['kind']): Promise<BomItem[]> {
     const list = await db.bomItems.where('projectId').equals(projectId).toArray()
-    return (kind ? list.filter((b) => b.kind === kind) : list).sort((a, b) => a.name.localeCompare(b.name))
+    return (kind ? list.filter((b) => b.kind === kind) : list).sort((a, b) => cmpText(a.name, b.name))
   },
 
   async create(data: Omit<BomItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }): Promise<BomItem> {
@@ -70,7 +71,7 @@ export const workQtyService = {
 
   async byProject(projectId: string): Promise<WorkQuantity[]> {
     const list = await db.workQty.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.date.localeCompare(a.date))
+    return list.sort((a, b) => cmpText(b.date, a.date))
   },
 
   async byReport(reportId: string): Promise<WorkQuantity[]> {

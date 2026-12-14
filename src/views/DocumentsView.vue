@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cmpText } from '@/utils/sort'
 /** 资料总览（全局版）：跨项目文档列表 + 在线预览 / 下载 / 删除 */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -88,7 +89,7 @@ async function load() {
   try {
     const all = await db.docs.toArray()
     const list = pid.value ? all.filter((d) => d.projectId === pid.value) : all
-    docs.value = list.sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt))
+    docs.value = list.sort((a, b) => cmpText(b.uploadedAt, a.uploadedAt))
   } catch (e) {
     err('资料加载失败：' + (e instanceof Error ? e.message : String(e)))
   } finally {

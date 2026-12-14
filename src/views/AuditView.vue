@@ -19,6 +19,7 @@ import GlassModal from '@/components/glass/GlassModal.vue'
 import { db } from '@/database'
 import { TABLE_LABELS } from '@/constants/fieldLabels'
 import type { AuditLog } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const logs = ref<AuditLog[]>([])
 const loading = ref(true)
@@ -138,7 +139,7 @@ async function load() {
     const all = await db.auditLogs.toArray()
     logs.value = all
       .filter((l) => l.at)
-      .sort((a, b) => b.at.localeCompare(a.at))
+      .sort((a, b) => cmpText(b.at, a.at))
       .slice(0, 400)
   } catch (e) {
     loadError.value = e instanceof Error ? e.message : String(e)

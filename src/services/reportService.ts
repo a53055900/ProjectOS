@@ -4,6 +4,7 @@ import { createRepository } from './base'
 import { dispatch } from '@/automation/engine'
 import { TODAY } from '@/utils'
 import type { DailyReport } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const repo = createRepository<DailyReport>(db.reports, 'rpt')
 
@@ -37,7 +38,7 @@ export const reportService = {
 
   async byProject(projectId: string): Promise<DailyReport[]> {
     const list = await db.reports.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.date.localeCompare(a.date))
+    return list.sort((a, b) => cmpText(b.date, a.date))
   },
 
   async byDate(date = TODAY()): Promise<DailyReport[]> {
@@ -46,7 +47,7 @@ export const reportService = {
 
   async recent(limit = 8): Promise<DailyReport[]> {
     const all = await db.reports.toArray()
-    return all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit)
+    return all.sort((a, b) => cmpText(b.date, a.date)).slice(0, limit)
   },
 
   /** 近 N 天每日工时趋势 */

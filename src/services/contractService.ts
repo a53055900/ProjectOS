@@ -5,6 +5,7 @@ import { dispatch } from '@/automation/engine'
 import { dataMode } from '@/data/mode'
 import { apiPost } from '@/data/remote'
 import type { Contract, Payment } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const ctRepo = createRepository<Contract>(db.contracts, 'ctr')
 const payRepo = createRepository<Payment>(db.payments, 'pay')
@@ -42,12 +43,12 @@ export const paymentService = {
 
   async byContract(contractId: string): Promise<Payment[]> {
     const list = await db.payments.where('contractId').equals(contractId).toArray()
-    return list.sort((a, b) => a.planDate.localeCompare(b.planDate))
+    return list.sort((a, b) => cmpText(a.planDate, b.planDate))
   },
 
   async byProject(projectId: string): Promise<Payment[]> {
     const list = await db.payments.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => a.planDate.localeCompare(b.planDate))
+    return list.sort((a, b) => cmpText(a.planDate, b.planDate))
   },
 
   /**

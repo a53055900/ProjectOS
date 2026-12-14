@@ -4,6 +4,7 @@ import { db } from '@/database'
 import { projectMetrics } from './project'
 import { money, n2, TODAY } from '@/utils'
 import type { BomItem, CostCategory, Device, Issue, Project, Task } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 /**
  * 项目月报 / 项目数字档案（P1-19 / P1-20）
@@ -152,7 +153,7 @@ function buildNextPlan(tasks: Task[], issues: Issue[], devices: Device[]): strin
   const out: string[] = []
   const soon = tasks
     .filter((t) => t.status !== 'done' && t.status !== 'canceled')
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .sort((a, b) => cmpText(a.dueDate, b.dueDate))
     .slice(0, 5)
   for (const t of soon) out.push(`推进任务「${t.name}」（计划 ${t.dueDate} 前完成，当前 ${t.progress ?? 0}%）`)
   const notDebug = devices.filter((d) => !['debugging', 'accepted'].includes(d.status)).length

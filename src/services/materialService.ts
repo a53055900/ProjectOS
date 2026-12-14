@@ -3,6 +3,7 @@ import { createRepository } from './base'
 import { upsertAutoCost, removeAutoCost } from '@/automation/engine'
 import { TODAY, n2 } from '@/utils'
 import type { Material, StockTransaction, StockTxType, PurchaseOrder, PurchaseOrderItem } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const matRepo = createRepository<Material>(db.materials, 'mat')
 const txRepo = createRepository<StockTransaction>(db.stockTx, 'stx')
@@ -22,13 +23,13 @@ export const materialService = {
     const list = all.filter(
       (t) => (!materialId || t.materialId === materialId) && (!type || t.type === type),
     )
-    return list.sort((a, b) => b.date.localeCompare(a.date))
+    return list.sort((a, b) => cmpText(b.date, a.date))
   },
 
   /** SKU 完整生命周期：返回物料主数据 + 按时间升序的全部库存流水（入库→出库→领用→返库） */
   async lifecycle(materialId: string) {
     const material = await matRepo.get(materialId)
-    const events = (await this.transactions(materialId)).slice().sort((a, b) => a.date.localeCompare(b.date))
+    const events = (await this.transactions(materialId)).slice().sort((a, b) => cmpText(a.date, b.date))
     return { material, events }
   },
 
@@ -136,6 +137,6 @@ export const materialService = {
     return txs
       .filter((t) => t.projectId === projectId && t.type === 'out')
       .map((t) => ({ ...t, material: map.get(t.materialId) }))
-      .sort((a, b) => b.date.localeCompare(a.date))
+      .sort((a, b) => cmpText(b.date, a.date))
   },
 }

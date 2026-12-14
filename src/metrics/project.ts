@@ -3,6 +3,7 @@ import { rateOf } from '@/automation/rules'
 import { computeAutoProgress } from '@/automation/rules'
 import { clamp, daysLeft, isOverdue, n2, TODAY } from '@/utils'
 import type { CostCategory } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 /** 项目驾驶舱：全部指标由业务数据自动推导，无一项需要人工填写 */
 
@@ -329,7 +330,7 @@ export async function laborDrillDown(projectId: string) {
       content: r.content,
       location: r.location,
     }))
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .sort((a, b) => cmpText(b.date, a.date))
 }
 
 /** 成本下钻：项目 → 分类 → 明细（含来源单据） */
@@ -337,5 +338,5 @@ export async function costDrillDown(projectId: string) {
   const costs = await db.costs.where('projectId').equals(projectId).toArray()
   return costs
     .map((c) => ({ ...c, canDrill: !!c.sourceId && !!c.sourceType }))
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .sort((a, b) => cmpText(b.date, a.date))
 }

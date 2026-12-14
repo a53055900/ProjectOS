@@ -2,6 +2,7 @@ import { db } from '@/database'
 import { createRepository } from './base'
 import { n2 } from '@/utils'
 import type { CostCategory, ProjectCost } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const repo = createRepository<ProjectCost>(db.costs, 'cost')
 
@@ -18,7 +19,7 @@ export const costService = {
 
   async byProject(projectId: string): Promise<ProjectCost[]> {
     const list = await db.costs.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.date.localeCompare(a.date))
+    return list.sort((a, b) => cmpText(b.date, a.date))
   },
 
   /** 项目成本汇总 + 毛利 / 毛利率 */

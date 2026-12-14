@@ -29,6 +29,7 @@ import type {
   Tool,
   ToolLoan,
 } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 /* ---------------- 可复现的伪随机 ---------------- */
 let _s = 20260901
@@ -438,7 +439,7 @@ export async function generateDemoData(): Promise<void> {
         // 依赖关系：按开始时间分为两条并行链（laneA / laneB），链内首尾相接（FS），
         // laneB 起点挂到 laneA 起点之后，构成可计算关键路径的 DAG。
         const sorted = [...prjTasks].sort(
-          (a, b) => a.startDate.localeCompare(b.startDate) || a.dueDate.localeCompare(b.dueDate),
+          (a, b) => cmpText(a.startDate, b.startDate) || cmpText(a.dueDate, b.dueDate),
         )
         const laneA: Task[] = []
         const laneB: Task[] = []

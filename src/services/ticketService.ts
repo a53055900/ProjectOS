@@ -2,6 +2,7 @@ import { db } from '@/database'
 import { createRepository } from './base'
 import { dispatch } from '@/automation/engine'
 import type { ServiceTicket } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const repo = createRepository<ServiceTicket>(db.tickets, 'tkt')
 
@@ -27,7 +28,7 @@ export const ticketService = {
 
   async byProject(projectId: string): Promise<ServiceTicket[]> {
     const list = await db.tickets.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.reportedAt.localeCompare(a.reportedAt))
+    return list.sort((a, b) => cmpText(b.reportedAt, a.reportedAt))
   },
 
   async byStatus(status: ServiceTicket['status']): Promise<ServiceTicket[]> {

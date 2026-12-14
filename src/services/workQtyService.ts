@@ -3,6 +3,7 @@ import { createRepository } from './base'
 import { dispatch } from '@/automation/engine'
 import { TODAY } from '@/utils'
 import type { WorkQuantity } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const repo = createRepository<WorkQuantity>(db.workQty, 'wq')
 
@@ -16,7 +17,7 @@ export const workQtyService = {
 
   async byProject(projectId: string): Promise<WorkQuantity[]> {
     const list = await db.workQty.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.date.localeCompare(a.date))
+    return list.sort((a, b) => cmpText(b.date, a.date))
   },
 
   async byReport(reportId: string): Promise<WorkQuantity[]> {

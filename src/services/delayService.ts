@@ -2,6 +2,7 @@ import { db } from '@/database'
 import { createRepository } from './base'
 import { dispatch } from '@/automation/engine'
 import type { ProjectDelay } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const repo = createRepository<ProjectDelay>(db.delays, 'dly')
 
@@ -36,7 +37,7 @@ export const delayService = {
 
   async byProject(projectId: string): Promise<ProjectDelay[]> {
     const list = await db.delays.where('projectId').equals(projectId).toArray()
-    return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    return list.sort((a, b) => cmpText(b.createdAt, a.createdAt))
   },
 
   async summary(projectId: string) {

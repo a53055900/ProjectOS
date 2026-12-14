@@ -2,6 +2,7 @@ import { db } from '@/database'
 import { createRepository } from './base'
 import { n2 } from '@/utils'
 import type { Settlement, SettlementStatus, SettlementType } from '@/models'
+import { cmpText } from '@/utils/sort'
 
 const repo = createRepository<Settlement>(db.settlements, 'st')
 
@@ -27,7 +28,7 @@ export const settlementService = {
     const list = await db.settlements.toArray()
     return list
       .filter((s) => !projectId || s.projectId === projectId)
-      .sort((a, b) => b.date.localeCompare(a.date))
+      .sort((a, b) => cmpText(b.date, a.date))
   },
 
   /** 台账汇总：按类型三段式统计，用于页面顶部指标与核减核对 */
