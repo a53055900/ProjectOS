@@ -1,0 +1,4 @@
+# ProjectOS 本机灾备调度（宿主 root cron，独立于应用容器与 Docker）
+# 数据库+附件高频快照：每 5 分钟；配置/证书/编排包：每天 02:30（错开 02:00 库备份、02:15 清理）。
+*/5 * * * * root /usr/bin/node /opt/projectos/bin/dr-snapshot.cjs >> /var/log/projectos-dr.log 2>&1
+30 2 * * * root /opt/projectos/bin/dr-config-bundle.sh >> /var/log/projectos-dr-config.log 2>&1

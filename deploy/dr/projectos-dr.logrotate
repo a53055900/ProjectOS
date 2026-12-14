@@ -1,0 +1,7 @@
+/var/log/projectos-dr.log /var/log/projectos-dr-config.log {
+    weekly
+    rotate 8
+    missingok
+    notifempty
+    copytruncate
+}
