@@ -12,6 +12,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { cmpNum, cmpText } from '@/utils/sort'
+import { clamp } from '@/utils'
 
 describe('cmpText / cmpNum 对脏数据免疫', () => {
   it('null / undefined 不抛，且排在最前', () => {
@@ -59,5 +60,16 @@ describe('列表排序不因缺字段崩页', () => {
     const list = [{ contractAmount: 100 }, {}, { contractAmount: 50 }]
     expect(() => [...list].sort((x, y) => cmpNum(y.contractAmount, x.contractAmount))).not.toThrow()
     expect([...list].sort((x, y) => cmpNum(y.contractAmount, x.contractAmount))[0].contractAmount).toBe(100)
+  })
+})
+
+describe('进度/金额等展示值兜底', () => {
+  it('clamp 遇到缺字段不产出 NaN（卡片曾显示 NaN%）', () => {
+    expect(clamp(undefined as unknown as number)).toBe(0)
+    expect(clamp(null as unknown as number)).toBe(0)
+    expect(clamp(Number.NaN)).toBe(0)
+    expect(clamp(120)).toBe(100)
+    expect(clamp(-5)).toBe(0)
+    expect(clamp(42.6)).toBe(42.6)
   })
 })

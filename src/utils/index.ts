@@ -88,8 +88,14 @@ export function percent(v?: number): string {
   return `${Math.round(Number(v ?? 0))}%`
 }
 
+/**
+ * 夹取到区间内。非数字（undefined / null / NaN / 字符串）一律当 min 处理：
+ * 服务端允许字段缺席，卡片上直接渲染 clamp(undefined) 会显示「NaN%」。
+ */
 export function clamp(v: number, min = 0, max = 100): number {
-  return Math.min(max, Math.max(min, v))
+  const n = typeof v === 'number' ? v : Number(v)
+  if (!Number.isFinite(n)) return min
+  return Math.min(max, Math.max(min, n))
 }
 
 export function sum(list: number[]): number {

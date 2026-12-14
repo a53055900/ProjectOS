@@ -220,10 +220,11 @@ function useTemplate(t: ProjectTemplate) {
             <h3 class="t-display mt-2.5 line-clamp-2 text-[15px] font-semibold leading-snug text-ink-1">
               {{ p.name }}
             </h3>
-            <p class="mt-1 flex items-center gap-1.5 truncate text-[12px] text-ink-3">
+            <!-- 客户/地址允许缺席：没填就不占一行，不留图标+空白的空壳 -->
+            <p v-if="p.customer" class="mt-1 flex items-center gap-1.5 truncate text-[12px] text-ink-3">
               <Building2 class="h-3.5 w-3.5 shrink-0" />{{ p.customer }}
             </p>
-            <p class="mt-1 flex items-center gap-1.5 truncate text-[12px] text-ink-3">
+            <p v-if="p.address" class="mt-1 flex items-center gap-1.5 truncate text-[12px] text-ink-3">
               <MapPin class="h-3.5 w-3.5 shrink-0" />{{ p.address }}
             </p>
 
