@@ -40,8 +40,16 @@ export const materialService = {
       // 库存增减代数：进货 / 返库 +，出库 / 领用 -
       const sign = tx.type === 'in' || tx.type === 'return' ? 1 : -1
       await matRepo.update(m.id, { stock: Math.max(0, m.stock + sign * tx.quantity) } as Partial<Material>)
-      // 出库 / 领用 自动生成项目材料成本（幂等：同来源重复触发只更新）
-      if ((tx.type === 'out' || tx.type === 'issue') && tx.projectId) {
+      /**
+       * 出库 / 领用 自动生成项目材料成本。
+       *
+       * 生产（remote）环境不在这里记：服务端补丁 cost.cjs 已按"流水 id"幂等记账，
+       * 并对改数量、删流水做同步与冲销。前端再记一条会变成两条不同 id 的成本，
+       * 财务上就是材料费翻倍（线上实测领用 1 个摄像头，账面出现 2×300）。
+       * 只有本地/测试数据源（没有后端）才由前端兜底记账。
+       */
+      const localOnly = matRepo.source.mode === 'local'
+      if (localOnly && (tx.type === 'out' || tx.type === 'issue') && tx.projectId) {
         await upsertAutoCost({
           projectId: tx.projectId,
           category: 'material',
@@ -110,7 +118,8 @@ export const materialService = {
       }
     }
     await txRepo.remove(id)
-    await removeAutoCost('stockTx', id)
+    // 服务端会按流水冲销成本；本地模式才需要前端自己撤
+    if (matRepo.source.mode === 'local') await removeAutoCost('stockTx', id)
   },
 
   /** 库存总览 */

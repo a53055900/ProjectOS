@@ -1,6 +1,7 @@
 import { db } from '@/database'
 import { upsertAutoCost, removeAutoCost, type AutomationEvent } from './engine'
 import { getStoredServerSession } from '@/data/serverSession'
+import { dataMode } from '@/data/mode'
 
 /**
  * 一线员工（worker）只有部分模块的编辑权，写不进去的副作用要直接跳过，
@@ -588,7 +589,15 @@ export async function rebuildAllAutoCosts(): Promise<number> {
     db.employees.toArray(),
     db.projects.toArray(),
   ])
-  if (auto.length) await db.costs.bulkDelete(auto.map((c) => c.id))
+  /**
+   * 生产（remote）环境下有两类自动成本：
+   *  - 前端生成的，id 形如 cost_<sourceType>_<sourceId>（下划线）
+   *  - 服务端补丁生成的，id 形如 cost-<时间>-<随机>（连字符）
+   * 只有前者属于本函数职责，后者必须原样保留，否则会把服务端权威账删掉。
+   */
+  const remote = dataMode.value !== 'local'
+  const removable = remote ? auto.filter((c) => c.id.startsWith('cost_')) : auto
+  if (removable.length) await db.costs.bulkDelete(removable.map((c) => c.id))
 
   const rate = new Map(emps.map((e) => [e.id, e.hourRate ?? 0]))
   const name = new Map(emps.map((e) => [e.id, e.name]))
@@ -596,8 +605,8 @@ export async function rebuildAllAutoCosts(): Promise<number> {
   const mat = new Map(materials.map((m) => [m.id, m]))
   let n = 0
 
-  // ① 人工：日报工时 × 单价
-  for (const r of reports) {
+  // ① 人工：日报工时 × 单价（生产环境由服务端 patches/labor.cjs 记，前端不重复写）
+  for (const r of remote ? [] : reports) {
     if (!r?.projectId || !(r.hours > 0)) continue
     const hr = rate.get(r.employeeId) || prjRate.get(r.projectId) || 0
     await upsertAutoCost({
@@ -629,9 +638,9 @@ export async function rebuildAllAutoCosts(): Promise<number> {
     n++
   }
 
-  // ③ 材料：出库流水
-  for (const t of txs) {
-    if (t.type !== 'out' || !t.projectId) continue
+  // ③ 材料：出库流水（生产环境由服务端 patches/cost.cjs 记；领用 issue 同样要算进去）
+  for (const t of remote ? [] : txs) {
+    if ((t.type !== 'out' && t.type !== 'issue') || !t.projectId) continue
     const m = mat.get(t.materialId)
     await upsertAutoCost({
       projectId: t.projectId,
