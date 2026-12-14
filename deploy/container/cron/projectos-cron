@@ -1,0 +1,6 @@
+# ProjectOS 维护任务（容器内 crond 加载，系统 crontab 格式：分 时 日 月 周 用户 命令）
+# 与原 /etc/cron.d/projectos-maintenance 时间保持一致；输出送往容器 PID1 stdout，可用 docker logs projectos-cron 查看。
+# 容器内 Node 位于 /usr/local/bin/node（镜像另建 /usr/bin/node 软链兼容旧绝对路径）。
+* * * * * root /usr/local/bin/node /opt/projectos/bin/make-thumbs.cjs >> /proc/1/fd/1 2>&1
+15 2 * * * root /usr/local/bin/node /opt/projectos/bin/cleanup.cjs >> /proc/1/fd/1 2>&1
+0 2 * * * root /usr/local/bin/node /opt/projectos/bin/backup-db.cjs >> /proc/1/fd/1 2>&1

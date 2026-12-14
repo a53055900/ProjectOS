@@ -1,0 +1,11 @@
+# ProjectOS 定时任务镜像：复用 API 运行时（含 better-sqlite3 / sharp / heic 原生模块），
+# 额外安装 cron 并以前台 crond 作为入口。
+FROM projectos-runtime:node22
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends cron && \
+    rm -rf /var/lib/apt/lists/* && \
+    ln -sf /usr/local/bin/node /usr/bin/node
+
+# cron 要求任务文件末尾有换行、权限由挂载保证；前台运行作为容器主进程
+CMD ["cron", "-f"]

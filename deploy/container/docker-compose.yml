@@ -1,0 +1,95 @@
+# ProjectOS 全容器编排：API + 边缘 Nginx + 维护 cron
+# 单机 host 网络（API 仅监听 127.0.0.1:18083，Nginx 占用 18880/18882），最大程度复用原配置与回环地址。
+# 代码、数据、密钥、证书均按宿主机原路径挂载；回滚见 rollback-to-systemd.sh。
+services:
+  api:
+    image: projectos-runtime:node22
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: projectos-api
+    network_mode: host
+    restart: unless-stopped
+    working_dir: /opt/projectos/server
+    command: ["node", "boot.cjs"]
+    environment:
+      PROJECTOS_HOST: "127.0.0.1"
+      PROJECTOS_PORT: "18083"
+      PROJECTOS_DATA_DIR: "/var/lib/projectos"
+      PROJECTOS_SECRET_FILE: "/etc/projectos/secret.env"
+      NODE_ENV: "production"
+      RECALC_HOOK_MODE: "on"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - /opt/projectos/server:/opt/projectos/server
+      - /opt/projectos/bin:/opt/projectos/bin
+      - /var/lib/projectos:/var/lib/projectos
+      - /etc/projectos:/etc/projectos
+      - /root:/root
+      - /usr/share/fonts:/usr/share/fonts:ro
+      - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:18083/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  nginx:
+    image: projectos-nginx:1.28.3
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    container_name: projectos-nginx
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      - api
+    volumes:
+      # 容器专用配置树（日志改为 stdout、去掉宿主动态模块 include）
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/sites-enabled:/etc/nginx/sites-enabled:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      # 证书沿用宿主原目录（单一密钥来源，不复制私钥）
+      - /etc/nginx/ssl:/etc/nginx/ssl:ro
+      # 前端静态产物与照片缩略图
+      - /opt/projectos/frontend:/opt/projectos/frontend:ro
+      - /var/lib/projectos:/var/lib/projectos:ro
+      - /etc/localtime:/etc/localtime:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  cron:
+    image: projectos-cron:node22
+    build:
+      context: .
+      dockerfile: Dockerfile.cron
+    container_name: projectos-cron
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      TZ: "Asia/Shanghai"
+      PROJECTOS_DATA_DIR: "/var/lib/projectos"
+    volumes:
+      # 维护脚本与依赖只读；数据目录可写（备份/缩略图/清理/SQLite WAL）
+      - /opt/projectos/server:/opt/projectos/server:ro
+      - /opt/projectos/bin:/opt/projectos/bin:ro
+      - /var/lib/projectos:/var/lib/projectos
+      - ./cron/projectos-cron:/etc/cron.d/projectos-cron:ro
+      - /etc/localtime:/etc/localtime:ro
+    command: ["cron", "-f"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"

@@ -1,0 +1,7 @@
+# 与原宿主 Nginx 1.28.x 同大版本；补齐配置中使用的 www-data(uid 33) 用户。
+FROM nginx:1.28.3
+
+RUN if ! id www-data >/dev/null 2>&1; then \
+        (groupadd -g 33 www-data 2>/dev/null || true) && \
+        useradd -u 33 -g 33 -M -s /usr/sbin/nologin www-data; \
+    fi

@@ -1,0 +1,219 @@
+# 18880 只用于把老的 http 链接导到 https
+server {
+    listen 18880;
+    server_name _;
+    return 301 https://$host:18882$request_uri;
+}
+
+ 
+
+server {
+    listen 18882 ssl;
+    # 旧 http 书签仍打 18882 时，自动跳到 https（nginx 的 497 错误）
+    error_page 497 =301 https://$host:18882$request_uri;
+    http2 on;
+    ssl_certificate     /etc/nginx/ssl/projectos.crt;
+    ssl_certificate_key /etc/nginx/ssl/projectos.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    # 统一安全头（CSP / 防嗅探 / 防点击劫持 / 权限策略），见 snippets/projectos-security-headers.conf
+    include /etc/nginx/snippets/projectos-security-headers.conf;
+    # 登录接口限流（防撞库）：单 IP 12 次/分钟，突发 5
+
+    server_name _;
+
+    root /opt/projectos/frontend;
+    index index.html;
+
+    # 非哈希命名的静态脚本：禁止长缓存，避免更新后客户端长期使用旧版
+    location = /assets/permission-groups.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    # 线上热修过的固定文件名 chunk（文件名未变，必须禁用 immutable 长缓存）
+    location = /assets/startApplication-594800be-sys.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/startApplication-594800be.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/DeviceForm.vue_vue_type_script_setup_true_lang-eb48b4f1.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/ContactsView-a3b4f71e.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/AfterSaleView-c6e552db.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/TodosView-22bbdd25.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/ReportsView-3ad844ea.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/AnalyticsView-e2242883.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/DashboardView-f6b358d3.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/ProjectDetailView-ceb9bd1d.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    # 点位台账覆盖层（2026-11-17）：项目—系统—区域—点位
+    location = /assets/points-ledger.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/settlement-ledger.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/points-ledger.css {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    # 统一视觉层（2026-11-17 风格统一）
+    location = /assets/theme-unify.css {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/GlassBadge.vue_vue_type_script_setup_true_lang-C86yDXYf.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/GlassProgress.vue_vue_type_script_setup_true_lang-d60eb497.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /assets/GlassStat.vue_vue_type_script_setup_true_lang-ByGXpheD.js {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    # 独立登录页（热更，禁长缓存）
+    # 无会话时先进登录页（仅判断 cookie 是否存在，失效会话仍由应用自行兜底）
+    location = / {
+        if ($cookie_projectos_session = "") { return 302 /login.html; }
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files /index.html =404;
+    }
+
+    location = /index.html {
+        if ($cookie_projectos_session = "") { return 302 /login.html; }
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files /index.html =404;
+    }
+
+    location = /login.html {
+        root /opt/projectos/frontend;
+        include /etc/nginx/snippets/projectos-security-headers.conf;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+        location = /assets/index-06f5bf86-mob1.js {
+        add_header Cache-Control "no-cache, must-revalidate";
+        expires -1;
+    }
+
+location /assets/ {
+        root /opt/projectos/frontend;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    location / {
+        include /etc/nginx/snippets/projectos-security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # 照片缩略图（服务端派生，宽 900 webp，文件名与 blob id 同名）
+    location /thumbs/ {
+        root /var/lib/projectos;
+        default_type image/webp;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    # 登录接口：单独限流，防止撞库 / 暴力破解
+    location = /api/v1/auth/login {
+        limit_req zone=projectos_login burst=5 nodelay;
+        limit_req_status 429;
+        include /etc/nginx/snippets/projectos-security-headers.conf;
+        proxy_pass http://projectos_api_backend/api/v1/auth/login;
+        proxy_cookie_flags projectos_session secure httponly samesite=strict;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /api/v1/ {
+        limit_req zone=projectos_api burst=800 nodelay;
+        limit_req_status 429;
+        include /etc/nginx/snippets/projectos-security-headers.conf;
+        proxy_pass http://projectos_api_backend/api/v1/;
+        proxy_cookie_flags projectos_session secure httponly samesite=strict;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 60s;
+        client_max_body_size 60m;
+    }
+
+    location /health {
+        proxy_pass http://127.0.0.1:18083/health;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+    }
+}
+
