@@ -13,7 +13,7 @@ import EChart from '@/components/charts/EChart.vue'
 import { projectService } from '@/services/projectService'
 import { HEALTH_LEVEL, COST_CATEGORY, labelOf, colorOf } from '@/constants'
 import type { AnyRows } from '@/types'
-import { money, n2 } from '@/utils'
+import { clamp, money, n2 } from '@/utils'
 import type { Project } from '@/models'
 import { AlertTriangle, Cpu, Package, RefreshCw, Users, Wallet } from '@lucide/vue'
 
@@ -196,7 +196,7 @@ function num(v: unknown): string {
         <div class="mb-3">
           <div class="mb-1.5 flex items-end justify-between">
             <span class="text-[12.5px] text-ink-3">总体进度</span>
-            <span class="t-num text-[22px] font-semibold leading-none text-ink-1">{{ m.progress }}%</span>
+            <span class="t-num text-[22px] font-semibold leading-none text-ink-1">{{ Math.round(clamp(m.progress ?? 0)) }}%</span>
           </div>
           <GlassProgress :value="m.progress" size="lg" />
           <p class="mt-2 text-[12px]" :class="m.progressDeviation < -5 ? 'text-risk' : 'text-ink-3'">

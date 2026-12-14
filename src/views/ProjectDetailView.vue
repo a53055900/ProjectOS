@@ -16,7 +16,7 @@ import { projectService } from '@/services/projectService'
 import { useToast } from '@/composables/useToast'
 import { useShortcuts } from '@/composables/useShortcuts'
 import { PROJECT_STATUS, type Option } from '@/constants'
-import { fmtDate, money } from '@/utils'
+import { clamp, fmtDate, money } from '@/utils'
 import type { Project, ProjectStatus } from '@/models'
 import { ArrowLeft, Building2, CalendarClock, MapPin, UserRound } from '@lucide/vue'
 
@@ -171,13 +171,14 @@ watch(projectId, load)
             <h1 class="t-display mt-2 text-[22px] font-semibold leading-tight text-ink-1 sm:text-[26px]">
               {{ project.name }}
             </h1>
+            <!-- 缺字段不渲染空图标行：老数据/导入数据未必带客户、地址、工期 -->
             <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-ink-3">
-              <span class="inline-flex items-center gap-1.5"><Building2 class="h-3.5 w-3.5" />{{ project.customer }}</span>
-              <span class="inline-flex items-center gap-1.5"><MapPin class="h-3.5 w-3.5" />{{ project.address }}</span>
-              <span class="inline-flex items-center gap-1.5">
-                <CalendarClock class="h-3.5 w-3.5" />{{ fmtDate(project.startDate) }} → {{ fmtDate(project.endDate) }}
+              <span v-if="project.customer" class="inline-flex items-center gap-1.5"><Building2 class="h-3.5 w-3.5" />{{ project.customer }}</span>
+              <span v-if="project.address" class="inline-flex items-center gap-1.5"><MapPin class="h-3.5 w-3.5" />{{ project.address }}</span>
+              <span v-if="project.startDate || project.endDate" class="inline-flex items-center gap-1.5">
+                <CalendarClock class="h-3.5 w-3.5" />{{ fmtDate(project.startDate) }}<template v-if="project.endDate"> → {{ fmtDate(project.endDate) }}</template>
               </span>
-              <span class="inline-flex items-center gap-1.5">
+              <span v-if="empName(project.ownerId)" class="inline-flex items-center gap-1.5">
                 <UserRound class="h-3.5 w-3.5" />{{ empName(project.ownerId) }}
               </span>
             </div>
@@ -187,7 +188,7 @@ watch(projectId, load)
             <div class="mb-2 flex items-end justify-between">
               <span class="text-[12.5px] text-ink-3">总体进度</span>
               <span class="t-num t-display text-[26px] font-semibold leading-none text-ink-1">
-                {{ project.progress }}%
+                {{ Math.round(clamp(project.progress ?? 0)) }}%
               </span>
             </div>
             <GlassProgress :value="project.progress" size="lg" />
