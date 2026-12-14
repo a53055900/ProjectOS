@@ -232,7 +232,11 @@ function validate(): boolean {
     if (!employeeId.value) e.employeeId = '请选择领用人'
     if (!projectId.value) e.projectId = '请选择项目'
     if (!purpose.value.trim()) e.purpose = '请填写用途'
-    if (taskOptions.value.length > 1 && !taskId.value) e.taskId = '请选择关联任务'
+    /**
+     * 关联任务是非必填：任务只是成本归属的附加线索，很多领用（补货、备件、
+     * 给工地送耗材）根本没有对应任务，强制选择会把单据卡死。
+     * 这里由用户自己决定"不关联任务"仍然合法。
+     */
   }
   for (const l of lines.value) {
     if (!l.materialId) { e.lines = '每条明细都要选择物料'; break }
@@ -347,7 +351,7 @@ async function submit() {
             <GlassField label="项目" required :error="errors.projectId">
               <GlassInput :model-value="projectId" :options="[{ value: '', label: '请选择项目' }, ...projectOptions]" @update:model-value="setProject" />
             </GlassField>
-            <GlassField label="关联任务" :required="taskOptions.length > 1" :error="errors.taskId">
+            <GlassField label="关联任务（可选）" :error="errors.taskId">
               <GlassInput :model-value="taskId" :options="taskOptions" @update:model-value="setTask" />
             </GlassField>
             <GlassField label="用途" required :error="errors.purpose">
