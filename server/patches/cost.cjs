@@ -66,7 +66,9 @@ module.exports = async function costPatch(app) {
     const price = num(tx.unitPrice) != null ? num(tx.unitPrice) : num(mat && mat.unitPrice) || 0
     const qty = num(tx.quantity) || 0
     const amount = Math.round(qty * price * 100) / 100
-    const title = `材料出库：${(mat && mat.name) || tx.materialId || '未知物料'} ${qty}${(mat && mat.unit) || ''}`
+    // 领用(issue)与出库(out)在报表里分开叫，才对得上库存页的单据类型
+    const verb = tx.type === 'issue' ? '材料领用' : '材料出库'
+    const title = `${verb}：${(mat && mat.name) || tx.materialId || '未知物料'} ${qty}${(mat && mat.unit) || ''}`
     const date = tx.date || today()
 
     if (existing) {
