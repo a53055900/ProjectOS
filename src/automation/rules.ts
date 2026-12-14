@@ -1,7 +1,6 @@
 import { db } from '@/database'
 import { upsertAutoCost, removeAutoCost, type AutomationEvent } from './engine'
 import { getStoredServerSession } from '@/data/serverSession'
-import { dataMode } from '@/data/mode'
 
 /**
  * 一线员工（worker）只有部分模块的编辑权，写不进去的副作用要直接跳过，
@@ -595,7 +594,9 @@ export async function rebuildAllAutoCosts(): Promise<number> {
    *  - 服务端补丁生成的，id 形如 cost-<时间>-<随机>（连字符）
    * 只有前者属于本函数职责，后者必须原样保留，否则会把服务端权威账删掉。
    */
-  const remote = dataMode.value !== 'local'
+  // 注意：这里不能 import dataMode —— 它读 import.meta.env，后端 bundle 里会启动即崩。
+  // 后端进程（无 window）恒为服务端权威；浏览器端以"已登录服务端会话"为准。
+  const remote = typeof window === 'undefined' || getStoredServerSession() !== null
   const removable = remote ? auto.filter((c) => c.id.startsWith('cost_')) : auto
   if (removable.length) await db.costs.bulkDelete(removable.map((c) => c.id))
 
