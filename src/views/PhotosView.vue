@@ -21,7 +21,8 @@ import { resolveUrl, revokeUrl } from '@/database/blob'
 import { PHOTO_CATEGORY, labelOf, colorOf } from '@/constants'
 import { download, fmtDate } from '@/utils'
 import type { Photo, PhotoCategory } from '@/models'
-import { Camera, Plus, Search, Trash2 } from '@lucide/vue'
+import { Camera, MapPin, Plus, Search, Trash2 } from '@lucide/vue'
+import { captureLocation, cachedLocation, copyText, formatAccuracy, formatCoord, mapUrl, type GeoPoint } from '@/utils/geo'
 import { cmpText } from '@/utils/sort'
 
 const app = useAppStore()
@@ -53,6 +54,25 @@ const upFile = ref<File | null>(null)
 const upCat = ref<string>('during')
 const upProj = ref<string>(pid.value || app.projects[0]?.id || '')
 const upPreview = ref<string>('')
+
+/* ----- 上传定位（水印 + 记录都要） ----- */
+const upGeo = ref<GeoPoint | null>(null)
+const geoBusy = ref(false)
+async function refreshGeo() {
+  if (geoBusy.value) return
+  geoBusy.value = true
+  const cached = cachedLocation()
+  if (cached) upGeo.value = cached
+  const got = await captureLocation()
+  upGeo.value = got ?? upGeo.value
+  geoBusy.value = false
+}
+
+watch(uploadOpen, (v) => {
+  if (!v) return
+  upGeo.value = cachedLocation()
+  void refreshGeo()
+})
 
 
 watch(sel, (v) => {
@@ -121,7 +141,12 @@ async function submitUpload() {
   if (!upProj.value) return err('请选择归属项目')
   if (upFile.value.size > 20 * 1024 * 1024) return err('照片超过 20MB，请压缩后再传')
   try {
-    await photoService.upload(upProj.value, upFile.value, upCat.value as Photo['category'], { employeeId })
+    await photoService.upload(upProj.value, upFile.value, upCat.value as Photo['category'], {
+      employeeId,
+      lat: upGeo.value?.lat,
+      lng: upGeo.value?.lng,
+      accuracy: upGeo.value?.accuracy,
+    })
     const heic = /heic|heif/i.test(upFile.value.name) || /heic|heif/i.test(upFile.value.type)
     ok(heic ? '照片已上传，服务器已自动转换为通用格式' : '照片已上传')
   } catch (e) {
@@ -137,6 +162,20 @@ async function submitUpload() {
 
 const curIndex = computed(() => filtered.value.findIndex((p) => p.id === viewId.value))
 const curPhoto = computed(() => filtered.value.find((p) => p.id === viewId.value) ?? null)
+function coordOf(p: Photo): string {
+  if (typeof p.latitude !== 'number' || typeof p.longitude !== 'number') return ''
+  return formatCoord(p.latitude, p.longitude)
+}
+function accOf(p: Photo): string {
+  return formatAccuracy(p.accuracy)
+}
+async function copyCoord(p: Photo) {
+  const text = `${coordOf(p)}${accOf(p) ? ` (${accOf(p)})` : ''}`
+  const done = await copyText(text)
+  if (done) ok('坐标已复制')
+  else err('复制失败，请长按选择坐标')
+}
+
 function projLabel(id: string) {
   return app.projects.find((x) => x.id === id)?.name ?? '未归属项目'
 }
@@ -250,6 +289,25 @@ async function removePhoto(p: Photo) {
         </button>
       </div>
       <p v-if="curPhoto" class="mt-2 truncate text-center text-[12px] text-ink-3">{{ curPhoto.name }}</p>
+      <div v-if="curPhoto && coordOf(curPhoto)" class="mt-1.5 flex flex-wrap items-center justify-center gap-1.5 text-[12px] text-ink-2">
+        <span class="inline-flex items-center gap-1 rounded-full bg-nv-2 px-2 py-0.5">
+          <MapPin class="h-3.5 w-3.5" />
+          {{ coordOf(curPhoto) }}<template v-if="accOf(curPhoto)">（{{ accOf(curPhoto) }}）</template>
+        </span>
+        <a
+          v-if="curPhoto.latitude != null && curPhoto.longitude != null"
+          :href="mapUrl(curPhoto.latitude, curPhoto.longitude, curPhoto.name || '照片位置')"
+          target="_blank"
+          rel="noopener"
+          class="rounded-full bg-brand/10 px-2 py-0.5 font-medium text-brand hover:bg-brand/15"
+        >在地图查看</a>
+        <button
+          v-if="coordOf(curPhoto)"
+          type="button"
+          class="rounded-full bg-nv-2 px-2 py-0.5 text-ink-2 hover:bg-nv-3"
+          @click="copyCoord(curPhoto)"
+        >复制坐标</button>
+      </div>
       <template #footer>
         <div class="flex gap-2.5">
           <GlassButton variant="ghost" block @click="viewId = ''">关闭</GlassButton>
@@ -263,6 +321,20 @@ async function removePhoto(p: Photo) {
       <div class="space-y-3">
         <GlassInput v-model="upProj" label="归属项目" :options="projOptions()" />
         <GlassInput v-model="upCat" label="分类" :options="PHOTO_CATEGORY" />
+        <div class="flex items-center justify-between gap-2 rounded-[14px] border border-nv-line bg-nv-1 px-3 py-2.5">
+          <div class="min-w-0">
+            <p class="flex items-center gap-1.5 text-[12.5px] font-medium text-ink-2">
+              <MapPin class="h-3.5 w-3.5" />
+              照片定位<template v-if="upGeo">（{{ formatAccuracy(upGeo.accuracy) || '已获取' }}）</template>
+            </p>
+            <p class="mt-0.5 truncate text-[12px] text-ink-3">
+              <template v-if="geoBusy && !upGeo">正在获取当前位置…</template>
+              <template v-else-if="upGeo">{{ formatCoord(upGeo.lat, upGeo.lng) }}</template>
+              <template v-else>未取得定位，水印将只带时间（可点右侧重试）</template>
+            </p>
+          </div>
+          <GlassButton variant="ghost" size="sm" :disabled="geoBusy" @click="refreshGeo">重新获取</GlassButton>
+        </div>
         <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFile" />
         <button
           type="button"

@@ -382,6 +382,7 @@ export const TABLES: TableDef[] = [
     cols: [
       t('projectId'), t('name'), t('category'), t('fileId'), t('date'), t('employeeId'),
       t('taskId'), r('size'), t('remark'),
+      r('latitude'), r('longitude'), r('accuracy'),
     ],
   },
   {

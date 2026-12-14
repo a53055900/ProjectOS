@@ -2,6 +2,7 @@ import { db } from '@/database'
 import { deleteBlob, saveBlob } from '@/database/blob'
 import { createRepository } from './base'
 import { isWatermarkEnabled, watermarkImage } from '@/utils/watermark'
+import { ensureLocation, formatGeoLine, type GeoPoint } from '@/utils/geo'
 import { getStoredServerSession } from '@/data/serverSession'
 import type { Photo } from '@/models'
 import { cmpText } from '@/utils/sort'
@@ -24,11 +25,17 @@ async function currentOperator(): Promise<string> {
   return session?.username?.trim() ?? ''
 }
 
-/** 把 GPS 坐标转成人能读的形式，弱电点位取证时比一串数字有用 */
-function formatGeo(lat?: number, lng?: number): string {
-  if (typeof lat !== 'number' || typeof lng !== 'number') return ''
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return ''
-  return `${lat.toFixed(5)}, ${lng.toFixed(5)}`
+/**
+ * 定位：调用方传来就用（拍照那一刻的坐标最准），没传就现取。
+ * 取不到不阻塞上传 —— 现场地库里没信号也要能把照片传上去。
+ */
+async function resolveGeo(meta: { lat?: number; lng?: number; accuracy?: number }): Promise<GeoPoint | null> {
+  if (typeof meta.lat === 'number' && typeof meta.lng === 'number' && Number.isFinite(meta.lat) && Number.isFinite(meta.lng)) {
+    if (!(meta.lat === 0 && meta.lng === 0)) {
+      return { lat: meta.lat, lng: meta.lng, accuracy: meta.accuracy, at: Date.now() }
+    }
+  }
+  return ensureLocation()
 }
 
 export const photoService = {
@@ -51,23 +58,32 @@ export const photoService = {
     projectId: string,
     file: File,
     category: Photo['category'],
-    meta: { date?: string; employeeId?: string; taskId?: string; remark?: string; lat?: number; lng?: number } = {},
+    meta: {
+      date?: string
+      employeeId?: string
+      taskId?: string
+      remark?: string
+      lat?: number
+      lng?: number
+      accuracy?: number
+    } = {},
   ) {
     const date = meta.date ?? new Date().toISOString().slice(0, 10)
     let payload = file
     let watermarkNote: string | undefined
+    // 定位无论水印开不开都要取：水印只是画在像素上，记录里的坐标是可检索的元数据
+    const point: GeoPoint | null = await resolveGeo(meta)
 
     if (isWatermarkEnabled()) {
       const project = await db.projects.get(projectId)
       const operator = await currentOperator()
       const clock = new Date()
       const time = `${String(clock.getHours()).padStart(2, '0')}:${String(clock.getMinutes()).padStart(2, '0')}`
-      const geo = formatGeo(meta.lat, meta.lng)
       const lines = [
         project?.name ? `项目：${project.name}` : '',
         `${date} ${time}`,
         operator ? `上传：${operator}` : '',
-        geo ? `位置：${geo}` : '',
+        formatGeoLine(point),
       ]
       const stamped = await watermarkImage(file, lines)
       if (stamped !== file && stamped.size > 0) {
@@ -87,6 +103,10 @@ export const photoService = {
       taskId: meta.taskId,
       size: payload.size,
       remark: meta.remark?.trim() || watermarkNote,
+      // 定位同时落到记录上：图片被转发压缩后像素里的字会糊，记录里的坐标不会
+      latitude: point?.lat,
+      longitude: point?.lng,
+      accuracy: point?.accuracy,
     } as Omit<Photo, 'id' | 'createdAt' | 'updatedAt'>)
   },
 

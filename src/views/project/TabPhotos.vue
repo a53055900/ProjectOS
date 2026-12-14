@@ -7,7 +7,8 @@ import GlassModal from '@/components/glass/GlassModal.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
-import { Camera, Trash2, X } from '@lucide/vue'
+import { Camera, MapPin, Trash2, X } from '@lucide/vue'
+import { copyText, formatAccuracy, formatCoord, mapUrl } from '@/utils/geo'
 import { photoService } from '@/services/photoService'
 import { useToast } from '@/composables/useToast'
 import { PHOTO_CATEGORY, labelOf, colorOf, type Option } from '@/constants'
@@ -114,6 +115,20 @@ function openViewer(p: Photo) {
   viewerId.value = p.id
   viewerOpen.value = true
 }
+
+const viewerPhoto = computed(() => photos.value.find((p) => p.id === viewerId.value) ?? null)
+function coordOf(p?: Photo | null): string {
+  if (!p || typeof p.latitude !== 'number' || typeof p.longitude !== 'number') return ''
+  return formatCoord(p.latitude, p.longitude)
+}
+function accOf(p?: Photo | null): string {
+  return formatAccuracy(p?.accuracy)
+}
+async function copyCoord(p: Photo) {
+  const done = await copyText(`${coordOf(p)}${accOf(p) ? ` (${accOf(p)})` : ''}`)
+  if (done) toast.ok('坐标已复制')
+  else toast.warn('复制失败，请长按选择坐标')
+}
 </script>
 
 <template>
@@ -161,6 +176,12 @@ function openViewer(p: Photo) {
         >
           {{ labelOf(PHOTO_CATEGORY, p.category) }}
         </span>
+        <span
+          v-if="p.latitude != null && p.longitude != null"
+          class="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[11.5px] text-white/90 backdrop-blur"
+        >
+          <MapPin class="h-3 w-3" />已定位
+        </span>
         <button
           v-if="canEdit('photo') && (!isWorker || p.employeeId === employeeId)"
           type="button"
@@ -175,6 +196,25 @@ function openViewer(p: Photo) {
 
   <GlassModal :open="viewerOpen" title="照片预览" :subtitle="project.name" width="720px" @close="viewerOpen = false">
     <img v-if="urls[viewerId]" :src="urls[viewerId]" class="w-full rounded-[16px]" :alt="project.name" />
+    <div v-if="coordOf(viewerPhoto)" class="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[12px] text-ink-2">
+      <span class="inline-flex items-center gap-1 rounded-full bg-nv-2 px-2 py-0.5">
+        <MapPin class="h-3.5 w-3.5" />
+        {{ coordOf(viewerPhoto) }}<template v-if="accOf(viewerPhoto)">（{{ accOf(viewerPhoto) }}）</template>
+      </span>
+      <a
+        v-if="viewerPhoto && viewerPhoto.latitude != null && viewerPhoto.longitude != null"
+        :href="mapUrl(viewerPhoto.latitude, viewerPhoto.longitude, viewerPhoto.name || '照片位置')"
+        target="_blank"
+        rel="noopener"
+        class="rounded-full bg-brand/10 px-2 py-0.5 font-medium text-brand hover:bg-brand/15"
+      >在地图查看</a>
+      <button
+        v-if="viewerPhoto"
+        type="button"
+        class="rounded-full bg-nv-2 px-2 py-0.5 text-ink-2 hover:bg-nv-3"
+        @click="copyCoord(viewerPhoto)"
+      >复制坐标</button>
+    </div>
     <template #footer>
       <GlassButton variant="ghost" @click="viewerOpen = false">
         <X class="h-4 w-4" />关闭

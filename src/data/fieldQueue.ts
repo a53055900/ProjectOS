@@ -114,6 +114,7 @@ export async function flushQueue(): Promise<FlushResult> {
             remark: it.payload.remark as string | undefined,
             lat: it.payload.lat as number | undefined,
             lng: it.payload.lng as number | undefined,
+            accuracy: it.payload.accuracy as number | undefined,
           },
         )
       } else if (it.kind === 'report') {

@@ -46,6 +46,12 @@ export interface Photo extends BaseEntity {
   taskId?: string
   size: number
   remark?: string
+  /** 拍摄/上传定位：纬度（WGS84），没取到就是空 */
+  latitude?: number
+  /** 拍摄/上传定位：经度（WGS84） */
+  longitude?: number
+  /** 水平精度（米） */
+  accuracy?: number
 }
 
 /** 二进制大对象（图片 / 附件）：统一存 IndexedDB Blob */

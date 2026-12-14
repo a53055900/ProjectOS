@@ -25,6 +25,7 @@ import {
   type OutboxItem,
 } from '@/data/fieldQueue'
 import { PHOTO_CATEGORY } from '@/constants'
+import { captureLocation, formatAccuracy, formatCoord, type GeoPoint } from '@/utils/geo'
 import { fmtDate } from '@/utils'
 import type { PhotoCategory } from '@/models'
 
@@ -43,7 +44,8 @@ const uploading = ref(false)
 const queue = ref<OutboxItem[]>([])
 const flushing = ref(false)
 const stampOn = ref(isWatermarkEnabled())
-const geo = ref<{ lat: number; lng: number } | null>(null)
+const geo = ref<GeoPoint | null>(null)
+const geoBusy = ref(false)
 
 function toggleStamp(v: boolean) {
   stampOn.value = v
@@ -51,13 +53,12 @@ function toggleStamp(v: boolean) {
 }
 
 /** 拍完照顺手记下坐标：隐蔽工程、点位整改这类照片，位置本身就是证据 */
-function captureGeo() {
-  if (!('geolocation' in navigator)) return
-  navigator.geolocation.getCurrentPosition(
-    (pos) => { geo.value = { lat: pos.coords.latitude, lng: pos.coords.longitude } },
-    () => { geo.value = null },
-    { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 },
-  )
+async function captureGeo() {
+  if (geoBusy.value) return
+  geoBusy.value = true
+  const got = await captureLocation(8000)
+  if (got) geo.value = got
+  geoBusy.value = false
 }
 
 const projectOptions = computed(() => projOptions())
@@ -118,6 +119,7 @@ async function upload() {
         remark: remark.value.trim() || undefined,
         lat: geo.value?.lat,
         lng: geo.value?.lng,
+        accuracy: geo.value?.accuracy,
       } as never)
       queued += 1
       continue
@@ -128,9 +130,10 @@ async function upload() {
         remark: remark.value.trim() || undefined,
         lat: geo.value?.lat,
         lng: geo.value?.lng,
+        accuracy: geo.value?.accuracy,
       })
       done += 1
-    } catch (e) {
+    } catch {
       await enqueuePhoto(f.file, {
         projectId: projectId.value,
         category: category.value,
@@ -138,6 +141,7 @@ async function upload() {
         remark: remark.value.trim() || undefined,
         lat: geo.value?.lat,
         lng: geo.value?.lng,
+        accuracy: geo.value?.accuracy,
       } as never)
       queued += 1
     }
@@ -222,6 +226,19 @@ const catLabel = (c?: string) => PHOTO_CATEGORY.find((x) => x.value === c)?.labe
             <p class="mt-0.5 text-[12px] leading-snug text-ink-4">项目名、日期时间、上传人、坐标会烙进图片，转发到微信也不丢</p>
           </div>
           <GlassSwitch :model-value="stampOn" @update:model-value="toggleStamp" />
+        </div>
+        <div class="flex items-center justify-between gap-3 rounded-[14px] border border-glass-line-2 px-3 py-2.5">
+          <div class="min-w-0">
+            <p class="text-[12.5px] font-medium text-ink-2">
+              当前定位<template v-if="geo">（{{ formatAccuracy(geo.accuracy) || '已获取' }}）</template>
+            </p>
+            <p class="mt-0.5 truncate text-[12px] text-ink-4">
+              <template v-if="geo">{{ formatCoord(geo.lat, geo.lng) }}</template>
+              <template v-else-if="geoBusy">正在定位…</template>
+              <template v-else>未取得定位，水印只带时间</template>
+            </p>
+          </div>
+          <GlassButton variant="ghost" size="sm" :disabled="geoBusy" @click="captureGeo">重新定位</GlassButton>
         </div>
         <p class="text-[12px] text-ink-4">{{ sizeText }} · 单张上限 20MB，长边超过 1920 自动压缩</p>
       </div>
