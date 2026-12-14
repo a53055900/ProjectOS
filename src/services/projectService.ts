@@ -51,8 +51,15 @@ export const projectService = {
 
   /** 已归档项目（软删除，数据保留可查） */
   async listArchived(): Promise<Project[]> {
-    const all = await repo.list()
-    return all.filter((p) => p.deletedAt).sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''))
+    const out: Project[] = []
+    let cursor: string | undefined
+    for (let i = 0; i < 20; i++) {
+      const res = await repo.source.list({ limit: 500, cursor, includeDeleted: true })
+      out.push(...(res.items as Project[]))
+      if (!res.nextCursor) break
+      cursor = res.nextCursor
+    }
+    return out.filter((p) => p.deletedAt).sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''))
   },
 
   /** 软删除：保留全部子表数据，仅标记归档，不计入活动统计 */

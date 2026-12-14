@@ -303,19 +303,26 @@ export async function registerResourceRoutes(app: FastifyInstance) {
     }
 
     const sortRaw = q.sort ?? '-updatedAt'
-    const sortParts = sortRaw
+    const sortFieldsList = sortRaw
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
       .filter((s) => sortFields.has(s.replace(/^-/, '')))
-      .map((s) => (s.startsWith('-') ? `${quoted(s.slice(1))} DESC` : `${quoted(s)} ASC`))
-    if (sortParts.length === 0) sortParts.push('"updatedAt" DESC')
+    const effectiveSort = sortFieldsList.length > 0 ? sortFieldsList : ['-updatedAt']
+    const sortParts = effectiveSort.map((s) => (s.startsWith('-') ? `${quoted(s.slice(1))} DESC` : `${quoted(s)} ASC`))
 
     if (q.cursor) {
       const c = decodeCursor(q.cursor)
       if (!c) return err(rep, 400, 'BAD_QUERY', 'cursor 非法')
-      // 与主排序方向一致的游标比较：降序取 (<)，升序取 (>)
-      const desc = sortRaw.startsWith('-')
+      // 游标键固定为 (updatedAt, id)：只有「单字段按 updatedAt 排序」时翻页才与
+      // 排序键一致，其他排序必须走 offset，否则会漏数据 / 重复数据。
+      const primaryField = effectiveSort[0].replace(/^-/, '')
+      if (effectiveSort.length !== 1 || primaryField !== 'updatedAt') {
+        return err(rep, 400, 'BAD_QUERY', '游标翻页仅支持按 updatedAt 排序，其他排序请使用 offset 分页')
+      }
+      const desc = effectiveSort[0].startsWith('-')
+      // 补 id 同向 tiebreaker，保证 keyset 比较与 ORDER BY 严格一致
+      sortParts.push(desc ? '"id" DESC' : '"id" ASC')
       where.push(desc
         ? '("updatedAt" < ? OR ("updatedAt" = ? AND "id" < ?))'
         : '("updatedAt" > ? OR ("updatedAt" = ? AND "id" > ?))')
@@ -417,11 +424,14 @@ export async function registerResourceRoutes(app: FastifyInstance) {
   )
 
   // ---------- 单条 ----------
-  app.get('/api/v1/:resource/:id', async (req: FastifyRequest<{ Params: { resource: string; id: string } }>, rep) => {
+  app.get('/api/v1/:resource/:id', async (req: FastifyRequest<{ Params: { resource: string; id: string }; Querystring: { includeDeleted?: string } }>, rep) => {
     const db = req.workspace!.db
     const def = TABLE_BY_RESOURCE.get(req.params.resource)
     if (!def) return err(rep, 404, 'NOT_FOUND', `未知资源 ${req.params.resource}`)
-    const row = db.prepare(`SELECT * FROM ${quoted(def.name)} WHERE id = ?`).get(req.params.id) as Row | undefined
+    // 与列表一致：默认过滤软删除；归档/恢复场景显式传 includeDeleted=1 才能读到
+    const includeDeleted = req.query?.includeDeleted === '1' || req.query?.includeDeleted === 'true'
+    const where = includeDeleted ? 'WHERE id = ?' : 'WHERE id = ? AND "deletedAt" IS NULL'
+    const row = db.prepare(`SELECT * FROM ${quoted(def.name)} ${where}`).get(req.params.id) as Row | undefined
     if (!row) return err(rep, 404, 'NOT_FOUND', '记录不存在')
     return rowToEntity(def, row)
   })

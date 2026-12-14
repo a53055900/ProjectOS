@@ -17,6 +17,8 @@ export type Query = {
   count?: boolean
   /** 通用关键字：服务端对文本列做 OR LIKE */
   q?: string
+  /** 请求包含软删除记录（默认只返回未删除） */
+  includeDeleted?: boolean
 }
 
 /** 列表统一返回分页信封；LocalDataSource 会把结果塞进 items */

@@ -63,6 +63,7 @@ function buildQuery(query: Query = {}): string {
   if (query.count) p.set('count', '1')
   if (query.q) p.set('q', query.q)
   if (query.sort) p.set('sort', query.sort)
+  if (query.includeDeleted) p.set('includeDeleted', '1')
   if (query.filter) {
     for (const [k, v] of Object.entries(query.filter)) {
       if (v === undefined || v === null) continue
