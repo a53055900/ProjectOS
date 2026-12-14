@@ -127,8 +127,8 @@ echo "· 替换前端产物"
 rm -rf /opt/projectos/frontend/assets
 tar xzf /tmp/fe.tgz -C /opt/projectos/frontend
 
-echo "· 重启 projectos-api"
-systemctl restart projectos-api
+echo "· 重启 projectos-api（Docker 容器优先，systemd 兜底）"
+docker restart projectos-api 2>/dev/null || systemctl restart projectos-api
 code=""
 for i in \$(seq 1 25); do
   code=\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18083/health || true)
@@ -139,9 +139,9 @@ if [ "\$code" != "200" ]; then
   echo "✗ 健康检查失败（HTTP \$code），回滚后端"
   [ -f "\$BAK/index.cjs" ] && cp "\$BAK/index.cjs" /opt/projectos/server/dist/index.cjs
   [ -f "\$BAK/boot.cjs" ] && cp "\$BAK/boot.cjs" /opt/projectos/server/boot.cjs
-  systemctl restart projectos-api
+  docker restart projectos-api 2>/dev/null || systemctl restart projectos-api
   sleep 2
-  journalctl -u projectos-api -n 40 --no-pager || true
+  docker logs projectos-api --tail 40 2>&1 || journalctl -u projectos-api -n 40 --no-pager || true
   exit 1
 fi
 echo "✓ 服务健康（/health 200）"
