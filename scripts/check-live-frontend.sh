@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 发布前检查：线上前端产物是否仍与归档清单一致。
-# 一致 -> 说明线上仍是 rc3 产物；若你正准备从仓库发版，请先确认这是否符合预期。
-# 不一致 -> 线上已被其他构建覆盖，需要同步清单或确认来源。
+# 一致 -> 线上跑的就是清单登记的那一版（当前为 r76 / 5bb7657，与仓库 main 同源）。
+# 不一致 -> 线上被其他构建覆盖或已发新版：先确认来源，再决定是同步清单还是回滚。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 MANIFEST="deploy/live-frontend-manifest.json"
@@ -11,8 +11,8 @@ GOT=$(python3 "$RUN_TOOL" "sha256sum /opt/projectos/frontend/index.html | cut -d
 echo "manifest: $WANT"
 echo "live    : $GOT"
 if [ "$WANT" = "$GOT" ]; then
-  echo "OK：线上仍是归档的 rc3 产物（源码未入库，发版前请注意）"
+  echo "OK：线上产物与清单一致（r76 / 5bb7657，源码已入库）"
 else
-  echo "DRIFT：线上前端已与归档不一致，先确认来源再发布" >&2
+  echo "DRIFT：线上前端已与清单不一致，先确认来源再发布" >&2
   exit 1
 fi
