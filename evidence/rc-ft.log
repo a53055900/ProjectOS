@@ -1,0 +1,119 @@
+
+> projectos-construction@0.1.0 build
+> vue-tsc --noEmit && vite build
+
+vite v6.4.3 building for production...
+transforming...
+✓ 3147 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                                   3.26 kB │ gzip:   1.60 kB
+dist/assets/DocBrand-D623df0w.css                                                 0.45 kB │ gzip:   0.23 kB
+dist/assets/GlassSelectMenu-DZppFSKR.css                                          0.47 kB │ gzip:   0.27 kB
+dist/assets/FilePreview-BMVA9rSS.css                                              0.67 kB │ gzip:   0.25 kB
+dist/assets/LaborStatementView-CnFuqj9i.css                                       1.53 kB │ gzip:   0.67 kB
+dist/assets/LaborBatchPrintView-CtY_cBMC.css                                      1.80 kB │ gzip:   0.74 kB
+dist/assets/LaborStatementSheet-BKsuj_gN.css                                      4.14 kB │ gzip:   1.22 kB
+dist/assets/ScheduleView-w9hMW2k0.css                                             5.02 kB │ gzip:   1.39 kB
+dist/assets/SettlementPrintView-CN_8m2rv.css                                      5.62 kB │ gzip:   1.66 kB
+dist/assets/index-hvq2qUUM.css                                                  134.52 kB │ gzip:  25.37 kB
+dist/assets/useLoad-D-8lEq1B.js                                                   0.27 kB │ gzip:   0.22 kB
+dist/assets/contactService-m3FQltzE.js                                            0.31 kB │ gzip:   0.22 kB
+dist/assets/useNewIntent-CsMRZTT5.js                                              0.36 kB │ gzip:   0.28 kB
+dist/assets/cert-DTnqt0As.js                                                      0.42 kB │ gzip:   0.31 kB
+dist/assets/DemoTag.vue_vue_type_script_setup_true_lang-D5OCKVCF.js               0.42 kB │ gzip:   0.35 kB
+dist/assets/GlassSkeleton.vue_vue_type_script_setup_true_lang-BXwzvXI_.js         0.67 kB │ gzip:   0.46 kB
+dist/assets/remoteError-Dni36B01.js                                               0.70 kB │ gzip:   0.50 kB
+dist/assets/ticketService-B-VQTGCw.js                                             0.77 kB │ gzip:   0.40 kB
+dist/assets/DocBrand-CC828oFA.js                                                  0.80 kB │ gzip:   0.49 kB
+dist/assets/GlassEmpty.vue_vue_type_script_setup_true_lang-bJQ0k96g.js            0.80 kB │ gzip:   0.54 kB
+dist/assets/acceptanceService-DG5vG19w.js                                         0.82 kB │ gzip:   0.44 kB
+dist/assets/rmb-CHPiTG_-.js                                                       0.82 kB │ gzip:   0.58 kB
+dist/assets/useFormValidation-AFmkrhdq.js                                         0.94 kB │ gzip:   0.56 kB
+dist/assets/changeService-D6Ul9buo.js                                             0.97 kB │ gzip:   0.54 kB
+dist/assets/employeeService-Dc8S8xlk.js                                           0.98 kB │ gzip:   0.55 kB
+dist/assets/customerService-C8c15es3.js                                           1.22 kB │ gzip:   0.65 kB
+dist/assets/settlementService-a6cUbhDx.js                                         1.22 kB │ gzip:   0.58 kB
+dist/assets/workQtyService-DBrE2-rS.js                                            1.35 kB │ gzip:   0.60 kB
+dist/assets/NotFoundView-Bn8PNo0p.js                                              1.38 kB │ gzip:   0.87 kB
+dist/assets/surveyService-DdO-DHe0.js                                             1.75 kB │ gzip:   1.06 kB
+dist/assets/useReportFilter-itcpgSJ9.js                                           1.75 kB │ gzip:   0.84 kB
+dist/assets/local-C8JkiUL-.js                                                     1.78 kB │ gzip:   0.89 kB
+dist/assets/useShortcuts-fGAsq9Ju.js                                              1.87 kB │ gzip:   0.86 kB
+dist/assets/laborService-D9oLxSNK.js                                              1.98 kB │ gzip:   1.00 kB
+dist/assets/GlassCard.vue_vue_type_script_setup_true_lang-Dx75V1ir.js             1.99 kB │ gzip:   0.83 kB
+dist/assets/ReportItem.vue_vue_type_script_setup_true_lang-HyCZvrTs.js            2.04 kB │ gzip:   0.96 kB
+dist/assets/EChart.vue_vue_type_script_setup_true_lang-DRjdb-bM.js                2.19 kB │ gzip:   1.17 kB
+dist/assets/contractService-DB7gSCCD.js                                           2.27 kB │ gzip:   1.02 kB
+dist/assets/SurveysView-fvcgqNaa.js                                               2.54 kB │ gzip:   1.44 kB
+dist/assets/PageHeader.vue_vue_type_script_setup_true_lang-igZSv5J9.js            2.64 kB │ gzip:   1.42 kB
+dist/assets/purchaseService-D5JnjtYc.js                                           2.87 kB │ gzip:   1.32 kB
+dist/assets/index-Cse2hGbX.js                                                     3.11 kB │ gzip:   1.45 kB
+dist/assets/LaborStatementView-BPeh9Pcn.js                                        3.27 kB │ gzip:   1.81 kB
+dist/assets/barcodeService-DySYyUZx.js                                            3.31 kB │ gzip:   1.32 kB
+dist/assets/MobileFilterGroup.vue_vue_type_script_setup_true_lang-C1kcSUCI.js     3.39 kB │ gzip:   1.57 kB
+dist/assets/CrudTable.vue_vue_type_script_setup_true_lang-QHuH5VAf.js             3.45 kB │ gzip:   1.67 kB
+dist/assets/DelaysView-B5w8VNOW.js                                                3.78 kB │ gzip:   1.87 kB
+dist/assets/LaborBatchPrintView-C9ZtZl7b.js                                       4.39 kB │ gzip:   2.28 kB
+dist/assets/TicketHandoff.vue_vue_type_script_setup_true_lang-CsOpYt4P.js         4.79 kB │ gzip:   2.22 kB
+dist/assets/issueService-Cqtg7_fm.js                                              5.08 kB │ gzip:   1.89 kB
+dist/assets/GlassSelectMenu-nTwOMvlB.js                                           5.58 kB │ gzip:   2.47 kB
+dist/assets/TaskForm.vue_vue_type_script_setup_true_lang-BuFRCj4C.js              5.59 kB │ gzip:   2.18 kB
+dist/assets/alerts-DV3qVhlX.js                                                    5.63 kB │ gzip:   2.28 kB
+dist/assets/CustomersView-cQfz1q2Y.js                                             5.70 kB │ gzip:   2.48 kB
+dist/assets/AcceptanceView-XwZgVbw2.js                                            5.73 kB │ gzip:   2.58 kB
+dist/assets/RisksView-st1Ecc54.js                                                 5.79 kB │ gzip:   2.29 kB
+dist/assets/AfterSaleView-BoWseLVL.js                                             6.49 kB │ gzip:   2.83 kB
+dist/assets/LaborStatementSheet-BHAc8kj6.js                                       6.71 kB │ gzip:   2.90 kB
+dist/assets/PurchaseOrderSheet.vue_vue_type_script_setup_true_lang-BsdY_heL.js    6.73 kB │ gzip:   2.73 kB
+dist/assets/ReportsCenterView-D3c_U4gI.js                                         7.26 kB │ gzip:   3.42 kB
+dist/assets/IssuesView-BebaEmwN.js                                                7.31 kB │ gzip:   3.23 kB
+dist/assets/GlassStat.vue_vue_type_script_setup_true_lang-5ytfLS1N.js             7.42 kB │ gzip:   3.27 kB
+dist/assets/DocumentsView-De1zmk0d.js                                             7.65 kB │ gzip:   3.40 kB
+dist/assets/EmployeeDetailView-BspImUCF.js                                        8.14 kB │ gzip:   3.04 kB
+dist/assets/SettlementPrintView-C4_MhpDK.js                                       8.87 kB │ gzip:   3.61 kB
+dist/assets/ContactsView-DYzE-zEz.js                                             10.08 kB │ gzip:   3.72 kB
+dist/assets/fieldLabels-ph5zDrcS.js                                              10.41 kB │ gzip:   3.61 kB
+dist/assets/TodosView-O03wRnuq.js                                                10.84 kB │ gzip:   4.40 kB
+dist/assets/FilePreview-CLbkWo1o.js                                              10.92 kB │ gzip:   4.77 kB
+dist/assets/PurchasesView-DnceugPP.js                                            11.22 kB │ gzip:   4.53 kB
+dist/assets/PhotosView-DZEgl5sg.js                                               11.35 kB │ gzip:   4.67 kB
+dist/assets/BiFilterPanel.vue_vue_type_script_setup_true_lang-BLEGGk2z.js        11.38 kB │ gzip:   4.07 kB
+dist/assets/ReportForm.vue_vue_type_script_setup_true_lang-B0Aailp1.js           11.49 kB │ gzip:   4.33 kB
+dist/assets/PointDelivery.vue_vue_type_script_setup_true_lang-UISg7fNW.js        11.72 kB │ gzip:   4.41 kB
+dist/assets/SettlementView-CH7ZJ0Z-.js                                           11.78 kB │ gzip:   4.38 kB
+dist/assets/templateService-CNK4xoUw.js                                          11.88 kB │ gzip:   3.52 kB
+dist/assets/StockMoveModal.vue_vue_type_script_setup_true_lang-beKK_M65.js       12.47 kB │ gzip:   5.18 kB
+dist/assets/AuditView-CSQ1UVB0.js                                                12.55 kB │ gzip:   5.01 kB
+dist/assets/ReportsView-Cyz0s9Y9.js                                              12.88 kB │ gzip:   4.97 kB
+dist/assets/GlassTable.vue_vue_type_script_setup_true_lang-mfFjelVP.js           12.94 kB │ gzip:   4.57 kB
+dist/assets/ProjectsView-C_FKV6GP.js                                             13.03 kB │ gzip:   4.71 kB
+dist/assets/ProjectEditView-DAu1WRxi.js                                          14.36 kB │ gzip:   5.24 kB
+dist/assets/ChangesView-NdkPUwK6.js                                              14.51 kB │ gzip:   4.81 kB
+dist/assets/ScheduleView-rRBLPFmW.js                                             14.71 kB │ gzip:   5.95 kB
+dist/assets/ToolsView-CK-2H8Zi.js                                                14.89 kB │ gzip:   4.82 kB
+dist/assets/TasksView-DBpjwKhq.js                                                16.73 kB │ gzip:   6.14 kB
+dist/assets/ContractsView-C-kwhyO1.js                                            18.06 kB │ gzip:   6.81 kB
+dist/assets/CostsView-VWXBR8jJ.js                                                18.11 kB │ gzip:   7.48 kB
+dist/assets/AnalyticsView-CcOH1uXD.js                                            19.61 kB │ gzip:   6.55 kB
+dist/assets/ProfileView-BSIkiCql.js                                              20.08 kB │ gzip:   7.44 kB
+dist/assets/EmployeesView-WG9AZmJr.js                                            23.24 kB │ gzip:   7.82 kB
+dist/assets/LaborView-DlXp8PnV.js                                                24.53 kB │ gzip:   8.48 kB
+dist/assets/SettingsView-CZkaXZwB.js                                             26.08 kB │ gzip:  10.00 kB
+dist/assets/CheckInView-BkUOaJEe.js                                              26.20 kB │ gzip:   9.64 kB
+dist/assets/TabReports-BZ1pynO0.js                                               26.88 kB │ gzip:   9.80 kB
+dist/assets/DashboardView-DJxEXarB.js                                            29.21 kB │ gzip:  10.00 kB
+dist/assets/icons-DWLVpcZr.js                                                    40.50 kB │ gzip:   8.34 kB
+dist/assets/index-B454nei5.js                                                    66.60 kB │ gzip:  22.74 kB
+dist/assets/InventoryCenterView-CXOD-VlC.js                                      78.77 kB │ gzip:  22.93 kB
+dist/assets/jszip-BOYQ8voJ.js                                                    97.70 kB │ gzip:  30.39 kB
+dist/assets/ProjectDetailView-BliHL2Eb.js                                       178.62 kB │ gzip:  47.49 kB
+dist/assets/startApplication-ctszXViy.js                                        197.12 kB │ gzip:  66.37 kB
+dist/assets/index-D1ZXxsZV.js                                                   213.23 kB │ gzip:  70.07 kB
+dist/assets/vendor-Dua4TAMu.js                                                  213.40 kB │ gzip:  78.04 kB
+dist/assets/xlsx-QOIw0qXl.js                                                    499.86 kB │ gzip: 163.09 kB
+dist/assets/echarts-KSTr5ZMU.js                                                 520.24 kB │ gzip: 175.19 kB
+✓ built in 21.68s
+[plugin vite:reporter] 
+(!) PROJECT/src/automation/rules.ts is dynamically imported by PROJECT/src/automation/engine.ts but also statically imported by PROJECT/src/main.ts, PROJECT/src/metrics/project.ts, PROJECT/src/services/bomService.ts, PROJECT/src/services/deviceService.ts, PROJECT/src/services/projectService.ts, dynamic import will not move module into another chunk.
+

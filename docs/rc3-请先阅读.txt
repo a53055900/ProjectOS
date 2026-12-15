@@ -1,0 +1,48 @@
+ProjectOS RC3 · 2026-12-16
+基于 v0.1.0-r71-19d4c7c  和 RC2 的本地隔离改进版。VERSION.txt 是原始基线信息，非本次发布号。未部署、未初始化线上数据。请勿直接替换正式账套或套用旧部署脚本。
+
+开发复核（Node.js 22、npm、Python 3，先在项目根目录）：
+  npm ci
+  npm run build
+  npx eslint . --quiet
+  npm test -- --maxWorkers=2 --minWorkers=1 --testTimeout=15000
+  cd server
+  npm ci
+  npm run typecheck
+  npm test
+  npm run build
+后台需从 server/boot.cjs 启动，运行使用 tsconfig.json 中的桥接映射；tsconfig.check.json 独立检查声明。运行前端、后端时必须同时更换，旧服务不支持新的过账接口。RC3 新增 orders.pointSource、点位变更、验收结算来源、设备替换与工单历史等增量列，旧库在打开时按 registry 补列。service 端启动器已改成显式导出，不再按编译后变量名切割。
+
+隔离复测（可选，回到项目根目录）：
+  另行准备 Playwright 和本机 Chrome、WebKit、Firefox；可用 npm install --no-save --package-lock=false playwright 和 npx playwright install webkit firefox。
+  新增岗位验收：node qa/stage3.cjs。等 QA READY 后另开终端，在根目录按顺序执行：
+  node qa/roles.cjs
+  node qa/windows3.cjs
+  node qa/worker3.cjs
+  node qa/month3.cjs
+  node qa/race3.cjs
+  node qa/proof3.cjs
+  node qa/handoffview.cjs
+  核对结果；Ctrl+C 停服。脚本使用内置合成数据，必须以全新测试目录运行。race3 在浏览器中模拟丢失回执，预期产生网络报错及一次 409。验收表在 evidence 内，可在本地浏览器打开，勿直接向公网开放测试服务。
+
+  基础页面回归（不能同时启动 stage3，开发复核时两个临时样本服务使用了不同端口）：
+  node qa/stage.cjs
+  用另一个终端等到 QA READY 后，在项目根目录依次运行：
+  node qa/flow.cjs
+  node qa/worker.cjs
+  node qa/month.cjs
+  node qa/proof.cjs
+  node qa/after.cjs
+  node qa/keyboard.cjs
+  node qa/windows.cjs
+  node qa/layout.cjs
+  node qa/matrix.cjs
+本机 127.0.0.1:39148，接口 39147。隔离脚本每次新建 qa/sample-* 数据目录及随机测试身份，qa/sample-local 是仅本机使用的临时凭据文件，勿打包传播。每次 flow、worker 从新样本执行一次。month 写入合成分包和到账记录，勿用于业务环境。matrix 检查 50 米余量，须在 flow 后运行。浏览器脚本为复核辅助，需人工检查终端输出及各引擎 JSON 的 fail、errors 列表；操作脚本不作为自动发布依据。脚本若报告错误，应停下核对。结束请 Ctrl+C 停服。归档内 evidence/ 是本轮原始检查摘录与结果，非运行时依赖。
+
+停服备份与恢复（仅新增独立工具，未安装到云端）：
+  正常停止测试环境服务并确认所有写入已停止。源目录应同时包含 auth.db、workspaces-registry.db、所有工作区库及附件。不要将目标放在源目录内。
+  python3 scripts/offline-snapshot.py /源数据目录 /全新备份目录 --stopped
+  python3 scripts/offline-snapshot.py /全新备份目录 /全新恢复目录 --stopped
+  对比输出的工作区数、文件数和摘要；复查单据、附件和收付款。工具不包含数据目录之外的配置、密钥、证书、部署环境和外部存储。存在未合并日志时会中止，先由运维正常关闭服务，勿手动删除日志。独立恢复环境验证前不可切换。回退需要配套的原前后端版本和对应的切换前备份，新写入流水要先另行核对，避免丢失。
+
+厂家 SN 仍可暂缺，未填时只匹配未编号库存。缺乏逐台明细的旧设备单据不能直接冲销，已录序列号设备的盘亏需按实物复核。月结核对只读，非关账。限制与验收条件详见随附评分页。新增控制只覆盖对应工作路径，不能据此认定旧接口、多租户权限、真实厂商 SN、弱网、正式账期或所有设备均已验收。原 docs/ 及部署文档为历史资料，不能代替本次说明。

@@ -1,0 +1,14 @@
+{"workspaces": 1, "files": 4, "digest": "7969359cfe4eb56a097ae69c7567d9daf650d8b1b54f0415ef1c6bda4a8be61a"}
+{"workspaces": 1, "files": 4, "digest": "7969359cfe4eb56a097ae69c7567d9daf650d8b1b54f0415ef1c6bda4a8be61a"}
+PASS 签证后合同额 380200
+PASS 采购金额 330
+PASS 送审、审定、结算与验收单关联 1
+PASS 面板领用成本 330
+PASS 面板库存 0
+PASS 施工员本人日报 1
+PASS 实完 11
+PASS 旧机故障 fault
+PASS 新机位置 三层机房
+PASS 复验关闭后工单费用 95
+PASS 两笔到账合计，结算未自动增加到账 100000
+PASS 并发后网线余量 4

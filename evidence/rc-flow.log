@@ -1,0 +1,31 @@
+chromium 159.0.8154.59 http://127.0.0.1:39158/#/ 跳到主内容
+2
+快捷新增
+工作台概览
+科创园综合布线
+项目详情 →
+施工现场
+采购仓库
+财务经营
+填写日报
+施工任务
+库存中心
+提交问题
+待办提醒 · 全部项目
+全部待办（2） →
+高
+库存不足：六类网线
+当前 0米 · 安全库存 25米
+›
+中
+张师傅 今日 []
+采购入库 200 100 1 null
+调拨到项目 200 100 2 null
+项目领用 200 50 3 150
+余料退回 200 50 4 150
+对账 [
+  { fromWhere: 'SUPPLIER', toWhere: 'MAIN', quantity: 100 },
+  { fromWhere: 'MAIN', toWhere: 'PROJ:p', quantity: 80 },
+  { fromWhere: 'PROJ:p', toWhere: 'CONSUME', quantity: 50 },
+  { fromWhere: 'PROJ:p', toWhere: 'MAIN', quantity: 30 }
+] []

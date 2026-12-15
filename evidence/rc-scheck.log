@@ -1,0 +1,15 @@
+
+> projectos-server@2.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 PROJECT/server
+
+ ✓ test/posting.test.ts (17 tests) 2194ms
+   ✓ 同一请求重放一次，不重复入库和建档  687ms
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  01:19:28
+   Duration  4.37s (transform 475ms, setup 41ms, collect 1.01s, tests 2.19s, environment 0ms, prepare 460ms)
+

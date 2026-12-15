@@ -1,0 +1,8 @@
+
+> projectos-server@2.0.0 build
+> esbuild src/index.ts --define:import.meta.env={} --bundle --platform=node --target=node22 --format=cjs --external:fastify --external:@fastify/* --external:better-sqlite3 --external:dayjs --external:xlsx --outfile=dist/index.cjs
+
+
+  dist/index.cjs  2.5mb ⚠️
+
+⚡ Done in 201ms

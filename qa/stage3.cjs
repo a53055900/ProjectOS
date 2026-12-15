@@ -1,0 +1,22 @@
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),root=path.join(__dirname,'..'),dbdir=fs.mkdtempSync(path.join(__dirname,'sample-')),DB=require('../server/node_modules/better-sqlite3');
+const pw=crypto.randomUUID()+'!Q5',salt=crypto.randomBytes(16),hash=crypto.scryptSync(pw,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024});
+const conf={PROJECTOS_DATA_DIR:dbdir,PROJECTOS_HOST:'127.0.0.1',PROJECTOS_PORT:'39147',PROJECTOS_ADMIN_USERNAME:'qa',PROJECTOS_ADMIN_PASSWORD_VERIFIER:`scrypt$32768$8$1$${salt.toString('base64url')}$${hash.toString('base64url')}`,PROJECTOS_STRICT_BOOT:'1'};
+fs.writeFileSync(path.join(__dirname,'sample-local'),JSON.stringify({pw,dbdir}),{mode:0o600});new DB(dbdir+'/projectos.db').close();
+const proc=require('node:child_process').spawn(process.execPath,['boot.cjs'],{cwd:root+'/server',stdio:'inherit',env:{...conf,PATH:process.env.PATH}});proc.on('exit',c=>process.exit(c||0));process.on('SIGTERM',()=>proc.kill());
+(async()=>{for(let i=0;i<60;i++){if(fs.existsSync(dbdir+'/boot-report.json'))break;await new Promise(r=>setTimeout(r,200))}
+const db=new DB(dbdir+'/projectos.db');db.exec(`INSERT INTO settings (id,key,value) VALUES ('app','app','{"currentProjectId":"p","operatorName":"现场验收"}');
+INSERT INTO employees (id,name,code,status,projectIds,hourRate) VALUES ('e','张师傅','G001','active','["p","q"]',50);
+INSERT INTO projects (id,name,code,status,progress,contractAmount,paidAmount,memberIds,startDate,endDate,ownerId,category,phases,contactIds,tags) VALUES ('p','科创园综合布线','GC-01','building',42,380000,100000,'["e"]','2026-11-01','2027-03-31','e','network','[]','[]','[]'),('q','展馆安防改造','GC-02','building',68,260000,80000,'["e"]','2026-10-01','2027-01-30','e','network','[]','[]','[]');
+INSERT INTO tickets(id,code,projectId,problem,status,reportedAt,cost) VALUES ('t1','SH001','p','三层会议室网络面板松动','open','2026-12-14',100),('t2','SH002','q','北区图像中断','processing','2026-12-15',600);
+INSERT INTO materials (id,code,name,unit,stock,unitPrice,enabled,category,safeStock) VALUES ('m','WL-01','六类网线','米',0,3,1,'综合布线',25);`);db.close();const auth=new DB(dbdir+'/auth.db');auth.prepare("INSERT INTO employee_accounts (id,workspaceId,employeeId,username,passwordVerifier,enabled,createdAt,updatedAt) VALUES ('a','legacy','e','张师傅',?,1,?,?)").run(conf.PROJECTOS_ADMIN_PASSWORD_VERIFIER,Date.now(),Date.now());const extra=new DB(dbdir+'/projectos.db');
+extra.exec(`INSERT INTO materials(id,code,name,unit,stock,unitPrice,enabled,category,safeStock) VALUES('socket','RJ-01','网络面板','个',0,30,1,'综合布线',0),('camera','CAM-11','网络摄像机','台',0,500,1,'监控',0);
+INSERT INTO bomItems(id,projectId,kind,name,unit,planQty,planPrice,materialId,arrivedQty,installedQty,debuggedQty,acceptedQty) VALUES('pt','p','material','会议室信息点','个',10,30,'socket',0,0,0,0);
+INSERT INTO devices(id,code,name,serial,status,projectId,location,materialId,price) VALUES('old','CAM-OLD','网络摄像机','OLD-101','accepted','p','三层机房','camera',500);
+INSERT INTO tickets(id,code,projectId,problem,customerName,status,reportedAt,cost,deviceId) VALUES('replace','WX-01','p','机房摄像机间歇离线','园区物业','open','2026-12-15',0,'old');`)
+const view=['dashboard','project','survey','delay','task','report','employee','material','device','tool','contact','customer','contract','purchase','issue','change','photo','document','acceptance','aftersale','cost','analytics','reportsCenter','risk','todo'];
+for(const [id,name,edit] of [['pm','李经理',['change','acceptance','aftersale','device','project']],['keeper','王库管',['material','purchase','device']],['cash','刘会计',['cost','settlement','contract']],['keeper2','赵库管',['material','purchase','device']]]){
+ extra.prepare(`INSERT INTO employees(id,name,code,status,projectIds) VALUES(?,?,?,'active','["p","q"]')`).run(id,name,id)
+ const access={view:id==='cash'?[...view,'settlement']:view,edit}
+ auth.prepare(`INSERT INTO employee_accounts(id,workspaceId,employeeId,username,passwordVerifier,enabled,createdAt,updatedAt,permissions) VALUES(?,'legacy',?,?,?,1,?,?,?)`).run(id,id,name,conf.PROJECTOS_ADMIN_PASSWORD_VERIFIER,Date.now(),Date.now(),JSON.stringify(access))
+}
+extra.close();auth.close();const {preview}=await import('../node_modules/vite/dist/node/index.js');await preview({root,preview:{host:'127.0.0.1',port:39148,strictPort:true,proxy:{'/api':{target:'http://127.0.0.1:39147',changeOrigin:false}}}});console.log('QA READY')})().catch(e=>{console.error(e);proc.kill()})

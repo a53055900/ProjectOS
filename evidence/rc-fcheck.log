@@ -1,0 +1,130 @@
+
+> projectos-construction@0.1.0 test
+> vitest run --maxWorkers=2 --minWorkers=1 --testTimeout=15000
+
+
+ RUN  v3.2.7 PROJECT
+
+ ✓ src/tests/PagingAndFilter.test.ts (8 tests) 1343ms
+   ✓ GlassTable 客户端分页 > 超过一页时只渲染一页，并显示总数与页码  361ms
+   ✓ GlassTable 客户端分页 > 下一页切到第 2 页，末页条数正确  401ms
+   ✓ GlassTable 客户端分页 > 排序对全量生效，不是只排当前页  390ms
+ ✓ src/tests/ErrorBoundary.test.ts (3 tests) 188ms
+ ✓ src/components/forms/ReportForm.test.ts (1 test) 236ms
+ ✓ src/tests/GlassAvatar.test.ts (7 tests) 112ms
+ ✓ src/components/auth/ConnectionGate.test.ts (3 tests) 106ms
+stdout | src/tests/GlassTable.test.ts > GlassTable 渐进式渲染 > 3000 行时首屏 DOM 从 3000 行降到 60 行（渐进渲染的实际收益）
+  渐进渲染: 60 行/191ms   全量: 3000 行/10447ms
+
+ ✓ src/tests/GlassTable.test.ts (6 tests) 12243ms
+   ✓ GlassTable 渐进式渲染 > 默认只渲染首屏一批（chunkSize 行），不把上千行一次性铺进 DOM  452ms
+   ✓ GlassTable 渐进式渲染 > 点「继续加载」再追加一批  381ms
+   ✓ GlassTable 渐进式渲染 > virtual=false 时一次性渲染全部（小数据表格可关掉）  382ms
+   ✓ GlassTable 渐进式渲染 > 3000 行时首屏 DOM 从 3000 行降到 60 行（渐进渲染的实际收益）  10919ms
+ ✓ src/tests/GlassInput.test.ts (3 tests) 137ms
+ ✓ src/tests/GlassButton.test.ts (5 tests) 100ms
+ ✓ src/tests/biFilter.test.ts (19 tests) 736ms
+ ✓ src/services/inventoryService.test.ts (15 tests) 893ms
+stdout | src/services/review.test.ts > ProjectOS 业务验收 · 本地隔离库 > A1 未领用余料回仓不得冲减已耗成本
+COST BEFORE 1500
+
+stdout | src/services/review.test.ts > ProjectOS 业务验收 · 本地隔离库 > A1 未领用余料回仓不得冲减已耗成本
+COST AFTER 1500 5 0
+
+stdout | src/services/review.test.ts > ProjectOS 业务验收 · 本地隔离库 > A2 作废调拨需恢复两仓且公司总量不变
+VOID [ 10, 10, 0 ]
+
+stdout | src/services/review.test.ts > ProjectOS 业务验收 · 本地隔离库 > A3 采购退货按已确认原价抵扣供应商未付
+AP 2400 8
+
+stdout | src/services/review.test.ts > ProjectOS 业务验收 · 本地隔离库 > A4 采购到货应建入库单并计入可调拨数
+ARR [ 10, 10, 10, 1 ]
+
+stdout | src/services/review.test.ts > ProjectOS 业务验收 · 本地隔离库 > A5 同单同物料合计超仓应整单拒绝
+SAME 10
+
+stdout | src/services/review.test.ts > ProjectOS 业务验收 · 本地隔离库 > A6 第二条流水失败不得留下半张单
+FAIL [ 0, 0, 0 ]
+
+stdout | src/services/review.test.ts > ProjectOS 业务验收 · 本地隔离库 > A7 分次回款不得改写上月实收
+MONTH [ 30000, 70000 ]
+
+ ✓ src/services/review.test.ts (7 tests) 760ms
+   ✓ ProjectOS 业务验收 · 本地隔离库 > A1 未领用余料回仓不得冲减已耗成本  308ms
+ ✓ src/services/purchaseService.test.ts (5 tests) 520ms
+   ✓ purchaseService.receive 到货自动入库（方向 2 闭环） > 增量到货自动生成进货流水并增加库存，采购单状态 pending → partial → received  329ms
+ ✓ src/data/remoteDb.test.ts (2 tests) 239ms
+ ✓ src/tests/costAlerts.test.ts (6 tests) 331ms
+ ✓ src/utils/sfcComponentRegistration.test.ts (2 tests) 89ms
+ ✓ src/services/delayService.test.ts (3 tests) 167ms
+ ✓ src/tests/stockDocVoid.test.ts (4 tests) 318ms
+ ✓ src/services/projectService.test.ts (5 tests) 193ms
+ ✓ src/data/sync.reconcile.test.ts (2 tests) 193ms
+ ✓ src/services/barcodeService.test.ts (6 tests) 122ms
+ ✓ src/services/migrationService.test.ts (2 tests) 161ms
+ ✓ src/utils/safeXlsx.test.ts (5 tests) 97ms
+ ✓ src/services/base.test.ts (7 tests) 100ms
+ ✓ src/services/projectService.archive.test.ts (1 test) 89ms
+ ✓ src/data/runtime.server-only.test.ts (1 test) 50ms
+ ✓ src/tests/GetCache.test.ts (9 tests) 76ms
+ ✓ src/tests/schedule.test.ts (13 tests) 61ms
+ ✓ src/utils/utils.test.ts (19 tests) 47ms
+ ✓ src/tests/SortSafety.test.ts (7 tests) 54ms
+ ✓ src/database/blob.remote.test.ts (1 test) 23ms
+ ✓ src/constants/permissions.test.ts (10 tests) 24ms
+ ✓ src/composables/useLocalWorkspaceSwitch.test.ts (2 tests) 11ms
+ ✓ src/data/remote.headers.test.ts (3 tests) 26ms
+ ✓ src/services/taskService.cpm.test.ts (3 tests) 16ms
+ ✓ src/data/serverSession.test.ts (2 tests) 17ms
+ ✓ src/tests/deviceInventory.test.ts (7 tests) 12ms
+ ✓ src/utils/orgName.test.ts (3 tests) 9ms
+ ✓ src/utils/exporters.test.ts (7 tests) 17ms
+ ✓ src/utils/logo.test.ts (7 tests) 11ms
+ ✓ src/utils/crud.test.ts (5 tests) 15ms
+ ✓ src/tests/useFormValidation.test.ts (4 tests) 8ms
+ ✓ src/metrics/periodCheck.test.ts (1 test) 6ms
+
+ Test Files  42 passed (42)
+      Tests  231 passed (231)
+   Start at  01:19:28
+   Duration  38.44s (transform 2.95s, setup 3.43s, collect 16.35s, tests 19.96s, environment 6.79s, prepare 8.71s)
+
+stderr | src/tests/ErrorBoundary.test.ts > ErrorBoundary > 捕获子树错误并显示降级 UI（防白屏）
+[ErrorBoundary] 已捕获子树渲染错误： Error: boom
+    at PROJECT/src/tests/ErrorBoundary.test.ts:11:13
+    at PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:3149:40
+    at callWithErrorHandling (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:200:19)
+    at callWithAsyncErrorHandling (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:207:17)
+    at hook.__weh.hook.__weh (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:3129:19)
+    at flushPostFlushCbs (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:386:28)
+    at render (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:6896:7)
+    at mount (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:4335:13)
+    at Object.app.mount (PROJECT/node_modules/@vue/runtime-dom/dist/runtime-dom.cjs.js:1903:19)
+    at mount (PROJECT/node_modules/@vue/test-utils/dist/vue-test-utils.cjs.js:8486:20)
+
+stderr | src/tests/ErrorBoundary.test.ts > ErrorBoundary > 点击重试后重新挂载子树
+[ErrorBoundary] 已捕获子树渲染错误： Error: fail-1
+    at PROJECT/src/tests/ErrorBoundary.test.ts:32:35
+    at PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:3149:40
+    at callWithErrorHandling (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:200:19)
+    at callWithAsyncErrorHandling (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:207:17)
+    at hook.__weh.hook.__weh (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:3129:19)
+    at flushPostFlushCbs (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:386:28)
+    at render (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:6896:7)
+    at mount (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:4335:13)
+    at Object.app.mount (PROJECT/node_modules/@vue/runtime-dom/dist/runtime-dom.cjs.js:1903:19)
+    at mount (PROJECT/node_modules/@vue/test-utils/dist/vue-test-utils.cjs.js:8486:20)
+
+stderr | src/tests/ErrorBoundary.test.ts > ErrorBoundary > 路由切换调用 reset() 后不再停留在错误页
+[ErrorBoundary] 已捕获子树渲染错误： Error: boom
+    at PROJECT/src/tests/ErrorBoundary.test.ts:11:13
+    at PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:3149:40
+    at callWithErrorHandling (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:200:19)
+    at callWithAsyncErrorHandling (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:207:17)
+    at hook.__weh.hook.__weh (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:3129:19)
+    at flushPostFlushCbs (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:386:28)
+    at render (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:6896:7)
+    at mount (PROJECT/node_modules/@vue/runtime-core/dist/runtime-core.cjs.js:4335:13)
+    at Object.app.mount (PROJECT/node_modules/@vue/runtime-dom/dist/runtime-dom.cjs.js:1903:19)
+    at mount (PROJECT/node_modules/@vue/test-utils/dist/vue-test-utils.cjs.js:8486:20)
+
