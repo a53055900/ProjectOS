@@ -28,6 +28,7 @@ import {
   Users,
   Wallet,
   Wrench,
+  Boxes,
   type LucideIcon,
 } from '@lucide/vue'
 import type { PermModule } from '@/constants/permissions'
@@ -74,6 +75,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: '资源与交付',
     icon: Package,
     items: [
+      { label: '库存中心', to: '/inventory', icon: Boxes, perm: 'material' },
       { label: '库存管理', to: '/materials', icon: Package, perm: 'material' },
       { label: '设备管理', to: '/devices', icon: Cpu, perm: 'device' },
       { label: '工具管理', to: '/tools', icon: Wrench, perm: 'tool' },

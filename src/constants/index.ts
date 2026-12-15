@@ -276,6 +276,7 @@ export const STOCK_TX_TYPE: Option<StockTxType>[] = [
   { value: 'out', label: '出库', color: '#FF9F0A', tone: 'warn' },
   { value: 'issue', label: '领用', color: '#BF5AF2', tone: 'violet' },
   { value: 'return', label: '返库', color: '#0A84FF', tone: 'accent' },
+  { value: 'transfer', label: '调拨', color: '#5E5CE6', tone: 'violet' },
 ]
 
 /** 语义色 → CSS 变量映射 */

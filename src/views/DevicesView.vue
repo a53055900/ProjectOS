@@ -263,7 +263,7 @@ function editFromDetail(d: Device) {
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <Boxes class="h-4 w-4 text-accent" />
-          <h3 class="text-[14px] font-semibold text-ink-1">型号库存看板</h3>
+          <h3 class="text-[14px] font-semibold text-ink-1">型号台账（按台）</h3>
           <span class="text-[12px] text-ink-3">按型号聚合 · {{ pid ? projName(pid) : '全部项目' }}</span>
         </div>
         <div class="flex items-center gap-3 text-[12px]">
@@ -308,7 +308,12 @@ function editFromDetail(d: Device) {
           <p class="mt-1 text-right text-[12px] text-ink-4">{{ pct(g.onSite, g.total) }}% 已安装</p>
         </button>
       </div>
-      <p v-if="!modelInventory.length" class="py-6 text-center text-[12px] text-ink-3">当前项目暂无设备库存数据</p>
+      <p v-if="!modelInventory.length" class="py-6 text-center text-[12px] text-ink-3">当前项目暂无设备台账数据</p>
+      <p class="mt-2 text-[12px] text-ink-4">
+        这里只是按型号统计的台账条数，不代表仓库结存。真正的库存数量、在项目量、成本结转以
+        <RouterLink to="/inventory" class="text-accent underline underline-offset-2">库存中心</RouterLink>
+        的余额为准。
+      </p>
     </GlassCard>
 
     <!-- 多维筛选工具条 -->

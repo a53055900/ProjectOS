@@ -123,6 +123,31 @@ function effectOf(tx) {
   return 0
 }
 
+/**
+ * 入库维护移动加权平均单价：(旧量×旧价 + 入量×入价) / 总量。
+ * 口径必须落在服务端：客户端 PATCH materials 会被版本号拦掉（409），
+ * 而库存本来就已经由流水驱动，均价也跟着走流水才不会出现「库存 55 台、均价还是旧值」。
+ */
+function applyAvgPrice(db, materialId, inQty, inPrice) {
+  const qty = Number(inQty) || 0
+  const price = Number(inPrice) || 0
+  if (!materialId || qty <= 0 || price <= 0) return false
+  try {
+    const row = db.prepare('SELECT stock, "unitPrice" FROM materials WHERE id=?').get(materialId)
+    if (!row) return false
+    const afterQty = Math.max(0, Number(row.stock) || 0)
+    const beforeQty = Math.max(0, afterQty - qty) // 此刻 stock 已含本次入库
+    const beforeAmount = beforeQty * (Number(row.unitPrice) || 0)
+    const total = beforeQty + qty
+    if (total <= 0) return false
+    const next = Math.round(((beforeAmount + qty * price) / total) * 100) / 100
+    db.prepare('UPDATE materials SET "unitPrice"=?, "updatedAt"=? WHERE id=?').run(next, new Date().toISOString(), materialId)
+    return true
+  } catch {
+    return false
+  }
+}
+
 function applyStock(db, materialId, delta) {
   if (!materialId || !delta) return false
   try {
@@ -343,6 +368,10 @@ module.exports = async function business(app) {
           applyStock(db, newMat, newEffect)
         }
         app.log.info({ txId, oldEffect, newEffect, material: newMat || oldMat }, '[business] 库存已按流水同步')
+      }
+      // 入库：顺手把移动加权均价摊平（只有新增的入库流水才摊，改单/删单不重复摊）
+      if (after && !before && newMat && after.type === 'in') {
+        applyAvgPrice(db, newMat, after.quantity, after.unitPrice)
       }
     }
 

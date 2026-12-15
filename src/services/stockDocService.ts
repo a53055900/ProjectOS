@@ -21,7 +21,7 @@ const itemRepo = createRepository<PurchaseOrderItem>(db.orderItems, 'poi')
 /** 新建单据的入参（单号与金额由服务生成） */
 export type StockDocDraft = Omit<StockDoc, 'id' | 'createdAt' | 'updatedAt' | 'code' | 'amount'>
 
-const KIND_PREFIX: Record<StockDocKind, string> = { in: 'RK', out: 'CK' }
+const KIND_PREFIX: Record<StockDocKind, string> = { in: 'RK', out: 'CK', transfer: 'DB' }
 
 /**
  * 库存单据（入库单 / 出库单）

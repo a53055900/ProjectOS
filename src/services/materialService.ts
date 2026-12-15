@@ -2,7 +2,7 @@ import { db } from '@/database'
 import { createRepository } from './base'
 import { upsertAutoCost, removeAutoCost } from '@/automation/engine'
 import { TODAY, n2 } from '@/utils'
-import type { Material, StockTransaction, StockTxType, PurchaseOrder, PurchaseOrderItem } from '@/models'
+import { TX_STOCK_EFFECT, type Material, type StockTransaction, type StockTxType, type PurchaseOrder, type PurchaseOrderItem } from '@/models'
 import { cmpText } from '@/utils/sort'
 
 const matRepo = createRepository<Material>(db.materials, 'mat')
@@ -35,11 +35,31 @@ export const materialService = {
 
   async addTx(input: Omit<StockTransaction, 'id' | 'createdAt' | 'updatedAt'>): Promise<StockTransaction> {
     const tx = await txRepo.create(input)
+    const remote = matRepo.source.mode !== 'local'
+    /**
+     * 线上（remote）库存与均价由服务端按流水驱动（business.cjs 的 applyStock / applyAvgPrice）。
+     * 客户端再 PATCH 一次 materials 会撞上服务端刚改过的 updatedAt → 409 VERSION_CONFLICT，
+     * 表现就是「入库单据建好了、流水也在，但整个动作序列在这里断掉」。
+     * 所以 remote 模式下只写流水，物料表交给服务端。
+     */
     const m = await matRepo.get(tx.materialId)
-    if (m) {
-      // 库存增减代数：进货 / 返库 +，出库 / 领用 -
-      const sign = tx.type === 'in' || tx.type === 'return' ? 1 : -1
-      await matRepo.update(m.id, { stock: Math.max(0, m.stock + sign * tx.quantity) } as Partial<Material>)
+    if (m && !remote) {
+      // 库存增减代数统一由 TX_STOCK_EFFECT 定义：调拨是 0（货只是换了仓，公司总量不变）
+      const sign = TX_STOCK_EFFECT[tx.type] ?? 1
+      const nextStock = Math.max(0, n2(m.stock + sign * tx.quantity))
+      const patch: Partial<Material> = { stock: nextStock }
+      /**
+       * 移动加权平均：入库就把新均价摊平，出库用均价结转成本。
+       * 不做这一步的话，出库一直拿"物料当前单价"当成本，改一次价，历史成本口径就乱了。
+       */
+      if (tx.type === 'in' && tx.quantity > 0 && tx.unitPrice > 0) {
+        const beforeQty = Math.max(0, m.stock)
+        const beforeAmount = beforeQty * m.unitPrice
+        const addAmount = tx.quantity * tx.unitPrice
+        const totalQty = beforeQty + tx.quantity
+        if (totalQty > 0) patch.unitPrice = n2((beforeAmount + addAmount) / totalQty)
+      }
+      await matRepo.update(m.id, patch)
       /**
        * 出库 / 领用 自动生成项目材料成本。
        *
@@ -49,7 +69,8 @@ export const materialService = {
        * 只有本地/测试数据源（没有后端）才由前端兜底记账。
        */
       const localOnly = matRepo.source.mode === 'local'
-      if (localOnly && (tx.type === 'out' || tx.type === 'issue') && tx.projectId) {
+      // 只有真正消耗（out/issue）才进项目成本；调拨/退库不动成本
+      if (localOnly && TX_STOCK_EFFECT[tx.type] === -1 && tx.projectId) {
         await upsertAutoCost({
           projectId: tx.projectId,
           category: 'material',
@@ -95,7 +116,7 @@ export const materialService = {
     const m = await matRepo.get(tx.materialId)
     if (m) {
       // 删除流水需回滚库存：与 addTx 符号相反
-      const sign = tx.type === 'in' || tx.type === 'return' ? 1 : -1
+      const sign = TX_STOCK_EFFECT[tx.type] ?? 1
       const rollback = -sign * tx.quantity
       await matRepo.update(m.id, { stock: Math.max(0, m.stock + rollback) } as Partial<Material>)
     }

@@ -41,6 +41,8 @@ export interface Device extends BaseEntity {
   system?: string
   /** 关联 BOM 条目 */
   bomItemId?: string
+  /** 关联物料（设备类物料 serialized=true 时，台账条数必须等于库存数量） */
+  materialId?: string
   /** 供应商 */
   supplierId?: string
   /** 采购单 */

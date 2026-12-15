@@ -36,6 +36,7 @@ import TabAcceptance from './project/TabAcceptance.vue'
 import TabAfterSale from './project/TabAfterSale.vue'
 /* v2 新增：合并页签 */
 import TabCostMaterial from './project/TabCostMaterial.vue'
+import TabProjectStock from './project/TabProjectStock.vue'
 import TabAssetDocs from './project/TabAssetDocs.vue'
 import TabDashboard from './project/TabDashboard.vue'
 import TabContract from './project/TabContract.vue'
@@ -67,6 +68,7 @@ const TABS = [
   { value: 'task', label: '任务', comp: TabTasks },
   { value: 'member', label: '人员', comp: TabMembers },
   { value: 'report', label: '报表', comp: TabReports },
+  { value: 'stock', label: '项目仓', comp: TabProjectStock },
   { value: 'material', label: '材料', comp: TabMaterials },
   { value: 'tool', label: '工具', comp: TabTools },
   { value: 'issue', label: '问题', comp: TabIssues },
@@ -130,9 +132,14 @@ async function recalcNow() {
 async function archiveProject() {
   if (!project.value) return
   if (!confirm(`确认归档「${project.value.name}」？数据将保留可查，不计入活动统计。`)) return
-  await projectService.removeProject(project.value.id)
-  toast.ok('项目已归档')
-  router.push('/projects')
+  try {
+    await projectService.removeProject(project.value.id)
+    toast.ok('项目已归档')
+    router.push('/projects')
+  } catch (e) {
+    // 项目仓还有余料时不允许归档：把原因和去处理的地方直接告诉用户
+    toast.warn(e instanceof Error ? e.message : '归档失败')
+  }
 }
 
 onMounted(load)

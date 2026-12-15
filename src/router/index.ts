@@ -96,6 +96,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '物资管理', perm: 'material' },
       },
       {
+        path: 'inventory',
+        name: 'inventory',
+        component: () => import('@/views/InventoryCenterView.vue'),
+        meta: { title: '库存中心', perm: 'material' },
+      },
+      {
         path: 'devices',
         name: 'devices',
         component: () => import('@/views/DevicesView.vue'),

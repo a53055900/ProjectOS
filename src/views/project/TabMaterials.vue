@@ -10,7 +10,7 @@ import { materialService } from '@/services/materialService'
 import { STOCK_TX_TYPE, labelOf } from '@/constants'
 import { money } from '@/utils'
 import type { Material, Project, StockTransaction } from '@/models'
-import { ArrowDownToLine, ArrowUpFromLine, Package, UserCheck } from '@lucide/vue'
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Package, UserCheck } from '@lucide/vue'
 
 const props = defineProps<{ projectId: string; project: Project }>()
 
@@ -32,8 +32,8 @@ onMounted(async () => {
 })
 
 const totalAmount = computed(() => usage.value.reduce((a, t) => a + t.quantity * t.unitPrice, 0))
-const TYPE_TONE = { in: 'ok', out: 'warn', issue: 'violet', return: 'accent' } as const
-const TYPE_ICON = { in: ArrowDownToLine, out: ArrowUpFromLine, issue: UserCheck, return: ArrowDownToLine } as const
+const TYPE_TONE = { in: 'ok', out: 'warn', issue: 'violet', return: 'accent', transfer: 'violet' } as const
+const TYPE_ICON = { in: ArrowDownToLine, out: ArrowUpFromLine, issue: UserCheck, return: ArrowDownToLine, transfer: ArrowLeftRight } as const
 </script>
 
 <template>

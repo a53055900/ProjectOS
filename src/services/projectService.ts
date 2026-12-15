@@ -1,4 +1,6 @@
 import { db } from '@/database'
+import { projectWarehouse } from '@/models'
+import { routeOf } from './inventoryService'
 import { createRepository } from './base'
 import { dispatch } from '@/automation/engine'
 import { recalcProjectProgress, setManualProgress, clearManualProgress, computeAutoProgress } from '@/automation/rules'
@@ -62,8 +64,31 @@ export const projectService = {
     return out.filter((p) => p.deletedAt).sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''))
   },
 
-  /** 软删除：保留全部子表数据，仅标记归档，不计入活动统计 */
+  /**
+   * 软删除：保留全部子表数据，仅标记归档，不计入活动统计。
+   * 前置硬校验：项目仓（虚拟仓）余额必须为 0 —— 货还挂在现场就归档，
+   * 这套进销存账永远平不了，所以这里直接拦。
+   */
   async removeProject(id: string): Promise<void> {
+    const wh = projectWarehouse(id)
+    const txs = await db.stockTx.where('projectId').equals(id).toArray()
+    const left = new Map<string, number>()
+    for (const t of txs) {
+      const r = routeOf(t)
+      if (!r) continue
+      if (r.to === wh) left.set(t.materialId, (left.get(t.materialId) ?? 0) + t.quantity)
+      if (r.from === wh) left.set(t.materialId, (left.get(t.materialId) ?? 0) - t.quantity)
+    }
+    const pending = [...left.entries()].filter(([, q]) => q > 0.0001)
+    if (pending.length) {
+      const mats = await db.materials.toArray()
+      const nameOf = (mid: string) => mats.find((m) => m.id === mid)?.name ?? mid
+      const amount = pending.reduce((a, [mid, q]) => a + q * (mats.find((m) => m.id === mid)?.unitPrice ?? 0), 0)
+      const list = pending.slice(0, 3).map(([mid, q]) => `${nameOf(mid)} ${q}`).join('、')
+      throw new Error(
+        `项目仓还有 ${pending.length} 种余料（约 ¥${amount.toFixed(2)}）：${list}${pending.length > 3 ? ' 等' : ''}。请先在「项目仓」页签里清算（退库或报损）再归档。`,
+      )
+    }
     await repo.update(id, { deletedAt: new Date().toISOString() } as Partial<Project>)
   },
 

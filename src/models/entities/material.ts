@@ -14,6 +14,8 @@ export interface Material extends BaseEntity {
   stock: number
   safeStock: number
   unitPrice: number
+  /** 设备类物料：按台管理，数量必须与设备台账条数一致 */
+  serialized?: boolean
   /** 常备所属项目（可为空表示公共库存） */
   projectId?: string
   /** 本项目计划用量（P1：材料预算 vs 实际） */
@@ -22,7 +24,40 @@ export interface Material extends BaseEntity {
   remark?: string
 }
 
-export type StockTxType = 'in' | 'out' | 'issue' | 'return'
+/**
+ * 仓库编码约定（无需新建仓库表，项目仓由项目 id 派生）：
+ * - MAIN      中心大库（实体库房，唯一进货入口）
+ * - PROJ:<id> 项目虚拟仓（调拨进来、领用消耗、余料退回）
+ * - SCRAP     报废（报损出账）
+ */
+export const WAREHOUSE_MAIN = 'MAIN'
+export const WAREHOUSE_SCRAP = 'SCRAP'
+/** 项目领用消耗点：货离开项目仓、装到现场，进成本 */
+export const WAREHOUSE_CONSUME = 'CONSUME'
+/** 盘亏出账点 */
+export const WAREHOUSE_LOSS = 'LOSS'
+export const projectWarehouse = (projectId: string): string => `PROJ:${projectId}`
+export const isProjectWarehouse = (id?: string): boolean => !!id && id.startsWith('PROJ:')
+export const projectIdOfWarehouse = (id?: string): string => (isProjectWarehouse(id) ? String(id).slice(5) : '')
+
+/**
+ * 流水类型（业务语义，与增减 stock 的代数符号对应）：
+ * - in       采购/其他入库 → 公司总库存 +
+ * - transfer 仓间调拨（大库 → 项目仓）→ 总库存不变，仅位置变化
+ * - issue    项目领用消耗 → 总库存 -，此时结转项目材料成本
+ * - return   余料退回大库 → 总库存 +
+ * - out      其他出库（含报损、盘点盘亏）→ 总库存 -
+ */
+export type StockTxType = 'in' | 'transfer' | 'out' | 'issue' | 'return'
+
+/** 哪些类型会增加/减少公司总库存；transfer 恒为 0（仓间搬，不增减总量） */
+export const TX_STOCK_EFFECT: Record<StockTxType, 1 | 0 | -1> = {
+  in: 1,
+  transfer: 0,
+  out: -1,
+  issue: -1,
+  return: 1,
+}
 
 /**
  * 库存流水方向（业务语义，与增减 stock 的代数符号对应）：
@@ -35,8 +70,18 @@ export interface StockTransaction extends BaseEntity {
   materialId: string
   type: StockTxType
   quantity: number
+  /** 单价快照：入库=采购价，领用=出库瞬间的加权平均成本，退库=原领用价 */
   unitPrice: number
-  /** 出库去向（项目名 / 客户名 / 具体位置）；仅 out 必填 */
+  /**
+   * 去向仓 / 消耗点编码（进销存改造后写入）：
+   * - MAIN        中心大库
+   * - PROJ:<id>   项目虚拟仓
+   * - CONSUME     项目领用消耗
+   * - SCRAP       报废
+   * - LOSS        盘亏
+   * 来源仓不单独存，由 type + projectId 推导（见 inventoryService.routeOf）。
+   * 老数据这里是自由文本（如「3 号楼」「客户现场」），一律按「离开仓库」处理。
+   */
   toWhere?: string
   projectId?: string
   /** 领用人（仅 issue 使用） */
@@ -61,7 +106,7 @@ export interface StockTransaction extends BaseEntity {
 
 /* ============================== 库存单据 ============================== */
 
-export type StockDocKind = 'in' | 'out'
+export type StockDocKind = 'in' | 'out' | 'transfer'
 
 /** 单据明细行：一条明细最终生成一条库存流水 */
 export interface StockDocLine {
@@ -84,6 +129,7 @@ export interface StockDoc extends BaseEntity {
   code: string
   kind: StockDocKind
   txType: StockTxType
+  /** 单据去向仓编码（MAIN / PROJ:<id> / CONSUME / SCRAP / LOSS），来源仓按 kind 推导 */
   sourceType: 'purchase' | 'manual' | 'legacy'
   /** 来源采购单 id / 单号（sourceType=purchase 时） */
   sourceId?: string
