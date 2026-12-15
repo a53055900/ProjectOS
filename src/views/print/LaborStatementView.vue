@@ -17,6 +17,7 @@ import type { LaborAccount, LaborEntry, Project, Subcontractor } from '@/models'
 
 const route = useRoute()
 const settings = useSettingsStore()
+void settings.hydrateOnce()
 
 const subId = String(route.params.subId ?? '')
 const sub = ref<Subcontractor | null>(null)
@@ -126,6 +127,7 @@ function back() {
       :entries="entries"
       :project-name="projectName"
       :org-name="settings.settings.orgName"
+      :org-logo="settings.settings.orgLogo"
       :doc-no="docNo"
       :printed-text="printedText"
       :payable="totals.payable"

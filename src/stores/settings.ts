@@ -6,6 +6,7 @@ import type { AppSettings } from '@/models'
 import type { Role } from '@/constants/permissions'
 import { getStoredServerSession } from '@/data/serverSession'
 import { sanitizeOrgName } from '@/utils/orgName'
+import { LOGO_MAX_BYTES, dataUrlBytes, formatBytes, isImageDataUrl } from '@/utils/logo'
 
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'app',
@@ -76,6 +77,22 @@ export const useSettingsStore = defineStore('settings', () => {
       console.warn('[settings] 配置同步失败，先按本机配置运行', e)
     }
   }
+  /**
+   * 打印页等「不在 MainLayout 里」的入口不会走到 app.init()，
+   * 之前这些页面拿到的永远是 DEFAULT_SETTINGS —— 改了公司名/logo，单据上却不跟着变。
+   * 这里提供一次性的补水入口：谁需要谁调，全局只读一次服务端。
+   */
+  let hydratePromise: Promise<void> | null = null
+  async function hydrateOnce() {
+    if (!hydratePromise) {
+      hydratePromise = load()
+        .then((loaded) => {
+          if (loaded) settings.value = { ...DEFAULT_SETTINGS, ...loaded }
+        })
+        .catch(() => undefined)
+    }
+    return hydratePromise
+  }
   async function setCurrentProject(id: string) {
     settings.value.currentProjectId = id
     await persist()
@@ -100,10 +117,17 @@ export const useSettingsStore = defineStore('settings', () => {
     settings.value.orgName = next
     await persist()
   }
+  async function setOrgLogo(logo?: string) {
+    const next = logo && isImageDataUrl(logo) && dataUrlBytes(logo) <= LOGO_MAX_BYTES ? logo : undefined
+    if (logo && !next) throw new Error(`Logo 需为图片且不超过 ${formatBytes(LOGO_MAX_BYTES)}`)
+    if (next === settings.value.orgLogo) return
+    settings.value.orgLogo = next
+    await persist()
+  }
   async function setOperatorName(name: string) {
     settings.value.operatorName = name
     await persist()
   }
 
-  return { settings, load, persist, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOperatorName }
+  return { settings, load, hydrateOnce, persist, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOrgLogo, setOperatorName }
 })

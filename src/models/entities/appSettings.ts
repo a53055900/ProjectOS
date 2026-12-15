@@ -6,6 +6,8 @@ import type { Role } from '@/constants/permissions'
 export interface AppSettings {
   id: 'app'
   orgName: string
+  /** 公司 logo（图片 data URL，随设置同步；打印单据表头使用） */
+  orgLogo?: string
   theme: 'system' | 'dark' | 'light'
   /** 当前选中项目 id */
   currentProjectId: string

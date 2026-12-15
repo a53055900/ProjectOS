@@ -9,10 +9,11 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { projectService } from '@/services/projectService'
 import { settlementService } from '@/services/settlementService'
+import { customerService } from '@/services/customerService'
 import { useSettingsStore } from '@/stores/settings'
 import { useLookups } from '@/composables/useLookups'
 import { rmbUpper } from '@/utils/rmb'
-import type { Project, Settlement } from '@/models'
+import type { Customer, Project, Settlement } from '@/models'
 import { cmpText } from '@/utils/sort'
 
 const route = useRoute()
@@ -21,6 +22,8 @@ const { empName } = useLookups()
 
 const pid = String(route.params.projectId ?? '')
 const project = ref<Project | null>(null)
+/** 甲方档案：结算单上补税号，盖章对账时对方财务要用 */
+const customer = ref<Customer | null>(null)
 const rows = ref<Settlement[]>([])
 const loading = ref(true)
 const loadError = ref('')
@@ -29,9 +32,14 @@ const scope = ref<'income' | 'all'>('income')
 const printedAt = ref(new Date())
 
 onMounted(async () => {
+  // 打印页不在 MainLayout 里，先把公司名 / logo 从服务端补上，否则单据抬头永远是默认值
+  await settings.hydrateOnce()
   try {
     const [p, list] = await Promise.all([projectService.get(pid), settlementService.byProject(pid)])
     project.value = p ?? null
+    if (p?.customerId) {
+      customer.value = (await customerService.get(p.customerId).catch(() => undefined)) ?? null
+    }
     rows.value = list
     if (!list.some((r) => r.type === '收入结算')) scope.value = 'all'
     document.title = `结算书 · ${p?.name ?? ''}`
@@ -123,6 +131,7 @@ function back() {
     <article v-else class="doc-sheet">
       <header class="doc-head">
         <div>
+          <img v-if="settings.settings.orgLogo" :src="settings.settings.orgLogo" alt="公司 Logo" class="doc-logo" />
           <p class="doc-org">{{ settings.settings.orgName }}</p>
           <h1 class="doc-title">工程结算书</h1>
           <p class="doc-sub">{{ scopeLabel }}</p>
@@ -137,7 +146,13 @@ function back() {
       <section class="doc-facts">
         <div class="fact"><span>项目名称</span><b>{{ project?.name ?? '—' }}</b></div>
         <div class="fact"><span>项目编号</span><b>{{ project?.code ?? '—' }}</b></div>
-        <div class="fact"><span>建设单位</span><b>{{ project?.customer ?? '—' }}</b></div>
+        <div class="fact">
+          <span>建设单位</span>
+          <b>
+            {{ project?.customer || '—' }}
+            <i v-if="customer?.taxNo" class="fact-sub">税号 {{ customer.taxNo }}</i>
+          </b>
+        </div>
         <div class="fact"><span>施工单位</span><b>{{ project?.contractor || settings.settings.orgName }}</b></div>
         <div class="fact"><span>合同金额</span><b class="num">¥{{ amt(project?.contractAmount ?? 0) }}</b></div>
         <div class="fact"><span>工期</span><b>{{ dateCn(project?.startDate) }} — {{ dateCn(project?.endDate) }}</b></div>
@@ -311,6 +326,8 @@ function back() {
 }
 
 .doc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.fact-sub { display: block; font-style: normal; font-weight: 400; font-size: 10.5px; color: #666; margin-top: 2px; }
+.doc-logo { display: block; height: 34px; width: auto; max-width: 180px; object-fit: contain; margin-bottom: 6px; }
 .doc-org { font-size: 13px; letter-spacing: 0.08em; color: #333; }
 .doc-title { margin: 6px 0 4px; font-size: 26px; font-weight: 700; letter-spacing: 0.16em; }
 .doc-sub { font-size: 12px; color: #555; letter-spacing: 0.04em; }

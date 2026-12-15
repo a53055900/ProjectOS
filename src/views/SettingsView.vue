@@ -10,6 +10,7 @@ import GlassBadge from '@/components/glass/GlassBadge.vue'
 import GlassModal from '@/components/glass/GlassModal.vue'
 import { useAppStore } from '@/stores/app'
 import { ORG_NAME_MAX, sanitizeOrgName, useSettingsStore } from '@/stores/settings'
+import { LOGO_MAX_BYTES, LOGO_MAX_SIDE, dataUrlBytes, fitLogoSize, formatBytes } from '@/utils/logo'
 import { useLookups } from '@/composables/useLookups'
 import { useToast } from '@/composables/useToast'
 import { usePermission } from '@/composables/usePermission'
@@ -65,6 +66,91 @@ async function saveOrgName() {
     err((e as Error).message)
   } finally {
     orgSaving.value = false
+  }
+}
+
+/* Logo：选图后在浏览器里等比压缩再存，避免把几 MB 原图塞进设置到处同步 */
+const logoInput = ref<HTMLInputElement | null>(null)
+const logoSaving = ref(false)
+
+function pickLogo() {
+  logoInput.value?.click()
+}
+
+/** 用 canvas 把图片等比缩到 maxSide 以内，输出 PNG（保留透明底，打印不糊） */
+function compressImage(file: File): Promise<{ dataUrl: string; width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('图片读取失败'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('这不是有效的图片文件'))
+      img.onload = () => {
+        const { width, height } = fitLogoSize(img.naturalWidth, img.naturalHeight)
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          reject(new Error('当前浏览器不支持图片处理'))
+          return
+        }
+        ctx.drawImage(img, 0, 0, width, height)
+        resolve({ dataUrl: canvas.toDataURL('image/png'), width, height })
+      }
+      img.src = String(reader.result ?? '')
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
+async function onLogoChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = '' // 允许重复选同一个文件
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    err('请选择图片文件（建议 PNG，透明底效果最好）')
+    return
+  }
+  logoSaving.value = true
+  try {
+    let out = await compressImage(file)
+    // 压缩后仍超标（极复杂的图）：再缩一档
+    if (dataUrlBytes(out.dataUrl) > LOGO_MAX_BYTES) {
+      const smaller = await new Promise<{ dataUrl: string }>((resolve, reject) => {
+        const img = new Image()
+        img.onerror = () => reject(new Error('图片处理失败'))
+        img.onload = () => {
+          const { width, height } = fitLogoSize(img.naturalWidth, img.naturalHeight, Math.round(LOGO_MAX_SIDE * 0.7))
+          const canvas = document.createElement('canvas')
+          canvas.width = width
+          canvas.height = height
+          canvas.getContext('2d')?.drawImage(img, 0, 0, width, height)
+          resolve({ dataUrl: canvas.toDataURL('image/png') })
+        }
+        img.src = out.dataUrl
+      })
+      out = { ...out, dataUrl: smaller.dataUrl }
+    }
+    await settingsStore.setOrgLogo(out.dataUrl)
+    ok(`Logo 已更新（${out.width}×${out.height}，${formatBytes(dataUrlBytes(out.dataUrl))}）`)
+  } catch (e2) {
+    err((e2 as Error).message)
+  } finally {
+    logoSaving.value = false
+  }
+}
+
+async function removeLogo() {
+  logoSaving.value = true
+  try {
+    await settingsStore.setOrgLogo(undefined)
+    ok('已移除 logo，单据回到纯文字抬头')
+  } catch (e) {
+    err((e as Error).message)
+  } finally {
+    logoSaving.value = false
   }
 }
 
@@ -371,6 +457,28 @@ function fmtAt(ms: number) {
           </GlassButton>
         </div>
       </div>
+      <div class="mt-3 flex items-center gap-3 rounded-[14px] bg-nv-1 p-3">
+        <div class="grid h-14 w-28 shrink-0 place-items-center overflow-hidden rounded-[10px] border border-glass-line bg-white">
+          <img v-if="app.settings.orgLogo" :src="app.settings.orgLogo" alt="公司 Logo" class="max-h-12 max-w-24 object-contain" />
+          <span v-else class="text-[11.5px] text-ink-3">未上传 Logo</span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-[13px] font-medium text-ink-1">单据表头 Logo</p>
+          <p class="mt-0.5 text-[11.5px] leading-relaxed text-ink-3">
+            建议 PNG 透明底，宽高比 3:1 以内；自动压缩到长边 {{ LOGO_MAX_SIDE }}px、{{ formatBytes(LOGO_MAX_BYTES) }} 以内
+          </p>
+        </div>
+        <div class="flex shrink-0 gap-2">
+          <input ref="logoInput" type="file" accept="image/*" class="hidden" @change="onLogoChange" />
+          <GlassButton variant="secondary" size="sm" :loading="logoSaving" @click="pickLogo">
+            {{ app.settings.orgLogo ? '更换' : '上传' }}
+          </GlassButton>
+          <GlassButton v-if="app.settings.orgLogo" variant="ghost" size="sm" :disabled="logoSaving" @click="removeLogo">
+            移除
+          </GlassButton>
+        </div>
+      </div>
+
       <p class="mt-2.5 rounded-[12px] bg-nv-1 px-3 py-2 text-[12px] leading-relaxed text-ink-3">
         打印效果预览：<span class="font-medium text-ink-1">{{ sanitizeOrgName(orgDraft) || app.settings.orgName }}</span>
         <span class="text-ink-3"> · 工程结算书</span>

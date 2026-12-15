@@ -16,6 +16,7 @@ import type { LaborAccount, Project } from '@/models'
 import { cmpText } from '@/utils/sort'
 
 const settings = useSettingsStore()
+void settings.hydrateOnce()
 
 const accounts = ref<LaborAccount[]>([])
 const projects = ref<Project[]>([])
@@ -144,6 +145,7 @@ function back() {
           :entries="a.entries"
           :project-name="projectNames[a.sub.projectId] ?? '—'"
           :org-name="settings.settings.orgName"
+      :org-logo="settings.settings.orgLogo"
           :doc-no="docNoOf(a, i)"
           :printed-text="printedText"
           :payable="a.payable"
