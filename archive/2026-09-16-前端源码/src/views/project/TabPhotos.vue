@@ -1,0 +1,157 @@
+<script setup lang="ts">
+/** 项目影像：按分类筛选 + 网格浏览 + 上传 / 删除 */
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import GlassCard from '@/components/glass/GlassCard.vue'
+import GlassSegmented from '@/components/glass/GlassSegmented.vue'
+import GlassModal from '@/components/glass/GlassModal.vue'
+import GlassButton from '@/components/glass/GlassButton.vue'
+import GlassInput from '@/components/glass/GlassInput.vue'
+import GlassEmpty from '@/components/glass/GlassEmpty.vue'
+import { Camera, Trash2, X } from '@lucide/vue'
+import { photoService } from '@/services/photoService'
+import { useToast } from '@/composables/useToast'
+import { PHOTO_CATEGORY, labelOf, colorOf, type Option } from '@/constants'
+import type { Photo, PhotoCategory, Project } from '@/models'
+import { resolveUrl, revokeUrl } from '@/database/blob'
+import { TODAY } from '@/utils'
+
+const props = defineProps<{ projectId: string; project: Project }>()
+const toast = useToast()
+
+const photos = ref<Photo[]>([])
+const cat = ref<string>('')
+const loading = ref(true)
+const error = ref<string | null>(null)
+const urls = ref<Record<string, string>>({})
+const viewerOpen = ref(false)
+const viewerId = ref<string>('')
+const fileInput = ref<HTMLInputElement | null>(null)
+const uploadCat = ref<PhotoCategory>('during')
+
+const catOptions = computed(() => [{ value: '', label: '全部' }, ...PHOTO_CATEGORY.map((c) => ({ value: c.value, label: c.label }))])
+const uploadOptions = PHOTO_CATEGORY as Option<PhotoCategory>[]
+
+const filtered = computed(() =>
+  cat.value ? photos.value.filter((p) => p.category === cat.value) : photos.value,
+)
+
+async function loadUrls(list: Photo[]) {
+  for (const p of list) {
+    const u = await resolveUrl(p.fileId)
+    if (u) urls.value[p.id] = u
+  }
+}
+
+async function load() {
+  loading.value = true
+  error.value = null
+  try {
+  photos.value = await photoService.byProject(props.projectId)
+  await loadUrls(photos.value)
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    error.value = msg
+    toast.error('加载失败：' + msg)
+  } finally {
+    loading.value = false
+  }
+}
+onMounted(load)
+onUnmounted(() => {
+  Object.keys(urls.value).forEach(revokeUrl)
+})
+
+function pickFile() {
+  fileInput.value?.click()
+}
+async function onFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  await photoService.upload(props.projectId, file, uploadCat.value, { date: TODAY(), employeeId: '' })
+  input.value = ''
+  await load()
+  toast.ok('照片已上传')
+}
+
+async function remove(p: Photo) {
+  await photoService.removePhoto(p.id)
+  if (urls.value[p.id]) {
+    revokeUrl(p.id)
+    delete urls.value[p.id]
+  }
+  await load()
+  toast.ok('照片已删除')
+}
+
+function openViewer(p: Photo) {
+  viewerId.value = p.id
+  viewerOpen.value = true
+}
+</script>
+
+<template>
+  <GlassCard padding="lg">
+    <template #header>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="t-display text-[15px] font-semibold text-ink-1">项目影像</h3>
+          <p class="mt-0.5 text-[12.5px] text-ink-3">{{ photos.length }} 张照片</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <GlassInput v-model="uploadCat" type="text" :options="uploadOptions" size="sm" />
+          <GlassButton variant="primary" size="sm" @click="pickFile">
+            <Camera class="h-4 w-4" :stroke-width="2.4" />上传
+          </GlassButton>
+          <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFile" />
+        </div>
+      </div>
+    </template>
+
+    <div class="mb-3">
+      <GlassSegmented v-model="cat" :options="catOptions" size="sm" />
+    </div>
+
+    <GlassEmpty v-if="!loading && !filtered.length" text="暂无照片" hint="点击右上角上传现场照片" />
+
+    <div v-else class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+      <div
+        v-for="p in filtered"
+        :key="p.id"
+        class="group relative overflow-hidden rounded-[16px] bg-nv-1"
+      >
+        <button type="button" class="block w-full" @click="openViewer(p)">
+          <img
+            v-if="urls[p.id]"
+            :src="urls[p.id]"
+            class="h-32 w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+            :alt="p.name"
+          />
+          <div v-else class="grid h-32 w-full place-items-center text-[11px] text-ink-4">加载中…</div>
+        </button>
+        <span
+          class="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-medium"
+          :style="{ background: (colorOf(PHOTO_CATEGORY, p.category) ?? '#8E8E93') + 'CC', color: '#fff' }"
+        >
+          {{ labelOf(PHOTO_CATEGORY, p.category) }}
+        </span>
+        <button
+          type="button"
+          class="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-black/45 text-white/90 backdrop-blur transition-colors hover:bg-risk/70"
+          @click="remove(p)"
+        >
+          <Trash2 class="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  </GlassCard>
+
+  <GlassModal :open="viewerOpen" title="照片预览" :subtitle="project.name" width="720px" @close="viewerOpen = false">
+    <img v-if="urls[viewerId]" :src="urls[viewerId]" class="w-full rounded-[16px]" :alt="project.name" />
+    <template #footer>
+      <GlassButton variant="ghost" @click="viewerOpen = false">
+        <X class="h-4 w-4" />关闭
+      </GlassButton>
+    </template>
+  </GlassModal>
+</template>

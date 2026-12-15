@@ -1,0 +1,218 @@
+<script setup lang="ts">
+/** 成本总览（全局版）：跨项目成本聚合 + 利润排行 + 列表 */
+import { computed, onMounted, ref, watch } from 'vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import CrudTable from '@/components/crud/CrudTable.vue'
+import GlassCard from '@/components/glass/GlassCard.vue'
+import GlassButton from '@/components/glass/GlassButton.vue'
+import GlassBadge from '@/components/glass/GlassBadge.vue'
+import GlassInput from '@/components/glass/GlassInput.vue'
+import GlassSheet from '@/components/glass/GlassSheet.vue'
+import GlassStat from '@/components/glass/GlassStat.vue'
+import GlassTable from '@/components/glass/GlassTable.vue'
+import GlassEmpty from '@/components/glass/GlassEmpty.vue'
+import { useAppStore } from '@/stores/app'
+import { useLookups } from '@/composables/useLookups'
+import { useToast } from '@/composables/useToast'
+import { usePermission } from '@/composables/usePermission'
+import { costService } from '@/services/costService'
+import { db } from '@/database'
+import { COST_CATEGORY, labelOf, colorOf } from '@/constants'
+import { money, fmtDate, n2, percent } from '@/utils'
+import type { ProjectCost, CostCategory } from '@/models'
+
+interface ProfitRow {
+  id: string
+  name: string
+  income: number
+  cost: number
+  profit: number
+  margin: number
+}
+import { Trash2 } from '@lucide/vue'
+
+const app = useAppStore()
+const { projOptions, projName } = useLookups()
+const { ok, err } = useToast()
+const { canEdit } = usePermission()
+
+const list = ref<ProjectCost[]>([])
+const ranking = ref<ProfitRow[]>([])
+const loading = ref(true)
+const sel = ref<string>(app.settings.currentProjectId)
+const newOpen = ref(false)
+
+const projOpts = computed(() => [{ value: '', label: '全部项目' }, ...projOptions()])
+const pid = computed(() => sel.value)
+
+const totalCost = ref(0)
+const totalIncome = ref(0)
+const totalProfit = ref(0)
+const avgMargin = ref(0)
+
+watch(sel, (v) => void app.setCurrentProject(v))
+
+const profitCols = [
+  { key: 'name', label: '项目', width: '34%' },
+  { key: 'income', label: '收入', align: 'right' as const },
+  { key: 'cost', label: '成本', align: 'right' as const },
+  { key: 'profit', label: '利润', align: 'right' as const },
+  { key: 'margin', label: '毛利率', align: 'right' as const },
+]
+
+const costCols = [
+  { key: 'title', label: '名称', width: '30%' },
+  { key: 'category', label: '分类' },
+  { key: 'project', label: '项目' },
+  { key: 'amount', label: '金额', align: 'right' as const },
+  { key: 'date', label: '日期', align: 'right' as const },
+  { key: 'op', label: '操作', align: 'right' as const, width: '64px' },
+]
+
+async function load() {
+  loading.value = true
+  const all = await db.costs.toArray()
+  list.value = pid.value ? all.filter((c) => c.projectId === pid.value) : all
+
+  if (pid.value) {
+    const s = await costService.summary(pid.value)
+    const p = await costService.profitRanking()
+    ranking.value = p.filter((r) => r.id === pid.value)
+    totalCost.value = s.total
+    totalIncome.value = s.income
+    totalProfit.value = s.profit
+    avgMargin.value = s.margin
+  } else {
+    const projects = await db.projects.toArray()
+    totalIncome.value = projects.reduce((a, p) => a + p.contractAmount, 0)
+    totalCost.value = all.reduce((a, c) => a + c.amount, 0)
+    totalProfit.value = totalIncome.value - totalCost.value
+    ranking.value = await costService.profitRanking()
+    const margins = ranking.value.map((r) => r.margin)
+    avgMargin.value = margins.length ? n2(margins.reduce((a, b) => a + b, 0) / margins.length) : 0
+  }
+  loading.value = false
+}
+
+onMounted(load)
+
+/* ----- 新增 ----- */
+const nProj = ref<string>(pid.value || app.projects[0]?.id || '')
+const nCat = ref<CostCategory>('material')
+const nAmount = ref<number>(0)
+const nDate = ref<string>(new Date().toISOString().slice(0, 10))
+const nTitle = ref<string>('')
+
+async function submitNew() {
+  if (!nProj.value) return err('请选择项目')
+  if (!nTitle.value.trim()) return err('请填写名称')
+  if (nAmount.value <= 0) return err('金额必须大于 0')
+  await costService.create({
+    projectId: nProj.value,
+    category: nCat.value,
+    amount: nAmount.value,
+    date: nDate.value,
+    title: nTitle.value.trim(),
+  })
+  ok('已新增成本')
+  newOpen.value = false
+  nTitle.value = ''
+  nAmount.value = 0
+  await load()
+}
+async function remove(c: ProjectCost) {
+  await costService.remove(c.id)
+  ok('已删除')
+  await load()
+}
+</script>
+
+<template>
+  <div class="anim-in mx-auto w-full max-w-[1680px] px-3 pb-6 sm:px-1">
+    <PageHeader title="成本总览" subtitle="跨项目成本与利润分析" />
+
+    <section class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <GlassStat label="总成本" :value="money(totalCost, true)" tone="accent" />
+      <GlassStat label="合同总收入" :value="money(totalIncome, true)" tone="ok" />
+      <GlassStat label="总毛利润" :value="money(totalProfit, true)" :tone="totalProfit >= 0 ? 'ok' : 'risk'" />
+      <GlassStat label="平均毛利率" :value="percent(avgMargin)" tone="violet" />
+    </section>
+
+    <GlassCard padding="sm" class="mb-3">
+      <GlassInput v-model="sel" size="sm" :options="projOpts" />
+    </GlassCard>
+
+    <GlassCard title="项目利润排行" subtitle="按利润降序" class="mb-3">
+      <GlassEmpty v-if="!ranking.length && !loading" text="暂无数据" />
+      <GlassTable v-else :columns="profitCols" :rows="ranking" :loading="loading" row-key="id">
+        <template #row="{ row }">
+          <td class="px-4 py-3 text-ink-1">{{ row.name }}</td>
+          <td class="t-num px-4 py-3 text-right text-ink-2">{{ money(row.income) }}</td>
+          <td class="t-num px-4 py-3 text-right text-ink-2">{{ money(row.cost) }}</td>
+          <td class="t-num px-4 py-3 text-right font-medium" :class="row.profit >= 0 ? 'text-ok' : 'text-risk'">{{ money(row.profit) }}</td>
+          <td class="t-num px-4 py-3 text-right" :class="row.margin >= 0 ? 'text-ok' : 'text-risk'">{{ percent(row.margin) }}</td>
+        </template>
+      </GlassTable>
+    </GlassCard>
+
+    <CrudTable
+      :columns="costCols"
+      :rows="list"
+      :loading="loading"
+      row-key="id"
+      hoverable
+      :new-label="canEdit('cost') ? '新增成本' : undefined"
+      empty-text="暂无成本记录"
+      @new="newOpen = true"
+    >
+      <template #row="{ row }">
+          <td class="px-4 py-3 text-ink-1">{{ row.title }}</td>
+          <td class="px-4 py-3"><GlassBadge :label="labelOf(COST_CATEGORY, row.category)" :color="colorOf(COST_CATEGORY, row.category)" size="xs" /></td>
+          <td class="px-4 py-3 text-ink-2">{{ projName(row.projectId) }}</td>
+          <td class="t-num px-4 py-3 text-right font-medium text-ink-1">{{ money(row.amount) }}</td>
+          <td class="t-num px-4 py-3 text-right text-ink-3">{{ fmtDate(row.date) }}</td>
+          <td class="px-4 py-3 text-right">
+            <button
+              v-if="canEdit('cost')"
+              class="rounded-full p-1.5 text-ink-3 transition-colors hover:bg-risk/10 hover:text-risk"
+              title="删除"
+              @click.stop="remove(row)"
+            >
+              <Trash2 class="h-4 w-4" />
+            </button>
+          </td>
+        </template>
+        <template #card="{ row }">
+          <div class="glass rounded-[18px] p-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="truncate text-[13.5px] font-medium text-ink-1">{{ row.title }}</span>
+              <span class="t-num text-[13px] font-medium text-ink-1">{{ money(row.amount) }}</span>
+            </div>
+            <div class="mt-1.5 flex items-center gap-2 text-[11.5px] text-ink-3">
+              <GlassBadge :label="labelOf(COST_CATEGORY, row.category)" :color="colorOf(COST_CATEGORY, row.category)" size="xs" />
+              <span>{{ projName(row.projectId) }}</span>
+              <span>{{ fmtDate(row.date) }}</span>
+            </div>
+          </div>
+        </template>
+      </CrudTable>
+
+    <GlassSheet :open="newOpen" title="新增成本" subtitle="登记一笔项目支出" @close="newOpen = false">
+      <div class="space-y-3">
+        <GlassInput v-model="nProj" label="项目" :options="projOptions()" />
+        <GlassInput v-model="nCat" label="分类" :options="COST_CATEGORY" />
+        <GlassInput v-model="nTitle" label="名称" placeholder="如：材料采购 / 人工工时" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <GlassInput v-model="nAmount" label="金额" type="number" placeholder="0" />
+          <GlassInput v-model="nDate" label="日期" type="date" />
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex gap-2.5">
+          <GlassButton variant="ghost" block @click="newOpen = false">取消</GlassButton>
+          <GlassButton variant="primary" block @click="submitNew">保存</GlassButton>
+        </div>
+      </template>
+    </GlassSheet>
+  </div>
+</template>

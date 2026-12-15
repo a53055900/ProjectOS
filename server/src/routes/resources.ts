@@ -1,0 +1,386 @@
+/**
+ * 通用资源端点（架构设计 4.2）
+ *
+ * 33 张表共用同一套模板，由表注册表驱动生成：
+ *   GET    /api/v1/:resource          列表（游标分页 / 过滤 / 排序）
+ *   POST   /api/v1/:resource          创建
+ *   GET    /api/v1/:resource/:id      单条
+ *   PATCH  /api/v1/:resource/:id      局部更新（支持 If-Match 乐观锁）
+ *   DELETE /api/v1/:resource/:id      软删除（置 deletedAt）
+ *   POST   /api/v1/:resource/batch    批量 upsert（≤2000，逐条失败不中断整批）
+ *
+ * 响应形态：单资源直接返回实体，列表返回 { items, nextCursor, total? }
+ */
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { randomUUID } from 'node:crypto'
+import { TABLE_BY_RESOURCE, TABLE_BY_NAME, SYSTEM_TABLES } from '../db/registry.js'
+import { entityToRow, rowToEntity, multivalueEntity, multivalueRows, type Entity, type Row } from '../db/serialize.js'
+
+const MAX_BATCH = 2000
+
+type Query = Record<string, string | undefined>
+
+function err(rep: FastifyReply, status: number, code: string, message: string, details?: unknown) {
+  return rep.status(status).send({ error: { code, message, details, requestId: randomUUID() } })
+}
+
+/** 游标：base64(updatedAt + '|' + id) */
+function encodeCursor(updatedAt: string, id: string): string {
+  return Buffer.from(`${updatedAt}|${id}`, 'utf8').toString('base64url')
+}
+function decodeCursor(cursor: string): { updatedAt: string; id: string } | null {
+  try {
+    const raw = Buffer.from(cursor, 'base64url').toString('utf8')
+    const idx = raw.lastIndexOf('|')
+    if (idx < 0) return null
+    return { updatedAt: raw.slice(0, idx), id: raw.slice(idx + 1) }
+  } catch {
+    return null
+  }
+}
+
+function sortableFields(resource: string): Set<string> {
+  const def = TABLE_BY_RESOURCE.get(resource)
+  if (!def) return new Set()
+  return new Set(['id', 'createdAt', 'updatedAt', ...def.cols.map((c) => c.name)])
+}
+
+/** 只接受注册表中声明的字段作为过滤键，防止任意字符串全表扫描 */
+function filterableFields(resource: string): Set<string> {
+  const def = TABLE_BY_RESOURCE.get(resource)
+  if (!def) return new Set()
+  const idxFields = new Set<string>(['id', 'createdAt', 'updatedAt'])
+  for (const idx of def.indexes ?? []) for (const f of idx) idxFields.add(f)
+  for (const c of def.cols) idxFields.add(c.name)
+  return idxFields
+}
+
+function quoted(name: string): string {
+  return `"${name.replace(/"/g, '""')}"`
+}
+
+/** 幂等键回放（架构设计 4.1）：24 小时内同键同响应 */
+function lookupIdempotent(db: import('better-sqlite3').Database, key: string | undefined, method: string, p: string) {
+  if (!key) return null
+  const row = db
+    .prepare('SELECT status, body FROM _idempotency WHERE key = ? AND method = ? AND path = ?')
+    .get(key, method, p) as { status: number; body: string } | undefined
+  if (!row) return null
+  return { status: row.status, body: JSON.parse(row.body) as unknown }
+}
+function saveIdempotent(db: import('better-sqlite3').Database, key: string | undefined, method: string, p: string, status: number, body: unknown) {
+  if (!key) return
+  db.prepare(
+    'INSERT OR REPLACE INTO _idempotency (key, method, path, status, body, createdAt) VALUES (?, ?, ?, ?, ?, ?)',
+  ).run(key, method, p, status, JSON.stringify(body), new Date().toISOString())
+}
+
+function upsertMultivalue(db: import('better-sqlite3').Database, table: string, entity: Entity) {
+  const kind = multivalueEntity(table)
+  if (!kind) return
+  const rows = multivalueRows(table, entity)
+  const del = db.prepare(`DELETE FROM ${kind}_project WHERE ${kind}_id = ?`)
+  const ins = db.prepare(`INSERT OR IGNORE INTO ${kind}_project (${kind}_id, project_id) VALUES (?, ?)`)
+  const run = db.transaction(() => {
+    del.run(String(entity.id))
+    for (const r of rows) ins.run(r.entityId, r.projectId)
+  })
+  run()
+}
+
+export async function registerResourceRoutes(app: FastifyInstance) {
+  // ---------- 列表 ----------
+  app.get('/api/v1/:resource', async (req: FastifyRequest<{ Params: { resource: string }; Querystring: Query }>, rep) => {
+    const db = req.workspace!.db
+    const { resource } = req.params
+    const def = TABLE_BY_RESOURCE.get(resource)
+    if (!def) return err(rep, 404, 'NOT_FOUND', `未知资源 ${resource}`)
+
+    const q = req.query
+    const limit = Math.min(1000, Math.max(1, parseInt(q.limit ?? '200', 10) || 200))
+    const sortFields = sortableFields(resource)
+    const filterFields = filterableFields(resource)
+
+    const where: string[] = []
+    const params: unknown[] = []
+
+    if (!q.includeDeleted) where.push('"deletedAt" IS NULL')
+
+    for (const [key, value] of Object.entries(q)) {
+      if (value === undefined) continue
+      if (['limit', 'cursor', 'sort', 'count', 'includeDeleted', 'fields'].includes(key)) continue
+      if (!filterFields.has(key)) continue
+      where.push(`${quoted(key)} = ?`)
+      params.push(value)
+    }
+
+    const sortRaw = q.sort ?? '-updatedAt'
+    const sortParts = sortRaw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .filter((s) => sortFields.has(s.replace(/^-/, '')))
+      .map((s) => (s.startsWith('-') ? `${quoted(s.slice(1))} DESC` : `${quoted(s)} ASC`))
+    if (sortParts.length === 0) sortParts.push('"updatedAt" DESC')
+
+    if (q.cursor) {
+      const c = decodeCursor(q.cursor)
+      if (!c) return err(rep, 400, 'BAD_QUERY', 'cursor 非法')
+      // 与主排序方向一致的游标比较：降序取 (<)，升序取 (>)
+      const desc = sortRaw.startsWith('-')
+      where.push(desc
+        ? '("updatedAt" < ? OR ("updatedAt" = ? AND "id" < ?))'
+        : '("updatedAt" > ? OR ("updatedAt" = ? AND "id" > ?))')
+      params.push(c.updatedAt, c.updatedAt, c.id)
+    }
+
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
+    const rows = db
+      .prepare(`SELECT * FROM ${quoted(def.name)} ${whereSql} ORDER BY ${sortParts.join(', ')} LIMIT ?`)
+      .all(...params, limit + 1) as Row[]
+
+    const hasMore = rows.length > limit
+    const page = hasMore ? rows.slice(0, limit) : rows
+    const items = page.map((r) => rowToEntity(def, r))
+    const last = page[page.length - 1]
+
+    const body: { items: Entity[]; nextCursor?: string; total?: number } = { items }
+    if (hasMore && last) {
+      body.nextCursor = encodeCursor(String(last.updatedAt ?? ''), String(last.id))
+    }
+    if (q.count === '1' || q.count === 'true') {
+      const totalRow = db.prepare(`SELECT COUNT(*) AS c FROM ${quoted(def.name)} ${whereSql}`).get(...params) as {
+        c: number
+      }
+      body.total = Number(totalRow.c)
+    }
+    return body
+  })
+
+  // ---------- 批量 upsert ----------
+  app.post(
+    '/api/v1/:resource/batch',
+    async (req: FastifyRequest<{ Params: { resource: string }; Body: { records?: Entity[]; mode?: string }; Headers: Record<string, string | undefined> }>, rep) => {
+      const db = req.workspace!.db
+      const { resource } = req.params
+      const def = TABLE_BY_RESOURCE.get(resource)
+      if (!def) return err(rep, 404, 'NOT_FOUND', `未知资源 ${resource}`)
+
+      const records = req.body?.records
+      if (!Array.isArray(records) || records.length === 0) {
+        return err(rep, 400, 'VALIDATION_FAILED', 'records 必须为非空数组')
+      }
+      if (records.length > MAX_BATCH) {
+        return err(rep, 413, 'PAYLOAD_TOO_LARGE', `单批上限 ${MAX_BATCH} 条，当前 ${records.length} 条`)
+      }
+
+      const replay = lookupIdempotent(db, req.headers['idempotency-key'], 'POST', `/api/v1/${resource}/batch`)
+      if (replay) return rep.status(replay.status).send(replay.body)
+
+      const mode = req.body?.mode === 'insert-only' ? 'insert-only' : 'upsert'
+      const failures: { index: number; code: string; message: string }[] = []
+      let succeeded = 0
+
+      const stmt = mode === 'insert-only'
+        ? db.prepare(
+            `INSERT INTO ${quoted(def.name)} (${columnList(def)}) VALUES (${columnList(def).split(',').map(() => '?').join(',')})`,
+          )
+        : db.prepare(
+            `INSERT INTO ${quoted(def.name)} (${columnList(def)}) VALUES (${columnList(def).split(',').map(() => '?').join(',')})
+             ON CONFLICT(id) DO UPDATE SET ${conflictSet(def)}`,
+          )
+
+      // 单事务推进：逐条失败不中断整批（需求 3.5）
+      const run = db.transaction((items: Entity[]) => {
+        for (let idx = 0; idx < items.length; idx++) {
+          const item = items[idx]
+          try {
+            if (!item || typeof item.id !== 'string' || item.id === '') {
+              throw new Error('缺少 id')
+            }
+            const row = entityToRow(def, item)
+            stmt.run(...orderedValues(def, row))
+            upsertMultivalue(db, def.name, item)
+            succeeded++
+          } catch (e) {
+            failures.push({
+              index: idx,
+              code: 'REFERENCE_INVALID',
+              message: e instanceof Error ? e.message : String(e),
+            })
+          }
+        }
+      })
+      run(records)
+
+      const body = { succeeded, failed: failures.length, failures }
+      saveIdempotent(db, req.headers['idempotency-key'], 'POST', `/api/v1/${resource}/batch`, 200, body)
+      return body
+    },
+  )
+
+  // ---------- 单条 ----------
+  app.get('/api/v1/:resource/:id', async (req: FastifyRequest<{ Params: { resource: string; id: string } }>, rep) => {
+    const db = req.workspace!.db
+    const def = TABLE_BY_RESOURCE.get(req.params.resource)
+    if (!def) return err(rep, 404, 'NOT_FOUND', `未知资源 ${req.params.resource}`)
+    const row = db.prepare(`SELECT * FROM ${quoted(def.name)} WHERE id = ?`).get(req.params.id) as Row | undefined
+    if (!row) return err(rep, 404, 'NOT_FOUND', '记录不存在')
+    return rowToEntity(def, row)
+  })
+
+  // ---------- 创建 ----------
+  app.post(
+    '/api/v1/:resource',
+    async (req: FastifyRequest<{ Params: { resource: string }; Body: Entity; Headers: Record<string, string | undefined> }>, rep) => {
+      const db = req.workspace!.db
+      const { resource } = req.params
+      const def = TABLE_BY_RESOURCE.get(resource)
+      if (!def) return err(rep, 404, 'NOT_FOUND', `未知资源 ${resource}`)
+
+      const replay = lookupIdempotent(db, req.headers['idempotency-key'], 'POST', `/api/v1/${resource}`)
+      if (replay) return rep.status(replay.status).send(replay.body)
+
+      const body = req.body ?? {}
+      if (!body.id || typeof body.id !== 'string') {
+        return err(rep, 400, 'VALIDATION_FAILED', '缺少 id')
+      }
+      // If-None-Match: * —— 已存在则拒绝，避免重试产生重复
+      const exists = db.prepare(`SELECT id FROM ${quoted(def.name)} WHERE id = ?`).get(body.id)
+      if (exists && req.headers['if-none-match'] === '*') {
+        return err(rep, 409, 'VERSION_CONFLICT', '记录已存在')
+      }
+
+      const row = entityToRow(def, body)
+      const stmt = db.prepare(
+        `INSERT INTO ${quoted(def.name)} (${columnList(def)}) VALUES (${columnList(def).split(',').map(() => '?').join(',')})
+         ON CONFLICT(id) DO UPDATE SET ${conflictSet(def)}`,
+      )
+      try {
+        stmt.run(...orderedValues(def, row))
+      } catch (e) {
+        return err(rep, 400, 'VALIDATION_FAILED', e instanceof Error ? e.message : String(e))
+      }
+      upsertMultivalue(db, def.name, body)
+
+      const saved = db.prepare(`SELECT * FROM ${quoted(def.name)} WHERE id = ?`).get(body.id) as Row
+      const entity = rowToEntity(def, saved)
+      saveIdempotent(db, req.headers['idempotency-key'], 'POST', `/api/v1/${resource}`, 201, entity)
+      return rep.status(201).send(entity)
+    },
+  )
+
+  // ---------- 局部更新 ----------
+  app.patch(
+    '/api/v1/:resource/:id',
+    async (req: FastifyRequest<{ Params: { resource: string; id: string }; Body: Entity; Headers: Record<string, string | undefined> }>, rep) => {
+      const db = req.workspace!.db
+      const def = TABLE_BY_RESOURCE.get(req.params.resource)
+      if (!def) return err(rep, 404, 'NOT_FOUND', `未知资源 ${req.params.resource}`)
+
+      const cur = db.prepare(`SELECT * FROM ${quoted(def.name)} WHERE id = ?`).get(req.params.id) as Row | undefined
+      if (!cur) return err(rep, 404, 'NOT_FOUND', '记录不存在')
+
+      // If-Match 乐观锁：LWW 策略下不匹配即冲突，交调用方决定覆盖还是合并
+      const ifMatch = req.headers['if-match']
+      if (ifMatch && ifMatch !== '*') {
+        const current = String(cur.updatedAt ?? '')
+        if (current !== ifMatch.replace(/^"|"$/g, '')) {
+          return rep.status(409).send({
+            error: {
+              code: 'VERSION_CONFLICT',
+              message: '记录已被其他端修改',
+              details: { serverUpdatedAt: current },
+              requestId: randomUUID(),
+            },
+          })
+        }
+      }
+
+      const merged: Entity = { ...rowToEntity(def, cur), ...(req.body ?? {}), id: req.params.id }
+      const row = entityToRow(def, merged)
+      // PATCH 必须推进 updatedAt（P2-1 修复）：与本地模式行为对齐，否则
+      // updatedAt 排序、游标分页新鲜度与聚合 sourceVersion 全部失真
+      if (def.timestamps !== false) row.updatedAt = new Date().toISOString()
+      // UPDATE 上下文没有 excluded.*，必须用「列名 = ?」参数化赋值
+      db.prepare(
+        `UPDATE ${quoted(def.name)} SET ${assignSet(def)} WHERE id = ?`,
+      ).run(...orderedValues(def, row).slice(1), req.params.id)
+      upsertMultivalue(db, def.name, merged)
+
+      const saved = db.prepare(`SELECT * FROM ${quoted(def.name)} WHERE id = ?`).get(req.params.id) as Row
+      return rowToEntity(def, saved)
+    },
+  )
+
+  // ---------- 软删除 ----------
+  app.delete(
+    '/api/v1/:resource/:id',
+    async (req: FastifyRequest<{ Params: { resource: string; id: string }; Headers: Record<string, string | undefined> }>, rep) => {
+      const db = req.workspace!.db
+      const def = TABLE_BY_RESOURCE.get(req.params.resource)
+      if (!def) return err(rep, 404, 'NOT_FOUND', `未知资源 ${req.params.resource}`)
+
+      const cur = db.prepare(`SELECT * FROM ${quoted(def.name)} WHERE id = ?`).get(req.params.id) as Row | undefined
+      if (!cur) return err(rep, 404, 'NOT_FOUND', '记录不存在')
+
+      const ifMatch = req.headers['if-match']
+      if (ifMatch && ifMatch !== '*' && String(cur.updatedAt ?? '') !== ifMatch.replace(/^"|"$/g, '')) {
+        return rep.status(409).send({
+          error: { code: 'VERSION_CONFLICT', message: '记录已被其他端修改', requestId: randomUUID() },
+        })
+      }
+
+      // 架构设计 3.6：删除一律置位 deletedAt 而非物理删除
+      const now = new Date().toISOString()
+      db.prepare(`UPDATE ${quoted(def.name)} SET "deletedAt" = ?, "updatedAt" = ? WHERE id = ?`)
+        .run(now, now, req.params.id)
+      return { success: true, deletedAt: now }
+    },
+  )
+
+  // ---------- 恢复软删除 ----------
+  app.post('/api/v1/:resource/:id/restore', async (req: FastifyRequest<{ Params: { resource: string; id: string } }>, rep) => {
+    const db = req.workspace!.db
+    const def = TABLE_BY_RESOURCE.get(req.params.resource)
+    if (!def) return err(rep, 404, 'NOT_FOUND', `未知资源 ${req.params.resource}`)
+    const res = db.prepare(`UPDATE ${quoted(def.name)} SET "deletedAt" = NULL, "updatedAt" = ? WHERE id = ?`)
+      .run(new Date().toISOString(), req.params.id)
+    if (res.changes === 0) return err(rep, 404, 'NOT_FOUND', '记录不存在')
+    return { success: true }
+  })
+}
+
+function allColumns(def: { cols: { name: string }[]; timestamps?: boolean }): string[] {
+  const cols = ['id', ...def.cols.map((c) => c.name)]
+  if (!def.cols.some((c) => c.name === 'deletedAt')) cols.push('deletedAt')
+  if (def.timestamps !== false) cols.push('createdAt', 'updatedAt')
+  return cols
+}
+
+function columnList(def: Parameters<typeof allColumns>[0]): string {
+  return allColumns(def).map(quoted).join(', ')
+}
+
+/** ON CONFLICT DO UPDATE 的赋值列表（不含 id） */
+function conflictSet(def: Parameters<typeof allColumns>[0]): string {
+  return allColumns(def)
+    .filter((c) => c !== 'id')
+    .map((c) => `${quoted(c)} = excluded.${quoted(c)}`)
+    .join(', ')
+}
+
+/** UPDATE ... SET 的参数化赋值列表（不含 id） */
+function assignSet(def: Parameters<typeof allColumns>[0]): string {
+  return allColumns(def)
+    .filter((c) => c !== 'id')
+    .map((c) => `${quoted(c)} = ?`)
+    .join(', ')
+}
+
+/** 按 columnList 的顺序取值 */
+function orderedValues(def: Parameters<typeof allColumns>[0], row: Row): unknown[] {
+  return allColumns(def).map((c) => (c in row ? row[c] : null))
+}
+
+export { TABLE_BY_NAME, SYSTEM_TABLES }

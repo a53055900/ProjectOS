@@ -1,0 +1,224 @@
+import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import MainLayout from '@/layouts/MainLayout.vue'
+import { useSettingsStore } from '@/stores/settings'
+import { canEdit, canView, MODULE_LABEL, normalizeRole, roleLabel, type PermModule } from '@/constants/permissions'
+
+/**
+ * 使用 hash 模式：纯静态本地文件（file:// 或任意静态目录）下也能直接打开，
+ * 完全不依赖服务端路由重写，满足离线运行要求。
+ *
+ * meta.perm     —— 该页所属权限模块（客户端 RBAC，见 constants/permissions.ts）
+ * meta.needEdit —— 需要「编辑」级权限（如新建/编辑项目），否则仅需可查看
+ */
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/',
+    component: MainLayout,
+    children: [
+      {
+        path: '',
+        name: 'dashboard',
+        component: () => import('@/views/DashboardView.vue'),
+        meta: { title: '工作台', perm: 'dashboard' },
+      },
+      {
+        path: 'projects',
+        name: 'projects',
+        component: () => import('@/views/ProjectsView.vue'),
+        meta: { title: '项目管理', perm: 'project' },
+      },
+      {
+        path: 'surveys',
+        name: 'surveys',
+        component: () => import('@/views/SurveysView.vue'),
+        meta: { title: '现场勘察', perm: 'survey' },
+      },
+      {
+        path: 'delays',
+        name: 'delays',
+        component: () => import('@/views/DelaysView.vue'),
+        meta: { title: '延期中心', perm: 'delay' },
+      },
+      {
+        // 必须排在 :id 之前，否则 'new' 会被当成项目 id
+        path: 'projects/new',
+        name: 'project-new',
+        component: () => import('@/views/ProjectEditView.vue'),
+        meta: { title: '新建项目', perm: 'project', needEdit: true },
+      },
+      {
+        path: 'projects/:id/edit',
+        name: 'project-edit',
+        component: () => import('@/views/ProjectEditView.vue'),
+        meta: { title: '编辑项目', perm: 'project', needEdit: true },
+      },
+      {
+        path: 'projects/:id',
+        name: 'project-detail',
+        component: () => import('@/views/ProjectDetailView.vue'),
+        meta: { title: '项目详情', perm: 'project' },
+      },
+      {
+        path: 'tasks',
+        name: 'tasks',
+        component: () => import('@/views/TasksView.vue'),
+        meta: { title: '施工任务', perm: 'task' },
+      },
+      {
+        path: 'reports',
+        name: 'reports',
+        component: () => import('@/views/ReportsView.vue'),
+        meta: { title: '员工日报', perm: 'report' },
+      },
+      {
+        path: 'employees',
+        name: 'employees',
+        component: () => import('@/views/EmployeesView.vue'),
+        meta: { title: '人员管理', perm: 'employee' },
+      },
+      {
+        path: 'employees/:id',
+        name: 'employee-detail',
+        component: () => import('@/views/EmployeeDetailView.vue'),
+        meta: { title: '员工档案', perm: 'employee' },
+      },
+      {
+        path: 'materials',
+        name: 'materials',
+        component: () => import('@/views/MaterialsView.vue'),
+        meta: { title: '物资管理', perm: 'material' },
+      },
+      {
+        path: 'devices',
+        name: 'devices',
+        component: () => import('@/views/DevicesView.vue'),
+        meta: { title: '设备管理', perm: 'device' },
+      },
+      {
+        path: 'tools',
+        name: 'tools',
+        component: () => import('@/views/ToolsView.vue'),
+        meta: { title: '工具管理', perm: 'tool' },
+      },
+      {
+        path: 'contacts',
+        name: 'contacts',
+        component: () => import('@/views/ContactsView.vue'),
+        meta: { title: '联系人', perm: 'contact' },
+      },
+      {
+        path: 'issues',
+        name: 'issues',
+        component: () => import('@/views/IssuesView.vue'),
+        meta: { title: '问题中心', perm: 'issue' },
+      },
+      {
+        path: 'changes',
+        name: 'changes',
+        component: () => import('@/views/ChangesView.vue'),
+        meta: { title: '项目变更', perm: 'change' },
+      },
+      {
+        path: 'photos',
+        name: 'photos',
+        component: () => import('@/views/PhotosView.vue'),
+        meta: { title: '项目照片', perm: 'photo' },
+      },
+      {
+        path: 'documents',
+        name: 'documents',
+        component: () => import('@/views/DocumentsView.vue'),
+        meta: { title: '项目资料', perm: 'document' },
+      },
+      {
+        path: 'acceptance',
+        name: 'acceptance',
+        component: () => import('@/views/AcceptanceView.vue'),
+        meta: { title: '验收管理', perm: 'acceptance' },
+      },
+      {
+        path: 'aftersale',
+        name: 'aftersale',
+        component: () => import('@/views/AfterSaleView.vue'),
+        meta: { title: '售后管理', perm: 'aftersale' },
+      },
+      {
+        path: 'costs',
+        name: 'costs',
+        component: () => import('@/views/CostsView.vue'),
+        meta: { title: '项目成本', perm: 'cost' },
+      },
+      {
+        path: 'analytics',
+        name: 'analytics',
+        component: () => import('@/views/AnalyticsView.vue'),
+        meta: { title: '高级图表分析', perm: 'analytics' },
+      },
+      {
+        path: 'reports-center',
+        name: 'reports-center',
+        component: () => import('@/views/ReportsCenterView.vue'),
+        meta: { title: '报表中心', perm: 'reportsCenter' },
+      },
+      {
+        path: 'contracts',
+        name: 'contracts',
+        component: () => import('@/views/ContractsView.vue'),
+        meta: { title: '合同回款', perm: 'contract' },
+      },
+      {
+        path: 'customers',
+        name: 'customers',
+        component: () => import('@/views/CustomersView.vue'),
+        meta: { title: '客户管理', perm: 'customer' },
+      },
+      {
+        path: 'purchases',
+        name: 'purchases',
+        component: () => import('@/views/PurchasesView.vue'),
+        meta: { title: '采购管理', perm: 'purchase' },
+      },
+      {
+        path: 'risks',
+        name: 'risks',
+        component: () => import('@/views/RisksView.vue'),
+        meta: { title: '风险中心', perm: 'risk' },
+      },
+      {
+        path: 'todos',
+        name: 'todos',
+        component: () => import('@/views/TodosView.vue'),
+        meta: { title: '待办中心', perm: 'todo' },
+      },
+      {
+        path: 'settings',
+        name: 'settings',
+        component: () => import('@/views/SettingsView.vue'),
+        meta: { title: '系统设置', perm: 'settings' },
+      },
+      { path: ':pathMatch(.*)*', redirect: '/' },
+    ],
+  },
+]
+
+export const router = createRouter({
+  history: createWebHashHistory(),
+  routes,
+  scrollBehavior: () => ({ top: 0 }),
+})
+
+/**
+ * 全局权限守卫：无权限直接退回工作台，并带上被拒模块标识供 UI 提示。
+ * 角色读取自持久化设置（bootstrap 已在挂载前水合），缺省视为 owner。
+ */
+router.beforeEach((to) => {
+  const perm = to.meta.perm as PermModule | undefined
+  if (!perm) return true
+
+  const role = normalizeRole(useSettingsStore().settings.currentRole)
+  const allowed = to.meta.needEdit === true ? canEdit(role, perm) : canView(role, perm)
+  if (allowed) return true
+
+  console.warn(`[rbac] ${roleLabel(role)} 无权访问「${MODULE_LABEL[perm]}」，已退回工作台`)
+  return { path: '/', query: { denied: perm } }
+})

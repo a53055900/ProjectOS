@@ -1,0 +1,14 @@
+node_modules/
+server/node_modules/
+dist/
+server/dist/
+release/
+server/.testdata/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example

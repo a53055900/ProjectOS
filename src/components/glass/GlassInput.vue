@@ -1,0 +1,117 @@
+<script setup lang="ts">
+/** 玻璃输入框 / 下拉 / 多行文本：统一样式与交互态 */
+import { computed } from 'vue'
+
+const props = withDefaults(
+  defineProps<{
+    modelValue?: string | number
+    type?: 'text' | 'number' | 'date' | 'time' | 'password' | 'search' | 'tel' | 'email' | 'textarea'
+    placeholder?: string
+    /** 字段标签，渲染在输入框上方 */
+    label?: string
+    disabled?: boolean
+    size?: 'sm' | 'md'
+    /** 原生 select 选项（传入后渲染为下拉） */
+    options?: { value: string; label: string }[]
+    rows?: number
+    suffix?: string
+    clearable?: boolean
+  }>(),
+  { type: 'text', size: 'md', rows: 3 },
+)
+
+const emit = defineEmits<{ 'update:modelValue': [value: string | number | undefined]; blur: [] }>()
+
+function onBlur() {
+  emit('blur')
+}
+
+const isTextarea = computed(() => props.type === 'textarea')
+const isSelect = computed(() => Array.isArray(props.options))
+
+function onInput(e: Event) {
+  const el = e.target as HTMLInputElement
+  emit('update:modelValue', props.type === 'number' ? (el.value === '' ? undefined : Number(el.value)) : el.value)
+}
+function onChange(e: Event) {
+  const el = e.target as HTMLSelectElement
+  emit('update:modelValue', el.value)
+}
+</script>
+
+<template>
+  <div class="w-full">
+    <label v-if="label" class="mb-1.5 block text-[12.5px] font-medium text-ink-2">{{ label }}</label>
+    <div class="relative w-full">
+      <span
+        v-if="$slots.icon"
+      class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3 [&>svg]:h-4 [&>svg]:w-4"
+    >
+      <slot name="icon" />
+    </span>
+
+    <textarea
+      v-if="isTextarea"
+      :value="modelValue as string"
+      :rows="rows"
+      :placeholder="placeholder"
+      :disabled="disabled"
+      class="focus-ring w-full resize-none rounded-[14px] border border-glass-line bg-nv-2 px-3.5 py-2.5 text-[13.5px] text-ink-1 placeholder:text-ink-4 transition-colors hover:border-glass-line-2 disabled:opacity-40"
+      :class="[$slots.icon && 'pl-9']"
+      @input="onInput"
+      @blur="onBlur"
+    />
+    <select
+      v-else-if="isSelect"
+      :value="modelValue"
+      :disabled="disabled"
+      class="focus-ring w-full appearance-none rounded-[14px] border border-glass-line bg-nv-2 bg-[image:none] py-2.5 pl-3.5 pr-9 text-[13.5px] text-ink-1 transition-colors hover:border-glass-line-2 disabled:opacity-40"
+      :class="[size === 'sm' ? 'h-9' : 'h-10.5', $slots.icon && 'pl-9']"
+      @change="onChange"
+      @blur="onBlur"
+    >
+      <option v-for="o in options" :key="o.value" :value="o.value" class="bg-[var(--dropdown-bg)] text-[var(--dropdown-fg)]">
+        {{ o.label }}
+      </option>
+    </select>
+    <input
+      v-else
+      :value="modelValue"
+      :type="type"
+      :placeholder="placeholder"
+      :disabled="disabled"
+      class="focus-ring w-full rounded-[14px] border border-glass-line bg-nv-2 px-3.5 text-[13.5px] text-ink-1 transition-colors placeholder:text-ink-4 hover:border-glass-line-2 disabled:opacity-40"
+      :class="[size === 'sm' ? 'h-9' : 'h-10.5', $slots.icon && 'pl-9', suffix && 'pr-12']"
+      @input="onInput"
+      @blur="onBlur"
+    />
+
+    <span v-if="suffix" class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-ink-3">
+      {{ suffix }}
+    </span>
+
+    <svg
+      v-if="isSelect"
+      class="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+
+    <button
+      v-if="clearable && modelValue !== '' && modelValue !== undefined && !disabled"
+      type="button"
+      class="absolute right-2.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+      @click="emit('update:modelValue', undefined)"
+    >
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+    </div>
+  </div>
+</template>

@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, dev]
+  pull_request:
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 配置 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: 安装依赖
+        # xlsx 依赖以 URL tarball 形式从 CDN 安装，需联网；
+        # 其余均为 npm registry 常规依赖。
+        run: npm ci
+
+      - name: 类型检查（含 strictTemplates）
+        run: npm run typecheck
+
+      - name: 单元测试（含组件渲染测试）
+        run: npm test
+
+      - name: 生产构建
+        run: npm run build

@@ -1,0 +1,244 @@
+/**
+ * 文件接口（架构设计 4.7，需求 DATA-07）
+ *   POST   /api/v1/blobs/upload   multipart 上传，内容寻址落盘
+ *   GET    /api/v1/blobs/:id       返回文件流（前端 <img src> 直连）
+ *   GET    /api/v1/blobs/:id/meta  只取元数据
+ *   DELETE /api/v1/blobs/:id       引用计数为零才物理删除
+ *
+ * 与 Dexie 的结构性差异：BlobRecord.blob: Blob 无法进 SQLite，改为
+ * sha256 + path（架构设计 4.4 / 3.2）。文件目录为
+ * /var/lib/projectos/uploads/<前两位 SHA-256>/<完整 SHA-256><扩展名>
+ */
+import type { FastifyInstance, FastifyReply } from 'fastify'
+import { randomUUID, createHash } from 'node:crypto'
+import fs from 'node:fs'
+import fsp from 'node:fs/promises'
+import path from 'node:path'
+import type Database from 'better-sqlite3'
+import type { WorkspaceDbContext } from '../db/workspaces.js'
+import type { WorkspaceStore } from '../db/workspaces.js'
+
+const MAX_FILE_BYTES = 50 * 1024 * 1024
+
+/** blobs 表：id / name / mime / size / sha256 / path / createdAt（架构设计 4.4） */
+type BlobRow = {
+  id: string
+  name: string | null
+  mime: string | null
+  size: number | null
+  sha256: string | null
+  path: string | null
+  createdAt: string | null
+  deletedAt: string | null
+}
+
+function quoted(name: string): string {
+  return `"${name.replace(/"/g, '""')}"`
+}
+
+function contentPath(filesDir: string, sha: string, ext: string): string {
+  const safeExt = ext && /^[A-Za-z0-9]{1,8}$/.test(ext) ? ext : ''
+  return path.join(filesDir, sha.slice(0, 2), `${sha}${safeExt}`)
+}
+
+function err(rep: FastifyReply, status: number, code: string, message: string) {
+  return rep.status(status).send({ error: { code, message, requestId: randomUUID() } })
+}
+
+function getRow(db: Database.Database, id: string): BlobRow | undefined {
+  return db.prepare('SELECT * FROM blobs WHERE id = ? AND "deletedAt" IS NULL').get(id) as BlobRow | undefined
+}
+
+/** 引用计数：photos.fileId / docs.fileId 指向 blobs.id */
+function refCount(db: Database.Database, id: string): number {
+  let n = 0
+  for (const table of ['photos', 'docs']) {
+    const row = db.prepare(`SELECT COUNT(*) AS c FROM ${quoted(table)} WHERE "fileId" = ? AND "deletedAt" IS NULL`).get(id) as {
+      c: number
+    }
+    n += Number(row.c)
+  }
+  return n
+}
+
+const INSERT_SQL = `INSERT INTO blobs (id, name, mime, size, sha256, path, createdAt, "deletedAt")
+  VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+  ON CONFLICT(id) DO UPDATE SET name=excluded.name, mime=excluded.mime, size=excluded.size,
+    sha256=excluded.sha256, path=excluded.path, "deletedAt"=NULL`
+
+export async function registerFileRoutes(app: FastifyInstance) {
+  app.post('/api/v1/blobs/upload', async (req, rep) => {
+    const { db, filesDir } = req.workspace!
+    let part: Awaited<ReturnType<typeof req.file>>
+    try {
+      part = await req.file()
+    } catch (e) {
+      return err(rep, 400, 'VALIDATION_FAILED', `未收到文件：${e instanceof Error ? e.message : String(e)}`)
+    }
+    if (!part) return err(rep, 400, 'VALIDATION_FAILED', '缺少 multipart 字段 file')
+
+    const filename = decodeURIComponent(part.filename ?? '')
+    const chunks: Buffer[] = []
+    let size = 0
+    try {
+      for await (const chunk of part.file) {
+        const buf = chunk as Buffer
+        size += buf.length
+        if (size > MAX_FILE_BYTES) {
+          return err(rep, 413, 'PAYLOAD_TOO_LARGE', `单文件上限 ${MAX_FILE_BYTES} 字节`)
+        }
+        chunks.push(buf)
+      }
+    } catch (e) {
+      return err(rep, 400, 'VALIDATION_FAILED', e instanceof Error ? e.message : String(e))
+    }
+
+    const buf = Buffer.concat(chunks)
+    const sha256 = createHash('sha256').update(buf).digest('hex')
+
+    // 同 sha 已存在即复用（内容寻址天然去重 + 幂等重传不产生副本）
+    const existing = db.prepare('SELECT * FROM blobs WHERE sha256 = ? AND "deletedAt" IS NULL').get(sha256) as
+      | BlobRow
+      | undefined
+
+    const ext = path.extname(filename)
+    const target = contentPath(filesDir, sha256, ext)
+    if (!fs.existsSync(target)) {
+      await fsp.mkdir(path.dirname(target), { recursive: true })
+      await fsp.writeFile(target, buf)
+    }
+
+    if (existing) {
+      return {
+        id: existing.id,
+        sha256,
+        name: existing.name,
+        mime: existing.mime,
+        size: Number(existing.size ?? size),
+        deduplicated: true,
+      }
+    }
+
+    const id = `blob_${Date.now().toString(36)}${randomUUID().slice(0, 8)}`
+    const mime = part.mimetype || guessMime(ext)
+    db.prepare(INSERT_SQL).run(id, path.basename(filename) || id + ext, mime, size, sha256, target, new Date().toISOString())
+
+    rep.status(201)
+    return { id, sha256, name: path.basename(filename) || id + ext, mime, size, deduplicated: false }
+  })
+
+  app.get<{ Params: { id: string } }>('/api/v1/blobs/:id/meta', async (req, rep) => {
+    const db = req.workspace!.db
+    const row = getRow(db, req.params.id)
+    if (!row) return err(rep, 404, 'NOT_FOUND', '文件不存在')
+    return {
+      id: row.id,
+      name: row.name,
+      mime: row.mime,
+      size: Number(row.size ?? 0),
+      sha256: row.sha256,
+      createdAt: row.createdAt,
+      refs: refCount(db, row.id),
+    }
+  })
+
+  app.get<{ Params: { id: string } }>('/api/v1/blobs/:id', async (req, rep) => {
+    const row = getRow(req.workspace!.db, req.params.id)
+    if (!row) return err(rep, 404, 'NOT_FOUND', '文件不存在')
+    if (!row.path || !fs.existsSync(row.path)) return err(rep, 404, 'NOT_FOUND', '文件实体缺失')
+
+    rep.header('Content-Type', row.mime ?? 'application/octet-stream')
+    rep.header('Content-Length', String(row.size ?? fs.statSync(row.path).size))
+    rep.header('Cache-Control', 'private, max-age=31536000, immutable')
+    return rep.send(fs.createReadStream(row.path))
+  })
+
+  app.delete<{ Params: { id: string } }>('/api/v1/blobs/:id', async (req, rep) => {
+    const db = req.workspace!.db
+    // 不按 deletedAt 过滤：软删过的孤儿在引用清零后也要能从这里物理回收
+    // （P2-2 修复：旧实现过滤软删行，引用清零后 DELETE 反而 404，物理清理无入口）
+    const row = db.prepare('SELECT * FROM blobs WHERE id = ?').get(req.params.id) as BlobRow | undefined
+    if (!row) return err(rep, 404, 'NOT_FOUND', '文件不存在')
+    const refs = refCount(db, row.id)
+    if (refs > 0) {
+      // 架构设计 4.7：引用计数不为零时不物理删除，置孤儿由定时任务回收
+      db.prepare('UPDATE blobs SET "deletedAt" = ? WHERE id = ?').run(new Date().toISOString(), row.id)
+      return { success: true, physical: false, refs, reason: 'REFERENCED' }
+    }
+    db.prepare('DELETE FROM blobs WHERE id = ?').run(row.id)
+    if (row.path) {
+      try {
+        await fsp.unlink(row.path)
+      } catch {
+        /* 文件已不存在，忽略 */
+      }
+    }
+    return { success: true, physical: true, refs: 0 }
+  })
+}
+
+/**
+ * 孤儿 blob 回收（P2-2 修复落地，架构设计 4.7 承诺的「定时任务」）：
+ * 软删且引用计数归零的 blob 物理删除（行 + 磁盘文件）。
+ * 由进程入口定时触发，也可在测试 / 运维中直接调用。
+ */
+export function sweepOrphanBlobs(context: WorkspaceDbContext): { swept: number; skipped: number } {
+  const { db, filesDir } = context
+  const orphans = db.prepare('SELECT id, path FROM blobs WHERE "deletedAt" IS NOT NULL').all() as {
+    id: string
+    path: string | null
+  }[]
+  let swept = 0
+  let skipped = 0
+  for (const o of orphans) {
+    if (refCount(db, o.id) > 0) {
+      skipped++
+      continue
+    }
+    db.prepare('DELETE FROM blobs WHERE id = ?').run(o.id)
+    if (o.path) {
+      try {
+        const target = path.resolve(o.path)
+        if (!target.startsWith(`${path.resolve(filesDir)}${path.sep}`)) {
+          skipped++
+          continue
+        }
+        fs.unlinkSync(target)
+      } catch {
+        /* 文件已不存在，忽略 */
+      }
+    }
+    swept++
+  }
+  return { swept, skipped }
+}
+
+export function sweepAllWorkspaceBlobs(store: WorkspaceStore): { swept: number; skipped: number } {
+  const total = { swept: 0, skipped: 0 }
+  for (const workspace of store.list()) {
+    if (workspace.status !== 'active') continue
+    const result = sweepOrphanBlobs(store.resolve(workspace.id))
+    total.swept += result.swept
+    total.skipped += result.skipped
+  }
+  return total
+}
+
+function guessMime(ext: string): string {
+  const map: Record<string, string> = {
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.gif': 'image/gif',
+    '.webp': 'image/webp',
+    '.svg': 'image/svg+xml',
+    '.pdf': 'application/pdf',
+    '.txt': 'text/plain',
+    '.csv': 'text/csv',
+    '.json': 'application/json',
+    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.zip': 'application/zip',
+  }
+  return map[ext.toLowerCase()] ?? 'application/octet-stream'
+}

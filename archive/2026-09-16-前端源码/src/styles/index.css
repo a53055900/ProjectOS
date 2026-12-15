@@ -1,0 +1,587 @@
+@import 'tailwindcss';
+
+/* ============================================================
+   工程项目中台 · Design Tokens
+   iOS 26 / Liquid Glass 视觉语言 · 双主题（浅色默认 / 跟随系统 / 深色）
+   浅色值在 @theme 中作为默认；[data-theme="dark"] 覆盖为深色。
+   ============================================================ */
+
+@theme {
+  /* ---- 字体 ---- */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'PingFang SC',
+    'Hiragino Sans GB', Arial, sans-serif;
+  --font-display:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'PingFang SC', Arial,
+    sans-serif;
+  --font-number:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+
+  /* ---- 圆角 ---- */
+  --radius-xs: 10px;
+  --radius-sm: 14px;
+  --radius-md: 18px;
+  --radius-lg: 22px;
+  --radius-xl: 26px;
+  --radius-2xl: 32px;
+
+  /* ---- 阴影（深浅通用，浅色下为柔和暗影） ---- */
+  --shadow-glass: 0 1px 0 0 rgba(255, 255, 255, 0.5) inset, 0 18px 44px -18px rgba(0, 0, 0, 0.22);
+  --shadow-float: 0 24px 64px -20px rgba(0, 0, 0, 0.28), 0 2px 8px -2px rgba(0, 0, 0, 0.16);
+  --shadow-pill: 0 8px 24px -10px rgba(0, 0, 0, 0.22);
+
+  /* ============================================================
+     颜色 Token（浅色为默认，[data-theme="dark"] 覆盖）
+     ============================================================ */
+  /* ---- 背景层次 ---- */
+  --color-bg-base: #f3f4f8;
+  --color-bg-raise: #ffffff;
+  --color-bg-sunken: rgba(0, 0, 0, 0.04);
+
+  /* ---- 文本 ---- */
+  --color-ink-1: rgba(20, 22, 28, 0.94);
+  --color-ink-2: rgba(60, 64, 74, 0.72);
+  --color-ink-3: rgba(60, 64, 74, 0.5);
+  --color-ink-4: rgba(60, 64, 74, 0.34);
+
+  /* ---- 玻璃 ---- */
+  --color-glass: rgba(255, 255, 255, 0.6);
+  --color-glass-2: rgba(255, 255, 255, 0.72);
+  --color-glass-3: rgba(255, 255, 255, 0.85);
+  --color-glass-line: rgba(0, 0, 0, 0.08);
+  --color-glass-line-2: rgba(0, 0, 0, 0.16);
+
+  /* ---- 系统强调色（iOS System Colors） ---- */
+  --color-accent: #0a84ff;
+  --color-accent-soft: rgba(10, 132, 255, 0.14);
+  --color-ok: #1faa4b;
+  --color-warn: #e08a00;
+  --color-risk: #e2372d;
+  --color-run: #0a84ff;
+  --color-idle: #8e8e93;
+  --color-violet: #a347e0;
+  --color-teal: #0aa6c2;
+  --color-indigo: #5e5ce6;
+  --color-pink: #e0264f;
+
+  /* ---- 中性叠层（表面着色，深色下为白半透明，浅色下为黑半透明） ---- */
+  --color-nv-1: rgba(0, 0, 0, 0.03);
+  --color-nv-2: rgba(0, 0, 0, 0.045);
+  --color-nv-3: rgba(0, 0, 0, 0.06);
+  --color-nv-4: rgba(0, 0, 0, 0.08);
+  --color-nv-5: rgba(0, 0, 0, 0.11);
+  --color-nv-line: rgba(0, 0, 0, 0.09);
+}
+
+/* ============================================================
+   深色主题覆盖（仅颜色 Token + 组件变量）
+   使用 :root[data-theme='dark'] 提高特异性，确保覆盖 @theme 注入的 :root
+   ============================================================ */
+:root[data-theme='dark'] {
+  --color-bg-base: #08090b;
+  --color-bg-raise: #0d0f12;
+  --color-bg-sunken: rgba(255, 255, 255, 0);
+  --color-ink-1: rgba(255, 255, 255, 0.96);
+  --color-ink-2: rgba(236, 240, 247, 0.66);
+  --color-ink-3: rgba(236, 240, 247, 0.44);
+  --color-ink-4: rgba(236, 240, 247, 0.28);
+  --color-glass: rgba(255, 255, 255, 0.055);
+  --color-glass-2: rgba(255, 255, 255, 0.085);
+  --color-glass-3: rgba(255, 255, 255, 0.13);
+  --color-glass-line: rgba(255, 255, 255, 0.1);
+  --color-glass-line-2: rgba(255, 255, 255, 0.16);
+  --color-accent: #0a84ff;
+  --color-accent-soft: rgba(10, 132, 255, 0.16);
+  --color-ok: #30d158;
+  --color-warn: #ff9f0a;
+  --color-risk: #ff453a;
+  --color-run: #0a84ff;
+  --color-idle: #8e8e93;
+  --color-violet: #bf5af2;
+  --color-teal: #40c8e0;
+  --color-indigo: #5e5ce6;
+  --color-pink: #ff375f;
+  --color-nv-1: rgba(255, 255, 255, 0.03);
+  --color-nv-2: rgba(255, 255, 255, 0.045);
+  --color-nv-3: rgba(255, 255, 255, 0.06);
+  --color-nv-4: rgba(255, 255, 255, 0.08);
+  --color-nv-5: rgba(255, 255, 255, 0.12);
+  --color-nv-line: rgba(255, 255, 255, 0.09);
+}
+
+/* ============================================================
+   组件级变量（玻璃表面 / 环境光 / 滚动条 / 下拉）—— 深浅分别定义
+   ============================================================ */
+:root {
+  color-scheme: light;
+  --app-blur: 28px;
+  --sidebar-w: 236px;
+  --detail-w: 380px;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+
+  --glass-bg: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.52) 42%,
+    rgba(255, 255, 255, 0.4) 100%
+  );
+  --glass-border: rgba(0, 0, 0, 0.08);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.6) inset, 0 18px 44px -18px rgba(0, 0, 0, 0.18);
+  --glass-strong-bg: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.86) 50%,
+    rgba(255, 255, 255, 0.92) 100%
+  );
+  --ambient-bg:
+    radial-gradient(1100px 720px at 8% -8%, rgba(64, 120, 255, 0.2), transparent 62%),
+    radial-gradient(900px 620px at 92% 4%, rgba(94, 92, 230, 0.16), transparent 60%),
+    radial-gradient(1000px 700px at 60% 108%, rgba(24, 200, 190, 0.13), transparent 62%),
+    radial-gradient(760px 520px at 100% 82%, rgba(191, 90, 242, 0.12), transparent 60%),
+    linear-gradient(180deg, #eef1f6 0%, #f3f4f8 46%, #eceef3 100%);
+  --scroll-thumb: rgba(0, 0, 0, 0.2);
+  --scroll-track: transparent;
+  --skeleton-shimmer: rgba(255, 255, 255, 0.6);
+  --dropdown-bg: #ffffff;
+  --dropdown-fg: #14161c;
+  --arrow: rgba(120, 124, 134, 0.9);
+  --critical: #e2372d;
+
+  /* ---- 图表（ECharts）配色，随主题切换 ---- */
+  --chart-text: rgba(60, 64, 74, 0.62);
+  --chart-text-dim: rgba(60, 64, 74, 0.4);
+  --chart-legend: rgba(60, 64, 74, 0.55);
+  --chart-line: rgba(0, 0, 0, 0.08);
+  --chart-tip-bg: rgba(255, 255, 255, 0.92);
+  --chart-tip-text: rgba(20, 22, 28, 0.92);
+  --chart-tip-border: rgba(0, 0, 0, 0.1);
+  --chart-mask: rgba(243, 244, 248, 0.4);
+  --chart-pie-border: rgba(255, 255, 255, 0.9);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --glass-bg: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(255, 255, 255, 0.045) 42%,
+    rgba(255, 255, 255, 0.028) 100%
+  );
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-edge: rgba(255, 255, 255, 0.42);
+  --glass-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.06) inset, 0 18px 44px -18px rgba(0, 0, 0, 0.72);
+  --glass-strong-bg: linear-gradient(
+    160deg,
+    rgba(28, 30, 36, 0.86) 0%,
+    rgba(18, 20, 25, 0.78) 50%,
+    rgba(13, 15, 18, 0.82) 100%
+  );
+  --ambient-bg:
+    radial-gradient(1100px 720px at 8% -8%, rgba(64, 120, 255, 0.16), transparent 62%),
+    radial-gradient(900px 620px at 92% 4%, rgba(94, 92, 230, 0.13), transparent 60%),
+    radial-gradient(1000px 700px at 60% 108%, rgba(24, 200, 190, 0.1), transparent 62%),
+    radial-gradient(760px 520px at 100% 82%, rgba(191, 90, 242, 0.09), transparent 60%),
+    linear-gradient(180deg, #0b0d10 0%, #08090b 46%, #07080a 100%);
+  --scroll-thumb: rgba(255, 255, 255, 0.14);
+  --scroll-track: transparent;
+  --skeleton-shimmer: rgba(255, 255, 255, 0.07);
+  --dropdown-bg: #15171c;
+  --dropdown-fg: #ffffff;
+  --arrow: rgba(174, 178, 188, 0.9);
+  --critical: #ff453a;
+
+  /* ---- 图表（ECharts）配色 ---- */
+  --chart-text: rgba(236, 240, 247, 0.62);
+  --chart-text-dim: rgba(236, 240, 247, 0.4);
+  --chart-legend: rgba(236, 240, 247, 0.55);
+  --chart-line: rgba(255, 255, 255, 0.08);
+  --chart-tip-bg: rgba(18, 20, 25, 0.86);
+  --chart-tip-text: rgba(255, 255, 255, 0.92);
+  --chart-tip-border: rgba(255, 255, 255, 0.12);
+  --chart-mask: rgba(8, 9, 11, 0.4);
+  --chart-pie-border: rgba(8, 9, 11, 0.9);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-bg-base);
+  color: var(--color-ink-1);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: none;
+}
+
+/* 环境光背景层：多层极弱渐变 */
+.app-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--ambient-bg);
+}
+
+.app-noise {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ============================================================
+   Liquid Glass 表面
+   ============================================================ */
+.glass {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--app-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--app-blur)) saturate(180%);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* 玻璃顶部高光 —— Liquid Glass 的关键：边缘折射感 */
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 0.5px;
+  background: linear-gradient(
+    160deg,
+    var(--glass-edge),
+    rgba(255, 255, 255, 0) 38%,
+    rgba(255, 255, 255, 0.08)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.glass-strong {
+  background: var(--glass-strong-bg);
+}
+
+.glass-hover {
+  transition:
+    transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 0.24s ease,
+    box-shadow 0.24s ease,
+    background-color 0.24s ease;
+}
+.glass-hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-glass-line-2);
+  box-shadow: var(--shadow-float);
+}
+.glass-press:active {
+  transform: scale(0.975);
+}
+
+/* ============================================================
+   文本工具
+   ============================================================ */
+.t-num {
+  font-family: var(--font-number);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.t-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+.t-1 {
+  color: var(--color-ink-1);
+}
+.t-2 {
+  color: var(--color-ink-2);
+}
+.t-3 {
+  color: var(--color-ink-3);
+}
+
+.hairline-t {
+  border-top: 0.5px solid var(--color-glass-line);
+}
+.hairline-b {
+  border-bottom: 0.5px solid var(--color-glass-line);
+}
+
+/* ============================================================
+   滚动条（桌面细窄，移动端隐藏）
+   ============================================================ */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 99px;
+}
+.scroll-thin::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb);
+  filter: brightness(0.9);
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ============================================================
+   动画：克制、表现层次与状态变化
+   ============================================================ */
+@keyframes glass-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(226, 55, 45, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(226, 55, 45, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(226, 55, 45, 0);
+  }
+}
+
+.anim-in {
+  animation: glass-in 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.anim-fade {
+  animation: fade-in 0.28s ease both;
+}
+.anim-pop {
+  animation: pop-in 0.26s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.anim-sheet {
+  animation: sheet-up 0.38s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* 进度条发光 */
+.glow-bar {
+  position: relative;
+}
+.glow-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  filter: blur(6px);
+  opacity: 0.55;
+}
+
+/* 焦点环 */
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(10, 132, 255, 0.32),
+    0 0 0 0.5px rgba(10, 132, 255, 0.6);
+}
+
+/* Vue 过渡 */
+.v-fade-enter-active,
+.v-fade-leave-active {
+  transition: opacity 0.22s ease;
+}
+.v-fade-enter-from,
+.v-fade-leave-to {
+  opacity: 0;
+}
+.v-rise-enter-active {
+  transition: all 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.v-rise-leave-active {
+  transition: all 0.2s ease;
+}
+.v-rise-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.v-rise-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   打印样式（P2-2）：给甲方/监理签字版
+   隐藏侧栏/工具条/动效/背景渐变，单色 + 留白 + 紧凑字号
+   ============================================================ */
+@media print {
+  :root {
+    --color-bg: #ffffff;
+    --color-ink-1: #000000;
+    --color-ink-2: #333333;
+    --color-ink-3: #555555;
+  }
+  [data-theme='dark'] {
+    --color-bg: #ffffff;
+    --color-ink-1: #000000;
+    --color-ink-2: #333333;
+    --color-ink-3: #555555;
+  }
+  /* 隐藏 UI 装饰：侧栏/工具栏/快捷新增/搜索/浮动按钮 */
+  .no-print,
+  aside,
+  nav.app-sidebar,
+  .app-sidebar,
+  .mobile-tab-bar,
+  .glass-toast-host,
+  [class*='QuickAdd'],
+  [class*='sidebar'] {
+    display: none !important;
+  }
+  /* 关掉玻璃毛玻璃/径向渐变背景 */
+  body,
+  .app-bg,
+  .glass-card,
+  [class*='glass-'] {
+    background: #fff !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid #d0d0d0 !important;
+    color: #000 !important;
+  }
+  /* 链接打印显示 URL */
+  a[href]:not([href^='#']):not([href^='/']):after {
+    content: ' (' attr(href) ')';
+    font-size: 10px;
+    color: #555;
+  }
+  /* 表格更适合打印 */
+  table {
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+  tr,
+  td,
+  th {
+    page-break-inside: avoid !important;
+    border: 1px solid #bbb !important;
+    padding: 4px 6px !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+  th {
+    background: #efefef !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* 字号 / 间距 */
+  body {
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+  h1, h2, h3, h4 { color: #000 !important; }
+  /* 分页：避免在卡片/段落中间断开 */
+  .glass-card,
+  section,
+  .report-section {
+    page-break-inside: avoid;
+    margin-bottom: 8mm;
+  }
+  /* 页眉页脚 */
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm 18mm 12mm;
+  }
+  @page :first {
+    margin-top: 8mm;
+  }
+  /* 打印时让动画复位 */
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 工具类：在打印视图隐藏 */
+@media print {
+  .print-only { display: block !important; }
+  .print-hidden { display: none !important; }
+}
+.print-only { display: none; }
