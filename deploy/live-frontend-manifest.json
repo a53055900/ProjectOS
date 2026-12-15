@@ -1,0 +1,13 @@
+{
+ "capturedAt": "2026-12-16T02:46:33+08:00",
+ "buildTime": "2026-12-16 01:20",
+ "indexHtmlSha256": "5e28717e0b62c2cefa2d88ab3432c9f0d487be05cf3f74ce777628372017eac8",
+ "loginHtmlSha256": "e82c554c410288fb20f34f8b73f15ac25ee88917b4d6d3d7682c035214e5c810",
+ "entryJs": "index-B454nei5.js",
+ "entryJsSha256": "da91f40629a3afe945ff8484c0850c1204fb7894d3a56658c3b183ff535f0739",
+ "assetCount": 195,
+ "jsCount": 185,
+ "totalBytes": 6022697,
+ "sourceNote": "rc3 构建产物，源码未入库；此清单用于发布前比对，防止静默回退",
+ "archive": "/opt/projectos/releases/frontend-live-rc3-20261216.tar.gz"
+}
