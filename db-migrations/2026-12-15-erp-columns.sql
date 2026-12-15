@@ -14,7 +14,11 @@ ALTER TABLE materials ADD COLUMN enabled  REAL;
 -- 2) 设备台账与物料关联（按台管理物料的台账条数必须等于在库数量）
 ALTER TABLE devices ADD COLUMN materialId TEXT;
 
--- 3) 存量数据兜底：历史物料视为启用
+-- 3) 报废两步流：流水与单据都要能记「来源仓」（隔离仓 → 报废点的出账）
+ALTER TABLE stockTx  ADD COLUMN fromWhere TEXT;
+ALTER TABLE stockDocs ADD COLUMN fromWhere TEXT;
+
+-- 4) 存量数据兜底：历史物料视为启用
 UPDATE materials SET enabled = 1 WHERE enabled IS NULL;
 
 COMMIT;

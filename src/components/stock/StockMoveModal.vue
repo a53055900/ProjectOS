@@ -50,7 +50,7 @@ const TITLES: Record<MoveMode, string> = {
   transfer: '调拨到项目（大库 → 项目仓）',
   issue: '项目领用（项目仓 → 消耗，结转成本）',
   return: '余料退回（项目仓 → 大库，冲减成本）',
-  scrap: '报损出账（→ 报废）',
+  scrap: '报损（→ 隔离待报废）',
   stocktake: '盘点（按实盘数调平）',
   request: '项目材料申请（只登记需求，不动库存）',
 }
@@ -59,7 +59,7 @@ const HINTS: Record<MoveMode, string> = {
   transfer: '只换仓，不产生成本；公司总库存不变',
   issue: '货真正被用掉，按均价结转项目材料成本',
   return: '退回大库，同时冲减项目材料成本',
-  scrap: '货出账不回流，计入损失',
+  scrap: '先进隔离库存，核对后再由隔离区执行报废出账',
   stocktake: '按实盘数调平账面，差额生成盘盈/盘亏流水',
   request: '申请不等于出库：仓库实发后才扣大库、才有成本',
 }

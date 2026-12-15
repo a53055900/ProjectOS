@@ -263,7 +263,7 @@ export const TABLES: TableDef[] = [
     tier: 'T3',
     indexes: [['materialId'], ['type'], ['projectId'], ['date'], ['materialId', 'date']],
     cols: [
-      t('materialId'), t('type'), r('quantity'), r('unitPrice'), t('toWhere'), t('projectId'),
+      t('materialId'), t('type'), r('quantity'), r('unitPrice'), t('toWhere'), t('fromWhere'), t('projectId'),
       t('employeeId'), t('employeeName'), t('supplierId'), t('purchaseOrderId'), t('purchaseItemId'),
       t('docId'), t('docCode'), t('origin'),
       t('date'), t('operator'), t('remark'),
@@ -277,7 +277,7 @@ export const TABLES: TableDef[] = [
     cols: [
       t('code'), t('kind'), t('txType'), t('sourceType'), t('sourceId'), t('sourceCode'),
       t('supplierId'), t('supplierName'), t('projectId'), t('employeeId'), t('employeeName'),
-      t('taskId'), t('taskName'), t('purpose'), t('toWhere'), t('date'), t('operator'),
+      t('taskId'), t('taskName'), t('purpose'), t('toWhere'), t('fromWhere'), t('date'), t('operator'),
       r('amount'), t('remark'), j('lines'), t('voidedAt'), t('voidedBy'), t('voidReason'),
     ],
   },

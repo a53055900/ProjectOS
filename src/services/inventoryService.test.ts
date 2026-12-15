@@ -214,4 +214,66 @@ describe('库存进销存：采购入库 → 调拨 → 领用 → 退库 → �
     // 入库 10、领用 5、退库 3（搬仓不增总量）→ 公司结存 5
     expect(mat?.stock).toBe(5)
   })
+
+  it('报损第一步只进隔离仓：总量不变，大库可用减少，可以再退回大库修好', async () => {
+    const m = await seedMaterial(300)
+    await inventoryService.receive({ lines: [{ materialId: m.id, quantity: 5, unitPrice: 300 }], operator: '测试' })
+    const doc = await inventoryService.scrap({
+      lines: [{ materialId: m.id, quantity: 2 }],
+      operator: '库管',
+    })
+    expect(doc.toWhere).toBe('DAMAGED')
+    expect(await qty('DAMAGED', m.id)).toBe(2)
+    const mat = await db.materials.get(m.id)
+    // 搬仓不是出账：公司总库存仍是 5，只是 2 台不再算可用
+    expect(mat?.stock).toBe(5)
+    expect((await inventoryService.mainBalances()).find((r) => r.materialId === m.id)?.qty).toBe(3)
+  })
+
+  it('报废第二步：隔离仓 → 报废点，货出账且不动大库', async () => {
+    const m = await seedMaterial(300)
+    await inventoryService.receive({ lines: [{ materialId: m.id, quantity: 4, unitPrice: 300 }], operator: '测试' })
+    await inventoryService.scrap({ lines: [{ materialId: m.id, quantity: 3 }], operator: '库管' })
+    expect(await qty('DAMAGED', m.id)).toBe(3)
+
+    const doc = await inventoryService.scrapFromQuarantine({
+      materialId: m.id,
+      quantity: 2,
+      from: 'DAMAGED',
+      operator: '库管',
+    })
+    expect(doc.toWhere).toBe('SCRAP')
+    expect(await qty('DAMAGED', m.id)).toBe(1)
+    expect(await qty('SCRAP', m.id)).toBe(2)
+    // 只剩 1 台，大库可用不受影响
+    expect((await inventoryService.mainBalances()).find((r) => r.materialId === m.id)?.qty).toBe(1)
+    // 报废量不能超过隔离库存
+    await expect(
+      inventoryService.scrapFromQuarantine({ materialId: m.id, quantity: 5, from: 'DAMAGED' }),
+    ).rejects.toThrow(/隔离库存/)
+    // 按台物料：报废出账同时销台账，不能留着一台「已经不存在的机器」
+    const scrapped = (await db.devices.toArray()).filter((d) => d.materialId === m.id && d.status === 'scrapped')
+    expect(scrapped).toHaveLength(2)
+    expect((await inventoryService.deviceDiff()).find((d) => d.materialId === m.id)).toBeUndefined()
+  })
+
+  it('存量补台账：给有实物没建档的设备补齐，并把老台账回填 materialId', async () => {
+    const m = await seedMaterial(300)
+    // 模拟历史数据：入库 4 台但台账全没建（直接写流水绕过 receive 的自动建档）
+    await inventoryService.receive({ lines: [{ materialId: m.id, quantity: 1, unitPrice: 300 }], operator: '测试' })
+    await db.devices.clear()
+    await inventoryService.receive({ lines: [{ materialId: m.id, quantity: 3, unitPrice: 300 }], operator: '测试' })
+    const before = (await db.devices.toArray()).filter((d) => d.materialId === m.id)
+    expect(before).toHaveLength(3)
+
+    const res = await inventoryService.backfillDevices()
+    const row = res.find((r) => r.materialId === m.id)
+    expect(row?.created).toBe(1)
+    const after = (await db.devices.toArray()).filter((d) => d.materialId === m.id)
+    expect(after).toHaveLength(4)
+    // 补建后编码不撞号
+    const codes = after.map((d) => d.code)
+    expect(new Set(codes).size).toBe(4)
+    expect((await inventoryService.deviceDiff()).find((d) => d.materialId === m.id)).toBeUndefined()
+  })
 })

@@ -75,6 +75,7 @@ export const stockDocService = {
         quantity: line.quantity,
         unitPrice: line.unitPrice,
         toWhere: draft.toWhere,
+        fromWhere: draft.fromWhere,
         projectId: draft.projectId,
         employeeId: draft.employeeId,
         employeeName: draft.employeeName,
@@ -184,17 +185,21 @@ export const stockDocService = {
     }
     const reverseType: StockTxType =
       doc.txType === 'in' ? 'out' : doc.txType === 'return' ? 'out' : doc.kind === 'out' ? 'return' : 'out'
+    // 报废出账（隔离仓 → SCRAP）的冲销不能走 return/out：那会落到大库。
+    // 正确姿势是反向「入库」，把货退回原隔离仓（toWhere 用原来源仓）。
+    const fromQuarantine = doc.fromWhere && doc.txType === 'out'
     for (const line of doc.lines) {
       await materialService.addTx({
         materialId: line.materialId,
-        type: reverseType,
+        type: fromQuarantine ? 'in' : reverseType,
         quantity: line.quantity,
         unitPrice: line.unitPrice,
         projectId: doc.projectId,
         employeeId: doc.employeeId,
         employeeName: doc.employeeName,
         supplierId: doc.supplierId,
-        toWhere: doc.toWhere,
+        toWhere: fromQuarantine ? doc.fromWhere : doc.toWhere,
+        fromWhere: fromQuarantine ? doc.toWhere : undefined,
         docId: doc.id,
         docCode: doc.code,
         origin: 'void',

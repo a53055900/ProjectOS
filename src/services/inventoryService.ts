@@ -125,10 +125,13 @@ export function routeOf(tx: {
   type: string
   projectId?: string
   toWhere?: string
+  fromWhere?: string
 }): TxRoute | null {
   const dest = tx.toWhere ?? ''
   const proj = tx.projectId ? projectWarehouse(tx.projectId) : ''
   const known = KNOWN_POINTS.has(dest) || isProjectWarehouse(dest)
+  // 报废出账（隔离仓 → 报废点）这类流水的来源不在大库/项目仓，直接采用流水上记录的来源仓
+  const explicitFrom = tx.fromWhere && KNOWN_POINTS.has(tx.fromWhere) ? tx.fromWhere : ''
   switch (tx.type) {
     case 'in':
       // 盘盈：dest 就是盘盈所在仓；正常入库：dest 是大库
@@ -137,6 +140,8 @@ export function routeOf(tx: {
       // 大库 → 项目仓（调拨）；项目仓 → 大库（余料退回）/ 隔离库（待维修、已损坏）：都是搬仓，总量不变
       if (isProjectWarehouse(dest)) return { from: WAREHOUSE_MAIN, to: dest }
       if (proj && QUARANTINE_POINTS.includes(dest)) return { from: proj, to: dest }
+      // 大库 → 隔离仓（直接报损进隔离）：来源写在大库
+      if (explicitFrom && QUARANTINE_POINTS.includes(dest)) return { from: explicitFrom, to: dest }
       if (dest === WAREHOUSE_MAIN && proj) return { from: proj, to: WAREHOUSE_MAIN }
       return null
     case 'issue':
@@ -144,9 +149,9 @@ export function routeOf(tx: {
     case 'return':
       return proj && dest === WAREHOUSE_MAIN ? { from: proj, to: WAREHOUSE_MAIN } : null
     case 'out':
-      // 报损 / 盘亏 / 其他出库：dest 决定去哪，来源按是否有 projectId 判定
+      // 报损 / 盘亏 / 其他出库：dest 决定去哪；来源优先用流水上记录的来源仓（隔离仓报废），否则按 projectId 判定
       if (!known) return null
-      return { from: proj || WAREHOUSE_MAIN, to: dest }
+      return { from: explicitFrom || proj || WAREHOUSE_MAIN, to: dest }
     default:
       return null
   }
@@ -267,7 +272,7 @@ export const inventoryService = {
           amount: round(qty * m.unitPrice),
           safeStock: m.safeStock,
           warehouse: wh,
-          warehouseName: wh === WAREHOUSE_REPAIR ? '待维修' : '已损坏',
+          warehouseName: wh === WAREHOUSE_REPAIR ? '待维修' : '已损坏 / 待报废',
         })
       }
     }
@@ -444,21 +449,90 @@ export const inventoryService = {
     return doc
   },
 
-  /** 报损：从指定仓出账，计入项目损失（不回流） */
+  /**
+   * 报废出账（第二步）：隔离库存 → 报废点。
+   *
+   * 报废是不可逆的损失确认，所以拆成两步：退库时只能退到隔离仓（待维修 / 已损坏 / 待报废），
+   * 由仓库核对后再在这里执行出账。出账只减隔离仓，不影响可用库存，也不再冲减项目成本。
+   */
+  async scrapFromQuarantine(input: {
+    materialId: string
+    quantity: number
+    from?: string
+    projectId?: string
+    operator?: string
+    remark?: string
+    /** 按台物料可指定具体设备 ID，不传则按编码顺序自动销最早的几台 */
+    deviceIds?: string[]
+  }): Promise<StockDoc> {
+    const from = input.from ?? WAREHOUSE_DAMAGED
+    if (!QUARANTINE_POINTS.includes(from)) throw new Error('报废出账只能从隔离库存发起')
+    const qty = round(input.quantity)
+    if (!(qty > 0)) throw new Error('报废数量必须大于 0')
+    const stock = await this.qtyIn(from, input.materialId)
+    if (qty > stock + 0.0001) throw new Error(`隔离库存只剩 ${stock}，不能报废 ${qty}`)
+    const lines = await this.resolveLines([{ materialId: input.materialId, quantity: qty }], from, true)
+    const doc = await stockDocService.create({
+      kind: 'out',
+      txType: 'out',
+      sourceType: 'manual',
+      toWhere: WAREHOUSE_SCRAP,
+      fromWhere: from,
+      projectId: input.projectId,
+      date: TODAY(),
+      operator: input.operator ?? '库管',
+      purpose: '隔离库存报废出账',
+      remark: input.remark ?? '报废出账：从隔离库存核销，不影响可用库存',
+      lines,
+    })
+    // 按台物料：报废出账的同时销掉台账，否则台账会多挂一台已经扔掉的机器
+    await this.markDevicesScrapped(input.materialId, qty, input.deviceIds)
+    return doc
+  },
+
+  /** 报废销账：把指定（或编码最早的）N 条在册设备标记为 scrapped */
+  async markDevicesScrapped(materialId: string, qty: number, deviceIds?: string[]): Promise<number> {
+    const m = await db.materials.get(materialId)
+    if (!m || !isTrackedMaterial(m)) return 0
+    const all = await db.devices.toArray()
+    const pool = all
+      .filter((d) => this.isDeviceOfMaterial(d, m) && !['installed', 'accepted', 'scrapped'].includes(d.status))
+      .sort((a, b) => cmpText(a.code ?? '', b.code ?? ''))
+    const picked = deviceIds?.length
+      ? pool.filter((d) => deviceIds.includes(d.id))
+      : pool.slice(0, Math.max(0, Math.round(qty)))
+    for (const d of picked) {
+      await db.devices.update(d.id, {
+        status: 'scrapped' as Device['status'],
+        projectId: undefined,
+        updatedAt: new Date().toISOString(),
+      })
+    }
+    return picked.length
+  },
+
+  /**
+   * 报损（第一步）：把要报废的货先搬到隔离仓，货还在账上、总量不变。
+   *
+   * 报废是不可逆的损失确认，所以「报损」不再直接出账，而是先进隔离；
+   * 仓库核对无误后再调 scrapFromQuarantine 执行报废出账（隔离仓 → SCRAP）。
+   */
   async scrap(input: MoveInput): Promise<StockDoc> {
     const projectId = input.projectId ? this.requireProject(input.projectId) : undefined
     const wh = projectId ? projectWarehouse(projectId) : WAREHOUSE_MAIN
     const lines = await this.resolveLines(input.lines, wh, true)
     return stockDocService.create({
-      kind: 'out',
-      txType: 'out',
+      kind: 'transfer',
+      // 搬仓用 transfer：总量不变，只是把货从可用库存挪到隔离库存
+      txType: 'transfer',
       sourceType: 'manual',
-      toWhere: WAREHOUSE_SCRAP,
+      toWhere: WAREHOUSE_DAMAGED,
+      fromWhere: wh,
       projectId,
       date: input.date ?? TODAY(),
       operator: input.operator ?? '库管',
-      purpose: input.purpose ?? '报损',
-      remark: input.remark ?? '报损出账',
+      purpose: input.purpose ?? '报损进隔离',
+      remark: input.remark ?? '报损第一步：进隔离库存，待核对后报废出账',
       lines,
     })
   },
@@ -971,15 +1045,16 @@ export const inventoryService = {
    * 2) 历史台账按「设备编码 = 物料编码-SNxxx」前缀兜底匹配。
    */
   async deviceDiff(): Promise<Array<{ materialId: string; name: string; ledger: number; balance: number; diff: number }>> {
-    const [mats, devices, main] = await Promise.all([db.materials.toArray(), db.devices.toArray(), this.mainBalances()])
-    const mainQty = new Map(main.map((r) => [r.materialId, r.qty]))
+    const [mats, devices] = await Promise.all([db.materials.toArray(), db.devices.toArray()])
     const out: Array<{ materialId: string; name: string; ledger: number; balance: number; diff: number }> = []
     for (const m of mats.filter((x) => isTrackedMaterial(x))) {
       // 已安装/已验收/报废的设备已经出过账，不再计入在库台账
       const ledger = devices.filter(
         (d) => this.isDeviceOfMaterial(d, m) && !['installed', 'accepted', 'scrapped'].includes(d.status),
       ).length
-      const balance = mainQty.get(m.id) ?? 0
+      // 比的是「公司在手实物」：materials.stock 已经是扣掉领用与报废后的结存，
+      // 含在大库、项目仓、隔离仓里的机器；不用流水聚合，老流水没有仓编码也不会被算成 0。
+      const balance = round(m.stock)
       if (ledger !== balance) out.push({ materialId: m.id, name: m.name, ledger, balance, diff: ledger - balance })
     }
     return out
@@ -1001,10 +1076,12 @@ export const inventoryService = {
     const all = await db.devices.toArray()
     const devices = all.filter((d) => this.isDeviceOfMaterial(d, m))
     let created = 0
+    let seq = this.maxDeviceSeq(devices, m.code)
     const need = Math.max(0, Math.round(targetTotal) - devices.length)
     for (let i = 0; i < need; i++) {
-      const seq = devices.length + i + 1
-      const dev: Omit<Device, 'id' | 'createdAt' | 'updatedAt'> = {
+      seq += 1
+      await db.devices.add({
+        id: `dev-${Date.now()}-${seq}`,
         code: `${m.code}-SN${String(seq).padStart(3, '0')}`,
         name: m.name,
         brand: m.brand ?? '',
@@ -1014,11 +1091,54 @@ export const inventoryService = {
         status: projectId ? 'installed' : 'stock',
         projectId,
         materialId,
-      }
-      await db.devices.add({ ...dev, id: `dev-demo-${Date.now()}-${seq}`, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } as Device)
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      } as Device)
       created++
     }
     return created
+  },
+
+  /** 设备编码里已有的最大流水号，避免补建时撞号（SN001 已存在就接着 SN002 往下排） */
+  maxDeviceSeq(devices: Array<{ code?: string }>, materialCode: string): number {
+    const prefix = `${materialCode}-SN`
+    return devices.reduce((max, d) => {
+      if (!d.code || !d.code.startsWith(prefix)) return max
+      const n = Number(d.code.slice(prefix.length).replace(/\D/g, ''))
+      return Number.isFinite(n) && n > max ? n : max
+    }, 0)
+  },
+
+  /**
+   * 存量补台账：把「有实物、没建档」的按台设备一次性补齐。
+   *
+   * 历史数据里 32 台海康摄像机、道闸这类设备从来没录过序列号，改造后端台账校验会如实报差异。
+   * 补建规则：台账在册数（不含已安装/验收/报废）少于大库结存时，按差额补建，
+   * 顺带把按编码前缀匹配上的老台账回填 materialId，之后就不再依赖编码猜测。
+   */
+  async backfillDevices(materialId?: string): Promise<
+    Array<{ materialId: string; name: string; created: number; ledger: number; balance: number; linked: number }>
+  > {
+    const mats = await db.materials.toArray()
+    const out: Array<{ materialId: string; name: string; created: number; ledger: number; balance: number; linked: number }> = []
+    for (const m of mats.filter((x) => isTrackedMaterial(x) && (!materialId || x.id === materialId))) {
+      const all = await db.devices.toArray()
+      const mine = all.filter((d) => this.isDeviceOfMaterial(d, m))
+      // ① 老台账补 materialId（只补空值，不动已有关联）
+      let linked = 0
+      for (const d of mine) {
+        if (d.materialId) continue
+        await db.devices.update(d.id, { materialId: m.id, updatedAt: new Date().toISOString() })
+        linked++
+      }
+      const ledger = mine.filter((d) => !['installed', 'accepted', 'scrapped'].includes(d.status)).length
+      const balance = round(m.stock)
+      const need = Math.max(0, Math.round(balance - ledger))
+      // syncDevices 的 targetTotal 是「台账总条数」（含已安装/已报废），所以这里加上已有条数
+      const created = need ? await this.syncDevices(m.id, mine.length + need) : 0
+      if (created || linked) out.push({ materialId: m.id, name: m.name, created, ledger, balance, linked })
+    }
+    return out
   },
 
   /** 演示链路里建物料/台账用；生产数据不会走到这里 */

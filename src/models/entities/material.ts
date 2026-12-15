@@ -55,7 +55,11 @@ export const RETURN_CONDITION_OPTIONS: Array<{ value: ReturnCondition; label: st
   { value: 'normal', label: '正常可用', to: WAREHOUSE_MAIN, hint: '回到大库可用库存，并冲减项目材料成本' },
   { value: 'repair', label: '待维修', to: WAREHOUSE_REPAIR, hint: '进隔离库存，不增加可用库存，不冲减成本' },
   { value: 'damaged', label: '已损坏', to: WAREHOUSE_DAMAGED, hint: '进隔离库存，等待报废或索赔' },
-  { value: 'scrap', label: '待报废', to: WAREHOUSE_SCRAP, hint: '按报损出账，计入项目损失' },
+  /**
+   * 待报废也先进隔离库，不直接出账 —— 报废是「不可逆的一次损失确认」，
+   * 必须由仓库在隔离库存里再点一次「报废出账」，避免现场一句话就把资产报掉。
+   */
+  { value: 'scrap', label: '待报废', to: WAREHOUSE_DAMAGED, hint: '先进隔离库存，仓库核对后再执行「报废出账」' },
 ]
 /** 按台（序列号）管理的判定：服务端没有 serialized 列，用计量单位推断，避免"开关存不住" */
 export const isTrackedMaterial = (m: { unit?: string; serialized?: boolean } | null | undefined): boolean =>
@@ -122,6 +126,11 @@ export interface StockTransaction extends BaseEntity {
    * 老数据这里是自由文本（如「3 号楼」「客户现场」），一律按「离开仓库」处理。
    */
   toWhere?: string
+  /**
+   * 来源仓编码（改造后写入）：只有「报废出账」这类来源不是大库/项目仓的流水才用。
+   * 为空时来源仓按 type + projectId 推导（见 inventoryService.routeOf）。
+   */
+  fromWhere?: string
   projectId?: string
   /** 领用人（仅 issue 使用） */
   employeeId?: string
@@ -195,6 +204,8 @@ export interface StockDoc extends BaseEntity {
   /** 用途说明 */
   purpose?: string
   toWhere?: string
+  /** 来源仓编码：报废出账时是隔离仓（REPAIR / DAMAGED），其余为空 */
+  fromWhere?: string
   date: string
   operator: string
   amount: number

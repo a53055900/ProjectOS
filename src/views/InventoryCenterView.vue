@@ -162,9 +162,49 @@ const docLabel: Record<string, string> = { in: '入库', out: '出库', transfer
 function docKindLabel(d: { kind: string; txType: string; toWhere?: string; code: string }): string {
   if (d.kind === 'request') return '申请'
   if (d.code.startsWith('PD-')) return '盘点'
+  if (d.txType === 'out' && d.toWhere === 'SCRAP') return '报废'
   if (d.txType === 'transfer' && d.toWhere === WAREHOUSE_MAIN) return '退库'
   if (d.txType === 'transfer' && (d.toWhere === 'REPAIR' || d.toWhere === 'DAMAGED')) return '退隔离'
   return docLabel[d.txType] ?? d.txType
+}
+
+/** 隔离库存报废出账：第二步，仓库核对后核销 */
+async function scrapQuarantine(q: (typeof quarantine.value)[number]) {
+  busy.value = true
+  try {
+    const doc = await inventoryService.scrapFromQuarantine({
+      materialId: q.materialId,
+      quantity: q.qty,
+      from: q.warehouse,
+      operator: app.settings.operatorName || '库管',
+    })
+    toast.ok(`已报废出账 ${doc.code} · ${q.name} ${q.qty}${q.unit}`)
+    await reload()
+  } catch (e) {
+    toast.warn(e instanceof Error ? e.message : '报废失败')
+  } finally {
+    busy.value = false
+  }
+}
+
+/** 存量补台账：把有实物没建档的按台设备一次性补齐 */
+async function backfillLedger(materialId?: string) {
+  busy.value = true
+  try {
+    const res = await inventoryService.backfillDevices(materialId)
+    const created = res.reduce((a, r) => a + r.created, 0)
+    const linked = res.reduce((a, r) => a + r.linked, 0)
+    toast.ok(
+      created || linked
+        ? `补建 ${created} 条台账${linked ? `，回填 ${linked} 条历史关联` : ''}，共 ${res.length} 种物料`
+        : '台账已经全部对平，无需补建',
+    )
+    await reload()
+  } catch (e) {
+    toast.warn(e instanceof Error ? e.message : '补建失败')
+  } finally {
+    busy.value = false
+  }
 }
 
 /** 单据去向：新单据直接读编码；改造前的老单据没有编码，按 kind 推导（入库进大库、领用/出库进消耗） */
@@ -277,12 +317,15 @@ function whName(id?: string): string {
       <div v-if="quarantine.length" class="mb-3 rounded-[16px] border border-warn/40 bg-warn/8 px-3.5 py-3">
         <p class="text-[13px] font-medium text-ink-1">隔离库存（不占可用库存）</p>
         <ul class="mt-1.5 space-y-1">
-          <li v-for="q in quarantine" :key="q.warehouse + q.materialId" class="flex items-center justify-between text-[12px]">
-            <span class="text-ink-2">{{ q.warehouseName }} · {{ q.name }}</span>
-            <span class="t-num text-ink-3">{{ q.qty }} {{ q.unit }} · {{ money(q.amount) }}</span>
+          <li v-for="q in quarantine" :key="q.warehouse + q.materialId" class="flex items-center justify-between gap-2 text-[12px]">
+            <span class="min-w-0 truncate text-ink-2">{{ q.warehouseName }} · {{ q.name }}</span>
+            <span class="flex shrink-0 items-center gap-2">
+              <span class="t-num text-ink-3">{{ q.qty }} {{ q.unit }} · {{ money(q.amount) }}</span>
+              <GlassButton size="xs" variant="ghost" @click="scrapQuarantine(q)">报废出账</GlassButton>
+            </span>
           </li>
         </ul>
-        <p class="mt-1 text-[11px] text-ink-4">待维修/已损坏的货还在公司账上，但不能再发给项目；确认报废请走「报损」</p>
+        <p class="mt-1 text-[11px] text-ink-4">待维修/已损坏/待报废的货还在公司账上，但不能再发给项目；报废分两步，这里核对无误后再「报废出账」</p>
       </div>
 
       <GlassCard :title="activeInfo?.name ?? '余额'" padding="lg">
@@ -490,12 +533,20 @@ function whName(id?: string): string {
       </GlassCard>
 
       <GlassCard class="mt-3" title="设备台账校验" padding="lg">
-        <p class="mb-2 text-[12px] text-ink-4">按台管理的物料（serialized），台账条数必须等于库存数量，差一台就说明有人绕过了单据直接改状态</p>
+        <div class="mb-2 flex flex-wrap items-start justify-between gap-2">
+          <p class="text-[12px] text-ink-4">
+            按台管理的物料（serialized），台账条数必须等于大库结存；有实物没建档会在这里报出来，可一键补建
+          </p>
+          <GlassButton size="xs" variant="secondary" :disabled="busy" @click="backfillLedger()">补建台账</GlassButton>
+        </div>
         <div v-if="!deviceDiff.length" class="rounded-[14px] bg-ok/10 px-3 py-2 text-[12px] text-ok">全部对平</div>
         <ul v-else class="space-y-2">
-          <li v-for="d in deviceDiff" :key="d.materialId" class="flex items-center justify-between rounded-[14px] bg-risk/8 px-3 py-2 text-[12px]">
-            <span class="text-ink-1">{{ d.name }}</span>
-            <span class="t-num text-risk">台账 {{ d.ledger }} 台 / 库存 {{ d.balance }} 台（差 {{ d.diff }}）</span>
+          <li v-for="d in deviceDiff" :key="d.materialId" class="flex items-center justify-between gap-2 rounded-[14px] bg-risk/8 px-3 py-2 text-[12px]">
+            <span class="min-w-0 truncate text-ink-1">{{ d.name }}</span>
+            <span class="flex shrink-0 items-center gap-2">
+              <span class="t-num text-risk">台账 {{ d.ledger }} 台 / 库存 {{ d.balance }} 台（差 {{ d.diff }}）</span>
+              <GlassButton v-if="d.diff < 0" size="xs" variant="ghost" @click="backfillLedger(d.materialId)">补建</GlassButton>
+            </span>
           </li>
         </ul>
       </GlassCard>
