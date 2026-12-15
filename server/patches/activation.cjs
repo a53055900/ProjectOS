@@ -12,7 +12,7 @@ const AUTH_DB = process.env.PROJECTOS_AUTH_DB || path.join(process.env.PROJECTOS
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex')
 
 module.exports = async function activation(app) {
-  const Database = require('/opt/projectos/server/node_modules/better-sqlite3')
+  const Database = require('better-sqlite3')
   const open = () => {
     const d = new Database(AUTH_DB)
     d.pragma('busy_timeout = 3000')

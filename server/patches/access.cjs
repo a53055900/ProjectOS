@@ -68,7 +68,7 @@ const DATA_DIR = process.env.PROJECTOS_DATA_DIR || '/var/lib/projectos'
 const AUTH_DB = path.join(DATA_DIR, 'auth.db')
 
 function openAuth() {
-  const Database = require('/opt/projectos/server/node_modules/better-sqlite3')
+  const Database = require('better-sqlite3')
   return new Database(AUTH_DB)
 }
 

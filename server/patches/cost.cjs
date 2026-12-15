@@ -51,7 +51,7 @@ module.exports = async function costPatch(app) {
     const existing = db.prepare('SELECT * FROM costs WHERE "sourceType"=? AND "sourceId"=?').get('stockTx', txId)
 
     // 流水被删 / 不是出库 / 没单价 → 冲销已有成本
-    if (!tx || tx.deletedAt || !STOCK_OUT_TYPES.has(tx.type)) {
+    if (!tx || tx.deletedAt || tx.origin === 'void' || tx.toWhere === 'SUPPLIER' || (tx.docId && db.prepare('SELECT voidedAt FROM stockDocs WHERE id=?').get(tx.docId)?.voidedAt) || !STOCK_OUT_TYPES.has(tx.type)) {
       if (existing && !existing.deletedAt) {
         db.prepare('UPDATE costs SET "deletedAt"=?, "updatedAt"=? WHERE id=?').run(nowIso(), nowIso(), existing.id)
         return { action: 'revert', id: existing.id }

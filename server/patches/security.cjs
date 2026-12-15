@@ -45,7 +45,7 @@ module.exports = async function securityPatch(app) {
   let db = null
   function authDb() {
     if (db) return db
-    const Database = require('/opt/projectos/server/node_modules/better-sqlite3')
+    const Database = require('better-sqlite3')
     db = new Database(AUTH_DB)
     db.exec(`CREATE TABLE IF NOT EXISTS login_throttle (
       username TEXT PRIMARY KEY,

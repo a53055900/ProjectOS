@@ -107,7 +107,7 @@ function noteAdminPassword(plain) {
 let db = null
 function authDb() {
   if (db) return db
-  const Database = require('/opt/projectos/server/node_modules/better-sqlite3')
+  const Database = require('better-sqlite3')
   db = new Database(AUTH_DB)
   db.pragma('busy_timeout = 3000')
   db.exec(`CREATE TABLE IF NOT EXISTS account_profile (
