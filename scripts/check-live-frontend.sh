@@ -6,12 +6,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 MANIFEST="deploy/live-frontend-manifest.json"
 RUN_TOOL="${RUN_TOOL:-/home/user/agent-scratch/sh/sshrun.py}"
+VER=$(python3 -c "import json;d=json.load(open('$MANIFEST'));print(d.get('version','?'))")
 WANT=$(python3 -c "import json;print(json.load(open('$MANIFEST'))['indexHtmlSha256'])")
 GOT=$(python3 "$RUN_TOOL" "sha256sum /opt/projectos/frontend/index.html | cut -d' ' -f1" | tr -d '\r\n ')
 echo "manifest: $WANT"
 echo "live    : $GOT"
 if [ "$WANT" = "$GOT" ]; then
-  echo "OK：线上产物与清单一致（r76 / 5bb7657，源码已入库）"
+  echo "OK：线上产物与清单一致（$VER，源码已入库）"
 else
   echo "DRIFT：线上前端已与清单不一致，先确认来源再发布" >&2
   exit 1
