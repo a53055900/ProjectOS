@@ -54,9 +54,16 @@ export class RemoteTable<T extends Row> {
   async toCollection() { return { primaryKeys: async () => (await this.toArray()).map((row) => row.id) } }
 }
 
+/**
+ * 远程适配器登记的表名清单。
+ * 加一张新表时这里必须一起加：漏了会让对应 service 在模块初始化时拿到 undefined 表句柄，
+ * 表现是整页白屏（历史上 materialBarcodes 就踩过一次），因此单测会和 TABLE_NAMES 逐一比对。
+ */
+export const REMOTE_TABLE_NAMES = ['projects','employees','tasks','reports','materials','stockTx','stockDocs','devices','tools','toolLoans','contacts','issues','changes','docs','photos','blobs','acceptances','tickets','costs','settlements','settings','bomItems','workQty','progressLogs','customers','contracts','payments','orders','orderItems','workRecords','risks','auditLogs','templates','surveys','delays','checkins','subcontractors','laborEntries','supplierPayments','materialBarcodes'] as const
+
 export function createRemoteDatabase() {
   const table = (name: string) => new RemoteTable(name, name.slice(0, 3))
-  const names = ['projects','employees','tasks','reports','materials','stockTx','stockDocs','devices','tools','toolLoans','contacts','issues','changes','docs','photos','blobs','acceptances','tickets','costs','settlements','settings','bomItems','workQty','progressLogs','customers','contracts','payments','orders','orderItems','workRecords','risks','auditLogs','templates','surveys','delays','checkins','subcontractors','laborEntries','supplierPayments']
+  const names = REMOTE_TABLE_NAMES
   const db = { name: 'server', transaction: async (_mode: string, _tables: unknown[], fn: () => Promise<void>) => fn(), table } as Record<string, unknown>
   for (const name of names) db[name] = table(name)
   return db as any

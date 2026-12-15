@@ -22,3 +22,16 @@ describe('remote database adapter', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('limit=1000')
   })
 })
+
+describe('remote adapter 表清单完整性', () => {
+  it('本地表清单里的每张表都登记在远程适配器里', async () => {
+    // 这张「漏登记」曾经让库存中心整页白屏：TABLE_NAMES 加了 materialBarcodes，
+    // 但远程适配器的 names 里没加，createRepository 拿到 undefined 表句柄直接抛 TypeError。
+    const { TABLE_NAMES } = await import('@/database/db')
+    const { REMOTE_TABLE_NAMES, createRemoteDatabase } = await import('./remoteDb')
+    const missingLocal = TABLE_NAMES.filter((n) => !(REMOTE_TABLE_NAMES as readonly string[]).includes(n))
+    expect(missingLocal).toEqual([])
+    const db = createRemoteDatabase() as Record<string, unknown>
+    expect(TABLE_NAMES.filter((n) => !db[n])).toEqual([])
+  })
+})

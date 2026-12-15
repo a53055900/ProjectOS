@@ -43,6 +43,22 @@ CREATE INDEX IF NOT EXISTS idx_supplierPayments_supplierId ON supplierPayments(s
 CREATE INDEX IF NOT EXISTS idx_supplierPayments_orderId    ON supplierPayments(orderId);
 CREATE INDEX IF NOT EXISTS idx_supplierPayments_payDate    ON supplierPayments(payDate);
 
+-- 6) 条码对照表（一个物料多个码：商品码 / 箱码 / 设备机身码）
+CREATE TABLE IF NOT EXISTS materialBarcodes (
+  id          TEXT PRIMARY KEY,
+  materialId  TEXT NOT NULL,
+  code        TEXT NOT NULL,
+  kind        TEXT NOT NULL DEFAULT 'sku',
+  qtyPerCode  REAL NOT NULL DEFAULT 1,
+  deviceId    TEXT,
+  remark      TEXT,
+  deletedAt   TEXT,
+  createdAt   TEXT,
+  updatedAt   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_materialBarcodes_code       ON materialBarcodes(code);
+CREATE INDEX IF NOT EXISTS idx_materialBarcodes_materialId ON materialBarcodes(materialId);
+
 COMMIT;
 
 -- 说明：
