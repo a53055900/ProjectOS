@@ -254,6 +254,7 @@ export const TABLES: TableDef[] = [
     cols: [
       t('code'), t('name'), t('category'), t('spec'), t('unit'), t('brand'), t('supplierId'),
       r('stock'), r('safeStock'), r('unitPrice'), t('projectId'), r('planQty'), t('location'), t('remark'),
+      t('barcode'), t('auxUnit'), r('refPrice'), t('imageId'), r('enabled'),
     ],
   },
   {
@@ -289,7 +290,7 @@ export const TABLES: TableDef[] = [
       t('code'), t('name'), t('brand'), t('model'), t('serial'), t('mac'), t('ip'), t('projectId'),
       t('location'), t('installDate'), t('installerId'), t('status'), t('warrantyUntil'), r('price'),
       t('category'), t('remark'), t('arrivedAt'), t('configuredAt'), t('debuggedAt'), t('acceptedAt'),
-      t('system'), t('bomItemId'), t('supplierId'), t('orderId'), t('macAddress'),
+      t('system'), t('bomItemId'), t('supplierId'), t('orderId'), t('macAddress'), t('materialId'),
     ],
   },
   {

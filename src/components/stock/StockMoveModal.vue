@@ -17,7 +17,15 @@ import { inventoryService, type MoveMode } from '@/services/inventoryService'
 import { useAppStore } from '@/stores/app'
 import { useToast } from '@/composables/useToast'
 import { money, n2 } from '@/utils'
-import { WAREHOUSE_MAIN, projectWarehouse, type Material } from '@/models'
+import {
+  WAREHOUSE_MAIN,
+  projectWarehouse,
+  isTrackedMaterial,
+  isMaterialEnabled,
+  RETURN_CONDITION_OPTIONS,
+  type Material,
+  type ReturnCondition,
+} from '@/models'
 
 const props = withDefaults(
   defineProps<{
@@ -25,8 +33,12 @@ const props = withDefaults(
     mode: MoveMode
     /** 预置项目（项目页进来时必填） */
     projectId?: string
+    /** 按申请单出库：预填物料与剩余待发数量 */
+    requestId?: string
+    presetMaterialId?: string
+    maxQty?: number
   }>(),
-  { projectId: '' },
+  { projectId: '', requestId: '', presetMaterialId: '', maxQty: 0 },
 )
 const emit = defineEmits<{ close: []; saved: [] }>()
 
@@ -40,6 +52,7 @@ const TITLES: Record<MoveMode, string> = {
   return: '余料退回（项目仓 → 大库，冲减成本）',
   scrap: '报损出账（→ 报废）',
   stocktake: '盘点（按实盘数调平）',
+  request: '项目材料申请（只登记需求，不动库存）',
 }
 const HINTS: Record<MoveMode, string> = {
   receive: '入库会重算移动加权平均价，后续领用按均价结转成本',
@@ -48,6 +61,7 @@ const HINTS: Record<MoveMode, string> = {
   return: '退回大库，同时冲减项目材料成本',
   scrap: '货出账不回流，计入损失',
   stocktake: '按实盘数调平账面，差额生成盘盈/盘亏流水',
+  request: '申请不等于出库：仓库实发后才扣大库、才有成本',
 }
 
 const materials = ref<Material[]>([])
@@ -58,13 +72,19 @@ const realQty = ref<number | string>('')
 const price = ref<number | string>('')
 const remark = ref('')
 const operator = ref('')
+/** 退库物料状态：决定退回大库还是进隔离库存 */
+const condition = ref<ReturnCondition>('normal')
+/** 盘点差异原因 */
+const reason = ref('')
 const busy = ref(false)
 
 const projectOptions = computed(() => app.projects.map((p) => ({ value: p.id, label: p.name })))
-const needProject = computed(() => ['transfer', 'issue', 'return', 'scrap'].includes(props.mode) && props.mode !== 'receive')
+const needProject = computed(() => ['transfer', 'issue', 'return', 'scrap', 'request'].includes(props.mode))
 const warehouseId = computed(() => {
-  if (props.mode === 'receive') return WAREHOUSE_MAIN
-  if (props.mode === 'transfer') return WAREHOUSE_MAIN
+  // 入库 / 调拨 / 按申请实发 都是从大库出，可用量看大库
+  if (props.requestId) return WAREHOUSE_MAIN
+  if (props.mode === 'receive' || props.mode === 'transfer') return WAREHOUSE_MAIN
+  if (props.mode === 'request') return ''
   return projectId.value ? projectWarehouse(projectId.value) : ''
 })
 
@@ -80,12 +100,17 @@ watch(
   () => [props.open, props.mode],
   async () => {
     if (!props.open) return
-    materials.value = (await db.materials.toArray()).sort((a, b) => cmpText(a.name, b.name))
+    // 停用物料不得用于新增业务，历史单据照常可见
+    materials.value = (await db.materials.toArray())
+      .filter((m) => isMaterialEnabled(m))
+      .sort((a, b) => cmpText(a.name, b.name))
     projectId.value = props.projectId || projectId.value || (app.currentProject?.id ?? '') || ''
-    materialId.value = ''
-    quantity.value = ''
+    materialId.value = props.presetMaterialId || ''
+    quantity.value = props.maxQty ? String(props.maxQty) : ''
     realQty.value = ''
     remark.value = ''
+    reason.value = ''
+    condition.value = 'normal'
     operator.value = app.settings.operatorName || '库管'
     available.value = null
   },
@@ -119,15 +144,27 @@ async function submit() {
         materialId: materialId.value,
         realQty: Number(realQty.value),
         operator: operator.value,
-        remark: remark.value,
+        remark: reason.value || remark.value,
       })
       toast.ok(r.diff === 0 ? '账实一致，无需调整' : `盘点完成，${r.diff > 0 ? '盘盈' : '盘亏'} ${Math.abs(r.diff)}`)
     } else {
       const lines = [{ materialId: materialId.value, quantity: qty, unitPrice: Number(price.value) || undefined }]
       if (props.mode === 'receive') await inventoryService.receive({ lines, operator: operator.value, remark: remark.value })
       else if (props.mode === 'transfer') await inventoryService.transfer({ projectId: projectId.value, lines, operator: operator.value, remark: remark.value })
+      else if (props.requestId)
+        await inventoryService.issueByRequest(props.requestId, { lines, operator: operator.value, remark: remark.value })
       else if (props.mode === 'issue') await inventoryService.issue({ projectId: projectId.value, lines, operator: operator.value, remark: remark.value })
-      else if (props.mode === 'return') await inventoryService.returnToMain({ projectId: projectId.value, lines, operator: operator.value, remark: remark.value })
+      else if (props.mode === 'return')
+        await inventoryService.returnToMain({ projectId: projectId.value, lines, operator: operator.value, remark: remark.value, condition: condition.value })
+      else if (props.mode === 'request')
+        await inventoryService.requestMaterials({
+          projectId: projectId.value,
+          lines,
+          operator: operator.value,
+          requestedBy: operator.value,
+          purpose: remark.value || '项目材料申请',
+          remark: remark.value,
+        })
       else await inventoryService.scrap({ projectId: projectId.value, lines, operator: operator.value, remark: remark.value })
       toast.ok(`${TITLES[props.mode].split('（')[0]} 已完成`)
     }
@@ -154,7 +191,7 @@ async function submit() {
 
       <div v-if="material && available !== null" class="flex items-center gap-2 text-[12px] text-ink-3">
         <GlassBadge :label="`当前仓可用 ${available}${material.unit}`" tone="accent" size="xs" />
-        <span v-if="material.serialized">按台管理：台账条数应与库存数量一致</span>
+        <span v-if="isTrackedMaterial(material)">按台管理：台账条数应与库存数量一致</span>
       </div>
 
       <div class="grid grid-cols-2 gap-3">
@@ -175,6 +212,26 @@ async function submit() {
         </GlassField>
       </div>
 
+      <GlassField v-if="mode === 'return'" label="物料状态（决定退到哪）" required>
+        <div class="grid gap-1.5 sm:grid-cols-2">
+          <button
+            v-for="o in RETURN_CONDITION_OPTIONS"
+            :key="o.value"
+            type="button"
+            class="rounded-[12px] border px-2.5 py-2 text-left text-[12px] transition-colors"
+            :class="condition === o.value ? 'border-accent/60 bg-accent/10 text-ink-1' : 'border-glass-line bg-nv-1 text-ink-3 hover:bg-nv-2'"
+            @click="condition = o.value"
+          >
+            <span class="block font-medium">{{ o.label }}</span>
+            <span class="mt-0.5 block text-[11px] text-ink-4">{{ o.hint }}</span>
+          </button>
+        </div>
+      </GlassField>
+
+      <GlassField v-if="mode === 'stocktake'" label="差异原因">
+        <GlassInput v-model="reason" placeholder="如：现场丢件 / 录错数 / 供应商少发" />
+      </GlassField>
+
       <GlassField label="备注">
         <GlassInput v-model="remark" type="textarea" :rows="2" placeholder="如：北山高地监控点位安装" />
       </GlassField>
@@ -188,7 +245,9 @@ async function submit() {
     <template #footer>
       <div class="flex justify-end gap-2">
         <GlassButton variant="ghost" size="sm" @click="emit('close')">取消</GlassButton>
-        <GlassButton variant="primary" size="sm" :loading="busy" @click="submit">确认{{ TITLES[mode].split('（')[0] }}</GlassButton>
+        <GlassButton variant="primary" size="sm" :loading="busy" @click="submit">
+          确认{{ requestId ? '实发' : TITLES[mode].split('（')[0] }}
+        </GlassButton>
       </div>
     </template>
   </GlassModal>

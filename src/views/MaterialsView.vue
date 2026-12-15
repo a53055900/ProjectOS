@@ -30,6 +30,7 @@ import { contactService } from '@/services/contactService'
 import { employeeService } from '@/services/employeeService'
 import { STOCK_TX_TYPE, labelOf } from '@/constants'
 import { money, n2 } from '@/utils'
+import { MATERIAL_CATEGORIES, isMaterialEnabled } from '@/models'
 import type { Contact, Employee, Material, PurchaseOrder, StockDoc, StockDocKind, StockTransaction, StockTxType } from '@/models'
 import {
   ArrowDownToLine,
@@ -361,9 +362,28 @@ function patchMat<K extends keyof Material>(k: K, v: unknown) {
   matForm.value = { ...matForm.value, [k]: v }
 }
 function openNewMat() {
-  matForm.value = { projectId: pid.value || '', unit: '', category: '', stock: 0, safeStock: 0, unitPrice: 0 }
+  matForm.value = {
+    projectId: pid.value || '',
+    unit: '',
+    category: MATERIAL_CATEGORIES[0],
+    stock: 0,
+    safeStock: 0,
+    unitPrice: 0,
+    enabled: true,
+  }
   matOpen.value = true
 }
+
+/** 重复档案检测：同名或同编码只提一句，不阻断（历史数据可能有正当重名） */
+const dupHint = computed(() => {
+  const f = matForm.value
+  if (!f.name && !f.code) return ''
+  const same = materials.value.filter(
+    (m) => m.id !== f.id && ((f.code && m.code === f.code) || (f.name && m.name.trim() === f.name.trim())),
+  )
+  if (!same.length) return ''
+  return `已存在同名/同编码档案：${same.map((m) => `${m.name}（${m.code || '无编码'}）`).join('、')}`
+})
 function openEditMat(m: Material) {
   matForm.value = { ...m }
   matOpen.value = true
@@ -388,6 +408,11 @@ async function saveMat() {
     projectId: f.projectId || undefined,
     location: f.location,
     remark: f.remark,
+    barcode: f.barcode,
+    auxUnit: f.auxUnit,
+    refPrice: f.refPrice == null ? undefined : Number(f.refPrice),
+    imageId: f.imageId,
+    enabled: f.enabled !== false,
   }
   if (f.id) {
     await materialService.update(f.id, data)
@@ -724,7 +749,11 @@ async function doExport() {
           <GlassInput :model-value="matForm.code" placeholder="MAT-001" @update:model-value="(v) => patchMat('code', v)" />
         </GlassField>
         <GlassField label="类别">
-          <GlassInput :model-value="matForm.category" placeholder="线缆 / 管材 / 设备" @update:model-value="(v) => patchMat('category', v)" />
+          <GlassInput
+            :model-value="matForm.category"
+            :options="[...MATERIAL_CATEGORIES.map((c) => ({ value: c, label: c })), ...(matForm.category && !MATERIAL_CATEGORIES.includes(matForm.category as never) ? [{ value: matForm.category, label: matForm.category }] : [])]"
+            @update:model-value="(v) => patchMat('category', v)"
+          />
         </GlassField>
         <GlassField label="规格">
           <GlassInput :model-value="matForm.spec" placeholder="如 CAT6A" @update:model-value="(v) => patchMat('spec', v)" />
@@ -753,10 +782,29 @@ async function doExport() {
         <GlassField label="存放位置">
           <GlassInput :model-value="matForm.location" placeholder="如：1 号库房 A 排" @update:model-value="(v) => patchMat('location', v)" />
         </GlassField>
+        <GlassField label="条形码">
+          <GlassInput :model-value="matForm.barcode" placeholder="扫码录入用，如 6901234567890" @update:model-value="(v) => patchMat('barcode', v)" />
+        </GlassField>
+        <GlassField label="辅助单位">
+          <GlassInput :model-value="matForm.auxUnit" placeholder="如 1 箱 = 10 米" @update:model-value="(v) => patchMat('auxUnit', v)" />
+        </GlassField>
+        <GlassField label="参考采购价（元）">
+          <GlassInput type="number" :model-value="matForm.refPrice" placeholder="询价记录，不影响账面成本" @update:model-value="(v) => patchMat('refPrice', v)" />
+        </GlassField>
+        <GlassField label="启用状态">
+          <GlassInput
+            :model-value="isMaterialEnabled(matForm as Material) ? 'enabled' : 'disabled'"
+            :options="[{ value: 'enabled', label: '启用（可用于新单据）' }, { value: 'disabled', label: '停用（历史保留，不再新增业务）' }]"
+            @update:model-value="(v) => patchMat('enabled', v === 'enabled')"
+          />
+        </GlassField>
         <GlassField label="备注" :span="2">
           <GlassInput type="textarea" :rows="2" :model-value="matForm.remark" @update:model-value="(v) => patchMat('remark', v)" />
         </GlassField>
       </div>
+      <p v-if="dupHint" class="mt-2 rounded-[12px] bg-warn/10 px-3 py-2 text-[12px] text-warn">
+        {{ dupHint }} —— 同一物料建议只留一条档案，避免库存被拆成两行
+      </p>
       <template #footer>
         <GlassButton variant="ghost" @click="matOpen = false">取消</GlassButton>
         <GlassButton variant="primary" @click="saveMat">保存</GlassButton>

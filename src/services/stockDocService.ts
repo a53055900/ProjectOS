@@ -21,7 +21,7 @@ const itemRepo = createRepository<PurchaseOrderItem>(db.orderItems, 'poi')
 /** 新建单据的入参（单号与金额由服务生成） */
 export type StockDocDraft = Omit<StockDoc, 'id' | 'createdAt' | 'updatedAt' | 'code' | 'amount'>
 
-const KIND_PREFIX: Record<StockDocKind, string> = { in: 'RK', out: 'CK', transfer: 'DB' }
+const KIND_PREFIX: Record<StockDocKind, string> = { in: 'RK', out: 'CK', transfer: 'DB', request: 'SQ' }
 
 /**
  * 库存单据（入库单 / 出库单）
@@ -62,6 +62,12 @@ export const stockDocService = {
     const amount = n2(lines.reduce((a, l) => a + l.quantity * l.unitPrice, 0))
     const doc = await docRepo.create({ ...draft, lines, code, amount })
 
+    /**
+     * 材料申请单只是「需求」，确认出库之前不能动库存 —— 所以申请单不生成任何流水。
+     * 真正的数量变动发生在仓库按申请实发时（那时才建 CK 出库单）。
+     */
+    if (draft.kind === 'request') return doc
+
     for (const line of lines) {
       await materialService.addTx({
         materialId: line.materialId,
@@ -89,6 +95,18 @@ export const stockDocService = {
       await this.applyReceived(draft.sourceId, lines)
     }
     return doc
+  },
+
+  /**
+   * 只写单据头、不生成流水（盘点单等需要自己控制流水方向的场景用）。
+   * 调用方负责补齐流水与 docId 关联，保证「单据—流水」不脱节。
+   */
+  async createHeader(
+    draft: Omit<StockDoc, 'id' | 'createdAt' | 'updatedAt'>,
+  ): Promise<StockDoc> {
+    const lines = draft.lines.filter((l) => l.materialId && l.quantity > 0)
+    if (!lines.length) throw new Error('单据至少需要一条有效明细')
+    return docRepo.create({ ...draft, lines })
   },
 
   /** 采购到货回写：明细 receivedQty 累加 → 采购单状态（部分到货 / 已到货） */
@@ -155,6 +173,15 @@ export const stockDocService = {
     const doc = await docRepo.get(docId)
     if (!doc) throw new Error('单据不存在')
     if (doc.voidedAt) throw new Error('该单据已作废，无需重复操作')
+    // 申请单没有产生过库存流水，作废只需标记状态，否则会凭空生出一批反向流水
+    if (doc.kind === 'request') {
+      await docRepo.update(doc.id, {
+        voidedAt: new Date().toISOString(),
+        voidedBy: meta.operator || doc.operator,
+        voidReason: meta.reason || '申请作废',
+      })
+      return (await docRepo.get(doc.id)) ?? doc
+    }
     const reverseType: StockTxType =
       doc.txType === 'in' ? 'out' : doc.txType === 'return' ? 'out' : doc.kind === 'out' ? 'return' : 'out'
     for (const line of doc.lines) {

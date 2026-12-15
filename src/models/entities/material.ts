@@ -14,8 +14,18 @@ export interface Material extends BaseEntity {
   stock: number
   safeStock: number
   unitPrice: number
-  /** 设备类物料：按台管理，数量必须与设备台账条数一致 */
+  /** 设备类物料：按台管理，数量必须与设备台账条数一致（服务端无此列，判定统一走 isTrackedMaterial） */
   serialized?: boolean
+  /** 条形码 / 扫码录入用 */
+  barcode?: string
+  /** 辅助单位，如「箱 = 10 米」 */
+  auxUnit?: string
+  /** 参考采购价（与当前均价分开：参考价是询价记录，均价是账面成本） */
+  refPrice?: number
+  /** 商品图片（附件 id） */
+  imageId?: string
+  /** 启用状态：停用后不得用于新增业务，历史记录保留。null 视为启用 */
+  enabled?: boolean
   /** 常备所属项目（可为空表示公共库存） */
   projectId?: string
   /** 本项目计划用量（P1：材料预算 vs 实际） */
@@ -36,6 +46,35 @@ export const WAREHOUSE_SCRAP = 'SCRAP'
 export const WAREHOUSE_CONSUME = 'CONSUME'
 /** 盘亏出账点 */
 export const WAREHOUSE_LOSS = 'LOSS'
+/** 隔离库存：退库时登记为待维修 / 已损坏，不得直接回到可用大库 */
+export const WAREHOUSE_REPAIR = 'REPAIR'
+export const WAREHOUSE_DAMAGED = 'DAMAGED'
+/** 退库时的物料状态（决定退到哪里，而不是一律回大库） */
+export type ReturnCondition = 'normal' | 'repair' | 'damaged' | 'scrap'
+export const RETURN_CONDITION_OPTIONS: Array<{ value: ReturnCondition; label: string; to: string; hint: string }> = [
+  { value: 'normal', label: '正常可用', to: WAREHOUSE_MAIN, hint: '回到大库可用库存，并冲减项目材料成本' },
+  { value: 'repair', label: '待维修', to: WAREHOUSE_REPAIR, hint: '进隔离库存，不增加可用库存，不冲减成本' },
+  { value: 'damaged', label: '已损坏', to: WAREHOUSE_DAMAGED, hint: '进隔离库存，等待报废或索赔' },
+  { value: 'scrap', label: '待报废', to: WAREHOUSE_SCRAP, hint: '按报损出账，计入项目损失' },
+]
+/** 按台（序列号）管理的判定：服务端没有 serialized 列，用计量单位推断，避免"开关存不住" */
+export const isTrackedMaterial = (m: { unit?: string; serialized?: boolean } | null | undefined): boolean =>
+  !!m && (m.serialized === true || m.unit === '台' || m.unit === '套')
+/** 物料是否启用（历史数据为 null 视为启用） */
+export const isMaterialEnabled = (m: { enabled?: boolean } | null | undefined): boolean => !m || m.enabled !== false
+/** 物料分类字典（固定 10 类，允许自定义补充） */
+export const MATERIAL_CATEGORIES = [
+  '摄像机及监控设备',
+  '网络设备',
+  '光纤及通信设备',
+  '电线电缆',
+  '电源设备',
+  '机柜及配件',
+  '管材及辅材',
+  '无人机及配套设备',
+  '施工工具',
+  '其他材料',
+] as const
 export const projectWarehouse = (projectId: string): string => `PROJ:${projectId}`
 export const isProjectWarehouse = (id?: string): boolean => !!id && id.startsWith('PROJ:')
 export const projectIdOfWarehouse = (id?: string): string => (isProjectWarehouse(id) ? String(id).slice(5) : '')
@@ -106,9 +145,16 @@ export interface StockTransaction extends BaseEntity {
 
 /* ============================== 库存单据 ============================== */
 
-export type StockDocKind = 'in' | 'out' | 'transfer'
+/**
+ * 单据种类：
+ * - in       入库单（采购到货 / 其他入库）
+ * - out      出库单（领用 / 报损 / 盘亏）
+ * - transfer 调拨单（大库→项目、项目→大库退库、项目→隔离库）
+ * - request  材料申请单（只表示需求，不动库存，出库时才扣）
+ */
+export type StockDocKind = 'in' | 'out' | 'transfer' | 'request'
 
-/** 单据明细行：一条明细最终生成一条库存流水 */
+/** 单据明细行：一条明细最终生成一条库存流水（申请单不生成流水） */
 export interface StockDocLine {
   materialId: string
   materialName: string
@@ -118,6 +164,10 @@ export interface StockDocLine {
   unitPrice: number
   /** 来源采购明细行 id（入库单从采购单导入时写入） */
   purchaseItemId?: string
+  /** 盘点用：账面数 / 实盘数 / 差异原因 */
+  bookQty?: number
+  realQty?: number
+  reason?: string
 }
 
 /**
@@ -129,8 +179,8 @@ export interface StockDoc extends BaseEntity {
   code: string
   kind: StockDocKind
   txType: StockTxType
-  /** 单据去向仓编码（MAIN / PROJ:<id> / CONSUME / SCRAP / LOSS），来源仓按 kind 推导 */
-  sourceType: 'purchase' | 'manual' | 'legacy'
+  /** 单据去向仓编码（MAIN / PROJ:<id> / CONSUME / SCRAP / LOSS / REPAIR / DAMAGED），来源仓按 kind 推导 */
+  sourceType: 'purchase' | 'manual' | 'legacy' | 'request'
   /** 来源采购单 id / 单号（sourceType=purchase 时） */
   sourceId?: string
   sourceCode?: string
