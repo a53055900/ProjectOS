@@ -1,15 +1,15 @@
 {
-  "capturedAt": "2026-12-16T04:35:00+08:00",
-  "buildTime": "2026-12-16 04:34",
-  "version": "v0.1.0-r82-81e07fb",
-  "commit": "81e07fb",
-  "indexHtmlSha256": "b4265838dd1f18fdcce8ac9a92b4512cbb67273a8ae8ace48a1172f326070d74",
+  "capturedAt": "2026-12-16T04:44:00+08:00",
+  "buildTime": "2026-12-16 04:43",
+  "version": "v0.1.0-r84-34f89cf",
+  "commit": "34f89cf",
+  "indexHtmlSha256": "b5442fff5c169ea5ab1ab40272b5412d391de0b53a8fbacfa9f212f5071e2c40",
   "loginHtmlSha256": "e82c554c410288fb20f34f8b73f15ac25ee88917b4d6d3d7682c035214e5c810",
-  "entryJs": "index-Cew8fnGO.js",
-  "entryJsSha256": "1871526bb2d0bcd259b9bb9040e1a6a3e2dea51ac2ec1b7c8c0a95576ccc4d71",
+  "entryJs": "index-B8F_Xn1i.js",
+  "entryJsSha256": "4c7c27edaedc2e8f277fd0e85dc5429b3d1fe5e170dc44dcf3f10914164e56af",
   "assetCount": 102,
   "jsCount": 93,
-  "totalBytes": 2935454,
+  "totalBytes": 2935967,
   "sourceNote": "工作台对标优化（预警带/最近单据/回款与毛利图）已上线，r81 / 48731a2",
   "archive": "/opt/projectos/releases/frontend-live-rc3-20261216.tar.gz（rc3 旧产物，回滚用）"
 }
