@@ -58,7 +58,7 @@ async function saveEmployee() {
       code: newEmployee.value.code.trim(),
       phone,
       skill: '',
-      hireDate: new Date().toISOString().slice(0, 10),
+      hireDate: dayjs().format('YYYY-MM-DD'),
       status: 'active',
       hourRate: 60,
       projectIds: form.value.projectId ? [form.value.projectId] : [],
@@ -84,7 +84,7 @@ watch(
     const isNew = !v || !v.id
     form.value = isNew
       ? {
-          date: new Date().toISOString().slice(0, 10),
+          date: dayjs().format('YYYY-MM-DD'),
           startTime: '08:00',
           endTime: '18:00',
           hours: 10,
@@ -102,7 +102,7 @@ watch(
 )
 
 watch(
-  () => props.projectId,
+  () => form.value.projectId,
   async (pid) => {
     allTasks.value = pid ? await db.tasks.where('projectId').equals(pid).toArray() : []
   },
@@ -119,6 +119,7 @@ const hours = computed(() => {
 
 function patch(key: keyof DailyReport, value: unknown) {
   const next = { ...form.value, [key]: value }
+  if (key === 'projectId') next.taskIds = []
   if (key === 'startTime' || key === 'endTime') {
     const s = key === 'startTime' ? String(value) : form.value.startTime
     const e = key === 'endTime' ? String(value) : form.value.endTime
@@ -143,6 +144,7 @@ const { errors, markTouched, validate } = useFormValidation(
   {
     date: [required('日期')],
     projectId: [required('项目')],
+    employeeId: [required('填报人')],
     content: [(v: unknown) => reportContentError(v)],
     hours: [
       (v: unknown) => {
@@ -166,7 +168,7 @@ defineExpose({ validate })
     <GlassField label="项目" required :error="errors.projectId">
       <GlassInput :model-value="form.projectId" :options="projOptions()" :disabled="props.workerMode && Boolean(form.id)" @update:model-value="patch('projectId', $event)" @blur="markTouched('projectId')" />
     </GlassField>
-    <GlassField label="填报人">
+    <GlassField label="填报人" required :error="errors.employeeId">
       <div class="flex items-center gap-2">
         <GlassInput class="min-w-0 flex-1" :model-value="form.employeeId" :options="empOptions()" :disabled="props.workerMode" @update:model-value="patch('employeeId', $event)" />
         <button v-if="!props.workerMode" type="button" class="focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-glass-line bg-nv-2 text-ink-2 transition-colors hover:border-accent/50 hover:text-accent" title="新增员工" aria-label="新增员工" @click="openEmployeeCreate">
@@ -174,6 +176,17 @@ defineExpose({ validate })
         </button>
       </div>
     </GlassField>
+    <GlassField label="工作内容" required :span="2" :error="errors.content">
+      <GlassInput
+        type="textarea"
+        :rows="4"
+        :model-value="form.content"
+        placeholder="至少 8 个字，例如：二楼完成网线敷设 50 米"
+        @update:model-value="patch('content', $event)"
+        @blur="markTouched('content')"
+      />
+    </GlassField>
+
     <GlassField label="工作地点">
       <GlassInput :model-value="form.location" placeholder="例如：主楼一层弱电间" @update:model-value="patch('location', $event)" />
     </GlassField>
@@ -181,19 +194,8 @@ defineExpose({ validate })
     <GlassField label="开始时间">
       <GlassInput type="time" :model-value="form.startTime" @update:model-value="patch('startTime', $event)" />
     </GlassField>
-    <GlassField label="结束时间" :hint="`自动计算 ${hours} 小时`">
+    <GlassField label="结束时间" :error="errors.hours" :hint="`自动计算 ${hours} 小时`">
       <GlassInput type="time" :model-value="form.endTime" @update:model-value="patch('endTime', $event)" />
-    </GlassField>
-
-    <GlassField label="工作内容" required :span="2" :error="errors.content">
-      <GlassInput
-        type="textarea"
-        :rows="4"
-        :model-value="form.content"
-        placeholder="今日完成的施工内容…"
-        @update:model-value="patch('content', $event)"
-        @blur="markTouched('content')"
-      />
     </GlassField>
 
     <GlassField label="完成任务" :span="2">

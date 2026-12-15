@@ -17,6 +17,8 @@ export const changeService = {
   },
 
   async update(id: string, patch: Partial<ProjectChange>): Promise<void> {
+    const before=await repo.get(id)
+    if(before?.bomItemId || before?.status==='approved') throw new Error('已批准或关联点位的变更请通过新变更调整')
     await repo.update(id, patch)
     const cur = await repo.get(id)
     if (cur?.status === 'approved') await dispatch({ type: 'change:approved', changeId: id })

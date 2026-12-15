@@ -8,6 +8,10 @@ export const SETTLEMENT_TYPES: SettlementType[] = ['收入结算', '采购结算
 export const SETTLEMENT_STATUS: SettlementStatus[] = ['送审', '已审定', '已结算']
 
 export interface Settlement extends BaseEntity {
+  acceptanceId?: string
+  bomItemId?: string
+  pointQty?: number
+  pointPrice?: number
   projectId: string
   /** 结算类型：收入 / 采购 / 分包 / 维保 */
   type: SettlementType

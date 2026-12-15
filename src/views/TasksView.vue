@@ -317,14 +317,14 @@ async function doExport() {
           <GlassInput v-model="pid" size="sm" :options="PROJECT_FILTER" class="max-sm:col-span-2 sm:max-w-[180px]" />
           <GlassInput
             :model-value="report.getDateRange('dueDate')[0]"
-            type="date"
+            type="date" accessible-name="任务截止日期从"
             size="sm"
             class="sm:max-w-[150px]"
             @update:model-value="(v) => report.setDateRange('dueDate', [String(v ?? ''), report.getDateRange('dueDate')[1]])"
           />
           <GlassInput
             :model-value="report.getDateRange('dueDate')[1]"
-            type="date"
+            type="date" accessible-name="任务截止日期至"
             size="sm"
             class="sm:max-w-[150px]"
             @update:model-value="(v) => report.setDateRange('dueDate', [report.getDateRange('dueDate')[0], String(v ?? '')])"

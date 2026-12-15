@@ -52,10 +52,11 @@ onMounted(() =>
   nextTick(() => {
     moveIndicator()
     updateFade()
-    window.addEventListener('resize', updateFade, { passive: true })
+    window.addEventListener('resize', resize, { passive: true })
   }),
 )
-onBeforeUnmount(() => window.removeEventListener('resize', updateFade))
+function resize() { moveIndicator(); updateFade() }
+onBeforeUnmount(() => window.removeEventListener('resize', resize))
 watch(() => [props.modelValue, props.options.length], () =>
   nextTick(() => {
     moveIndicator()
@@ -87,12 +88,12 @@ watch(() => [props.modelValue, props.options.length], () =>
     <button
       v-for="o in options"
       :key="o.value"
-      :data-seg="o.value"
+      :data-seg="o.value" :aria-pressed="modelValue === o.value"
       type="button"
       class="relative z-10 rounded-full font-medium transition-colors duration-200"
       :class="[
         fill ? 'min-w-0 flex-1 basis-0 truncate text-center' : 'shrink-0 whitespace-nowrap',
-        'max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:px-1 max-sm:text-center',
+        fill ? 'max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:px-1 max-sm:text-center' : 'flex-none',
         size === 'sm' ? 'h-8 px-2 text-[12px] sm:px-3 sm:text-[12.5px]' : 'h-9 px-3 text-[13px] sm:px-4 sm:text-[13.5px]',
         fill ? '!px-1' : '',
         modelValue === o.value ? 'text-ink-1' : 'text-ink-2 hover:text-ink-1',

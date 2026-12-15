@@ -127,7 +127,7 @@ const title = computed(() => (props.doc ? `${props.doc.kind === 'in' ? '入库�
         <p class="mb-2 text-[12px] font-medium text-ink-2">明细（{{ rows.length }} 项）</p>
         <div v-for="(l, i) in rows" :key="i" class="flex items-center justify-between border-t border-glass-line/60 py-2 first:border-t-0">
           <div class="min-w-0">
-            <p class="truncate text-[13px] text-ink-1">{{ l.materialName || '—' }}</p>
+            <p class="truncate text-[13px] text-ink-1">{{ l.materialName || '—' }}</p><p v-if="l.serials?.length" class="break-all text-sm text-ink-2">厂家 SN · {{l.serials.join('、')}}</p>
             <p class="text-[12px] text-ink-4">{{ l.spec || '—' }} · {{ l.unit || '件' }}</p>
           </div>
           <div class="ml-3 shrink-0 text-right">

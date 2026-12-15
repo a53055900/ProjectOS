@@ -1,3 +1,4 @@
+import { apiPost } from '@/data/remote'
 import dayjs from 'dayjs'
 import { db } from '@/database'
 import { createRepository } from './base'
@@ -56,8 +57,14 @@ export const stockDocService = {
 
   /** 建单：写单据头 → 生成流水 → 回写采购到货量，返回单据 */
   async create(draft: StockDocDraft): Promise<StockDoc> {
-    const lines = draft.lines.filter((l) => l.materialId && l.quantity > 0)
+    const lines = draft.lines
+    if(lines.some(l=>!l.materialId || !Number.isFinite(l.quantity) || l.quantity<=0)) throw new Error('请核对每一行物料和数量')
     if (!lines.length) throw new Error('单据至少需要一条有效明细')
+    if (docRepo.source.mode !== 'local') return apiPost<StockDoc>('/stock-docs/post', {...draft,lines})
+    return db.transaction('rw',db.tables,async()=>this.postLocal({...draft,lines}))
+  },
+  async postLocal(draft: StockDocDraft):Promise<StockDoc> {
+    const lines=draft.lines
     const code = await this.nextCode(draft.kind)
     const amount = n2(lines.reduce((a, l) => a + l.quantity * l.unitPrice, 0))
     const doc = await docRepo.create({ ...draft, lines, code, amount })
@@ -105,7 +112,8 @@ export const stockDocService = {
   async createHeader(
     draft: Omit<StockDoc, 'id' | 'createdAt' | 'updatedAt'>,
   ): Promise<StockDoc> {
-    const lines = draft.lines.filter((l) => l.materialId && l.quantity > 0)
+    const lines = draft.lines
+    if(lines.some(l=>!l.materialId || !Number.isFinite(l.quantity) || l.quantity<=0)) throw new Error('请核对每一行物料和数量')
     if (!lines.length) throw new Error('单据至少需要一条有效明细')
     return docRepo.create({ ...draft, lines })
   },
@@ -171,6 +179,10 @@ export const stockDocService = {
    * 例：入库 5 台 → 作废时生成 -5 的 out 流水，origin='void'，remark 标注作废单号。
    */
   async voidDoc(docId: string, meta: { operator?: string; reason?: string } = {}): Promise<StockDoc> {
+    if (docRepo.source.mode !== 'local') return apiPost<StockDoc>('/stock-docs/void',{id:docId,...meta})
+    return db.transaction('rw',db.tables,async()=>this.voidLocal(docId,meta))
+  },
+  async voidLocal(docId:string,meta:{operator?:string;reason?:string}):Promise<StockDoc>{
     const doc = await docRepo.get(docId)
     if (!doc) throw new Error('单据不存在')
     if (doc.voidedAt) throw new Error('该单据已作废，无需重复操作')
@@ -184,9 +196,11 @@ export const stockDocService = {
       return (await docRepo.get(doc.id)) ?? doc
     }
     const reverseType: StockTxType =
-      doc.txType === 'in' ? 'out' : doc.txType === 'return' ? 'out' : doc.kind === 'out' ? 'return' : 'out'
+      doc.kind === 'transfer' ? 'transfer' : doc.txType === 'in' ? 'out' : doc.txType === 'return' ? 'out' : doc.kind === 'out' ? 'return' : 'out'
     // 报废出账（隔离仓 → SCRAP）的冲销不能走 return/out：那会落到大库。
     // 正确姿势是反向「入库」，把货退回原隔离仓（toWhere 用原来源仓）。
+    const projectWh = `PROJ:${doc.projectId}`
+    const transferFrom = doc.fromWhere || (doc.toWhere === projectWh ? 'MAIN' : projectWh)
     const fromQuarantine = doc.fromWhere && doc.txType === 'out'
     for (const line of doc.lines) {
       await materialService.addTx({
@@ -198,8 +212,8 @@ export const stockDocService = {
         employeeId: doc.employeeId,
         employeeName: doc.employeeName,
         supplierId: doc.supplierId,
-        toWhere: fromQuarantine ? doc.fromWhere : doc.toWhere,
-        fromWhere: fromQuarantine ? doc.toWhere : undefined,
+        toWhere: doc.kind==='transfer' ? transferFrom : fromQuarantine ? doc.fromWhere : doc.toWhere,
+        fromWhere: doc.kind==='transfer' ? doc.toWhere : fromQuarantine ? doc.toWhere : undefined,
         docId: doc.id,
         docCode: doc.code,
         origin: 'void',

@@ -338,11 +338,12 @@ export async function onAcceptancePassed(acceptanceId: string): Promise<void> {
    数据来源优先级：设备台账 > 施工量/采购到货
    ============================================================ */
 export async function recalcBom(projectId: string): Promise<void> {
-  const [items, devices, workQty, orderItems] = await Promise.all([
+  const [items, devices, workQty, orderItems, inspections] = await Promise.all([ 
     db.bomItems.where('projectId').equals(projectId).toArray(),
     db.devices.where('projectId').equals(projectId).toArray(),
     db.workQty.where('projectId').equals(projectId).toArray(),
     db.orderItems.toArray(),
+    db.acceptances.where('projectId').equals(projectId).toArray(),
   ])
   if (!items.length) return
 
@@ -360,7 +361,7 @@ export async function recalcBom(projectId: string): Promise<void> {
       arrivedQty: Math.max(count(ARRIVED), fromOrders),
       installedQty: Math.max(count(INSTALLED), fromWork),
       debuggedQty: count(DEBUGGED),
-      acceptedQty: count(ACCEPTED),
+      acceptedQty: Math.max(count(ACCEPTED), ...inspections.filter(a=>a.bomItemId===it.id && a.result==='pass').map(a=>a.pointQty||0)),
       updatedAt: now,
     }
   })

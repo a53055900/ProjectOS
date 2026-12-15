@@ -46,7 +46,7 @@ export function installListCache(app: FastifyInstance, opts: CacheHookOptions = 
   app.addHook('onResponse', async (request, reply) => {
     if (request.method === 'GET' || request.method === 'HEAD' || request.method === 'OPTIONS') return
     if (reply.statusCode >= 400) return
-    const size = cache.flush(resourceOf(request.url))
+    const size = cache.flush(/^\/api\/v1\/(stock-docs|stock-tx|payments|reports|orders|changes|tickets|settlements|acceptances|bom-items|work-qty)\b/.test(request.url) ? undefined : resourceOf(request.url))
     opts.onFlush?.(size, request.url)
   })
 

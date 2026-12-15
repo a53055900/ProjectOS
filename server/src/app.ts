@@ -13,6 +13,8 @@ import { registerAggregateRoutes } from './routes/aggregate.js'
 import { registerFileRoutes } from './routes/files.js'
 import { registerMigrationRoutes } from './routes/migration.js'
 import { registerResourceRoutes } from './routes/resources.js'
+import { registerDeliveryRoutes } from './routes/delivery.js'
+import { registerStockRoutes } from './routes/stock.js'
 import { registerOpsRoutes } from './routes/ops.js'
 import { registerAuthRoutes } from './routes/auth.js'
 import { AuthStore } from './auth/store.js'
@@ -127,6 +129,8 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await registerFileRoutes(app)
   await registerMigrationRoutes(app)
   await registerOpsRoutes(app)
+  registerStockRoutes(app)
+  registerDeliveryRoutes(app)
   await registerResourceRoutes(app)
 
   app.setNotFoundHandler((req, rep) => {

@@ -1,9 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": [
+      "ES2023"
+    ],
     "outDir": "dist",
     "strict": true,
     "esModuleInterop": true,
@@ -11,20 +13,49 @@
     "resolveJsonModule": true,
     "forceConsistentCasingInFileNames": true,
     "allowImportingTsExtensions": false,
-    "types": ["node"],
+    "types": [
+      "node",
+      "vite/client"
+    ],
     "baseUrl": "..",
     "paths": {
-      "@/database": ["server/src/bridge/database.ts"],
-      "@/utils": ["src/utils/index.ts"],
-      "@/constants": ["src/constants/index.ts"],
-      "@/constants/*": ["src/constants/*"],
-      "@/models": ["src/models/index.ts"],
-      "@/metrics/*": ["src/metrics/*"],
-      "@/automation/rules": ["src/automation/rules.ts"],
-      "@/automation/engine": ["src/automation/engine.ts"],
-      "@/services/auditService": ["server/src/bridge/services.ts"]
+      "@/database": [
+        "server/src/bridge/database.ts"
+      ],
+      "@/utils": [
+        "src/utils/index.ts"
+      ],
+      "@/constants": [
+        "src/constants/index.ts"
+      ],
+      "@/constants/*": [
+        "src/constants/*"
+      ],
+      "@/models": [
+        "src/models/index.ts"
+      ],
+      "@/metrics/*": [
+        "src/metrics/*"
+      ],
+      "@/automation/rules": [
+        "src/automation/rules.ts"
+      ],
+      "@/automation/engine": [
+        "src/automation/engine.ts"
+      ],
+      "@/services/auditService": [
+        "server/src/bridge/services.ts"
+      ],
+      "@/*": [
+        "src/*"
+      ]
     }
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist"]
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
 }

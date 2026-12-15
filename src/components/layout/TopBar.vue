@@ -72,7 +72,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
     <button
       type="button"
       class="focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-[13px] text-ink-2 transition-colors hover:bg-nv-4 lg:hidden"
-      @click="app.toggleMobileSidebar()"
+      aria-label="打开导航菜单" @click="app.toggleMobileSidebar()"
     >
       <Menu class="h-4.5 w-4.5" />
     </button>
@@ -111,7 +111,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
     <button
       type="button"
       class="focus-ring group flex h-9 items-center gap-2 rounded-[13px] border border-glass-line bg-nv-2 px-3 text-ink-3 transition-colors hover:border-glass-line-2 hover:text-ink-2"
-      @click="app.openSearch(true)"
+      aria-label="全局搜索" @click="app.openSearch(true)"
     >
       <Search class="h-4 w-4" />
       <span class="hidden text-[12.5px] xl:inline">搜索项目 / 设备 / IP…</span>
@@ -127,7 +127,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
         type="button"
         class="focus-ring relative grid h-9 w-9 place-items-center rounded-[13px] text-ink-2 transition-colors hover:bg-nv-4 hover:text-ink-1"
         :class="bellOpen ? 'bg-nv-4 text-ink-1' : ''"
-        title="通知与待办"
+        title="通知与待办" aria-label="通知与待办" :aria-expanded="bellOpen"
         @click.stop="toggleBell"
       >
         <Bell class="h-4.5 w-4.5" />
@@ -191,9 +191,9 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
     </div>
 
     <!-- 快捷新增 -->
-    <GlassButton variant="primary" size="sm" class="shrink-0" @click="emit('quickAdd')">
+    <GlassButton variant="primary" size="sm" class="shrink-0" title="快捷新增" @click="emit('quickAdd')">
       <Plus class="h-4 w-4" :stroke-width="2.4" />
-      <span class="hidden xl:inline">快捷新增</span>
+      <span class="sr-only xl:not-sr-only">快捷新增</span>
     </GlassButton>
   </header>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** 员工日报：全局视图，支持按项目筛选，填写 / 查看 / 删除日报 */
-import { computed, onMounted, ref, watch } from 'vue'
+import { nextTick, computed, onMounted, ref, watch } from 'vue'
+import PointDelivery from '@/components/PointDelivery.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import CrudTable from '@/components/crud/CrudTable.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
@@ -88,9 +89,39 @@ watch(pid, () => void load())
 /* 从工作台 / 快捷新增跳转过来时直接打开填写表单（/reports?new=1） */
 useNewIntent({ '1': openCreate })
 
+const saving = ref(false)
+const composing = ref(false)
+const draftHint = ref('')
+let draftKey = ''
+function persistDraft() {
+  if (!sheetOpen.value || !composing.value || !editing.value || !draftKey) return
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify({ report: editing.value, rows:workQtyRows.value }))
+    draftHint.value = '草稿已存到当前标签页，关闭标签页后清除。'
+  } catch { draftHint.value = '无法保存草稿，请先提交再离开。' }
+}
+watch([editing, workQtyRows], persistDraft, {deep:true, flush:'sync'})
+function discardDraft() {
+  if (!confirm('清空本次填写的日报和施工量？')) return
+  sheetOpen.value = false
+  sessionStorage.removeItem(draftKey)
+  void nextTick(openCreate)
+}
 function openCreate() {
+  if (!canManageReports.value || saving.value) return
+  draftKey = JSON.stringify(['report',sessionStorage.getItem('projectos.server.workspace'),serverSession?.username,workerEmployeeId,pid.value])
+  composing.value = true
+  draftHint.value = '' 
   editing.value = { projectId: pid.value, ...(isWorker ? { employeeId: workerEmployeeId } : {}) }
   workQtyRows.value = []
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(draftKey) || 'null')
+    if (saved?.report && Array.isArray(saved.rows)) {
+      editing.value = saved.report
+      workQtyRows.value = saved.rows
+      draftHint.value = '已恢复上次草稿，请核对日期和项目。'
+    }
+  } catch { draftHint.value = '此标签页无法读取草稿。' }
   sheetOpen.value = true
 }
 async function openEdit(r: DailyReport) {
@@ -98,6 +129,7 @@ async function openEdit(r: DailyReport) {
     viewing.value = r
     return
   }
+  composing.value = false
   editing.value = { ...r }
   workQtyRows.value = await workQtyService.byReport(r.id)
   sheetOpen.value = true
@@ -106,11 +138,18 @@ async function openEdit(r: DailyReport) {
 const reportForm = ref<InstanceType<typeof ReportForm> | null>(null)
 
 async function save() {
+  if (saving.value || !canManageReports.value) return
   const v = editing.value
   if (!v || !reportForm.value?.validate()) {
-    toast.warn('请完善必填项')
+    toast.warn('请完善标红的必填项')
+    await nextTick()
+    const first = document.querySelector('.glass-sheet [role=alert]')?.closest('label')
+    first?.scrollIntoView({block:'center'})
+    first?.querySelector<HTMLElement>('input,textarea,select,button')?.focus()
     return
   }
+  saving.value = true
+  try {
   if (v.id) {
     if (isWorker && v.employeeId !== workerEmployeeId) { toast.warn('只能编辑自己的日报'); return }
     const { id, ...rest } = v as unknown as DailyReport
@@ -132,17 +171,24 @@ async function save() {
       planTomorrow: v.planTomorrow,
       photoIds: [],
     } as Omit<DailyReport, 'id' | 'createdAt' | 'updatedAt'>)
+    v.id = created.id
     await workQtyService.replaceForReport(created.id, workQtyRows.value)
     toast.ok('日报已提交')
   }
   sheetOpen.value = false
+  if (composing.value) sessionStorage.removeItem(draftKey)
+  composing.value = false
   editing.value = null
   workQtyRows.value = []
   await load()
+  } catch (error) {
+    toast.error('未全部保存，请核对后重试', error instanceof Error ? error.message : '输入内容已保留')
+  } finally { saving.value = false }
 }
 
 async function remove(r: DailyReport) {
   if (isWorker && r.employeeId !== workerEmployeeId) { toast.warn('只能删除自己的日报'); return }
+  if (!confirm(`确定删除 ${r.date} 的日报？`)) return
   await reportService.remove(r.id)
   toast.info('日报已删除')
   await load()
@@ -153,6 +199,7 @@ async function remove(r: DailyReport) {
   <div class="page-surface anim-in">
     <PageHeader title="员工日报" :subtitle="`共 ${reports.length} 条记录`">
       <template #actions>
+        <PointDelivery step="work" @saved="load" />
         <GlassButton v-if="canManageReports" variant="primary" size="sm" @click="openCreate">填写日报</GlassButton>
       </template>
     </PageHeader>
@@ -265,14 +312,18 @@ async function remove(r: DailyReport) {
     <GlassSheet
       :open="sheetOpen"
       :title="editing?.id ? '编辑日报' : '填写日报'"
-      :subtitle="projName(pid)"
+      :subtitle="projName(editing?.projectId || pid)"
       size="auto"
-      @close="sheetOpen = false"
+      @close="!saving && (sheetOpen = false)"
     >
+      <div v-if="composing && draftHint" class="mb-3 flex items-center justify-between gap-2 rounded-xl bg-nv-2 px-3 text-[13px] text-ink-2">
+        <span role="status">{{ draftHint }}</span>
+        <GlassButton v-if="!editing?.id" size="sm" variant="ghost" :disabled="saving" @click="discardDraft">清空</GlassButton>
+      </div>
       <ReportForm ref="reportForm" v-model="editing" v-model:work-qty="workQtyRows" :project-id="pid" :worker-mode="isWorker" :employee-id="workerEmployeeId" />
       <template #footer>
-        <GlassButton variant="ghost" @click="sheetOpen = false">取消</GlassButton>
-        <GlassButton variant="primary" @click="save">保存</GlassButton>
+        <GlassButton variant="ghost" :disabled="saving" @click="sheetOpen = false">{{ composing && draftHint ? '稍后再写' : '取消' }}</GlassButton>
+        <GlassButton variant="primary" :loading="saving" @click="save">{{ editing?.id ? '保存' : '提交日报' }}</GlassButton>
       </template>
     </GlassSheet>
 

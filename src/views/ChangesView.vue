@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** 项目变更：变更前 / 变更后 / 原因 / 金额与工期影响 */
 import { computed, onMounted, ref } from 'vue'
+import PointDelivery from '@/components/PointDelivery.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
@@ -138,6 +139,7 @@ async function remove(c: ProjectChange) {
   <div class="page-surface anim-in">
     <PageHeader title="项目变更" :subtitle="`${summary.count} 条变更记录 · ${summary.pending} 条待审批`">
       <template #actions>
+        <PointDelivery step="change" @saved="load" />
         <GlassButton v-if="canEdit('change')" variant="primary" size="sm" @click="openNew">新增变更</GlassButton>
       </template>
     </PageHeader>
@@ -216,7 +218,7 @@ async function remove(c: ProjectChange) {
                 <Eye class="h-3.5 w-3.5" />
               </button>
               <button
-                v-if="canEdit('change')"
+                v-if="canEdit('change') && !row.bomItemId && row.status!=='approved'"
                 type="button"
                 class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
                 title="编辑"
@@ -225,7 +227,7 @@ async function remove(c: ProjectChange) {
                 <Pencil class="h-3.5 w-3.5" />
               </button>
               <button
-                v-if="canEdit('change')"
+                v-if="canEdit('change') && !row.bomItemId && row.status!=='approved'"
                 type="button"
                 class="focus-ring grid h-9 w-9 place-items-center rounded-full text-ink-3 transition-colors hover:bg-risk/12 hover:text-risk"
                 title="删除"
@@ -300,7 +302,7 @@ async function remove(c: ProjectChange) {
       </div>
       <template #footer>
         <GlassButton variant="ghost" @click="detailOpen = false">关闭</GlassButton>
-        <GlassButton v-if="detail" variant="secondary" @click="detail && openEdit(detail); detailOpen = false">
+        <GlassButton v-if="detail && !detail.bomItemId && detail.status!=='approved' && canEdit('change')" variant="secondary" @click="detail && openEdit(detail); detailOpen = false">
           编辑<Pencil class="h-3.5 w-3.5" />
         </GlassButton>
       </template>

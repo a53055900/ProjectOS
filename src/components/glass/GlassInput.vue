@@ -9,6 +9,7 @@ const props = withDefaults(
     placeholder?: string
     /** 字段标签，渲染在输入框上方 */
     label?: string
+    accessibleName?:string
     disabled?: boolean
     size?: 'sm' | 'md'
     /** 原生 select 选项（传入后渲染为下拉） */
@@ -111,7 +112,7 @@ function onChange(e: Event) {
       v-else
       :key="shakeKey"
       :value="modelValue"
-      :type="type"
+      :type="type" :aria-label="accessibleName || label || undefined"
       :autocomplete="autocomplete"
       :placeholder="floatOn ? ' ' : placeholder"
       :disabled="disabled"

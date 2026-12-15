@@ -3,7 +3,7 @@
  * 物料档案（基础资料）：编码 / 名称 / 分类 / 单位 / 条码 / 参考价 / 图片 / 启用状态。
  *
  * 这里只管「档案」，不动库存数字：库存要变必须走入库单、盘点单，
- * 所以期初库存只在新建时给一次，之后只读展示。
+ * 初始库存也须凭单入库。
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
@@ -203,7 +203,7 @@ async function save() {
     auxUnit: page.value.auxUnit || undefined,
     refPrice: page.value.refPrice === '' ? undefined : Number(page.value.refPrice),
     safeStock: Number(page.value.safeStock) || 0,
-    stock: Number(page.value.stock) || 0,
+
     location: page.value.location || undefined,
     remark: page.value.remark || undefined,
     enabled: page.value.enabled,
@@ -214,7 +214,7 @@ async function save() {
     toast.ok('已保存', data.name)
   } else {
     // 新建才带均价初值：参考价作为账面均价起点，之后由入库流水滚动
-    await materialService.create({ ...data, unitPrice: data.refPrice ?? 0 })
+    await materialService.create({ ...data, stock: 0, unitPrice: data.refPrice ?? 0 })
     toast.ok('已新增物料', data.name)
   }
   page.value.open = false
@@ -395,8 +395,8 @@ watch(
         <GlassField label="安全库存（预警线）">
           <GlassInput v-model="page.safeStock" type="number" placeholder="0" />
         </GlassField>
-        <GlassField :label="page.id ? '结存数量（只读）' : '期初库存'">
-          <GlassInput v-model="page.stock" type="number" :placeholder="page.id ? '由单据驱动' : '0'" />
+        <GlassField label="结存数量（只读）" hint="保存后请在库存中心凭单入库或盘点。">
+          <span class="t-num text-ink-1">{{ page.stock || 0 }} {{ page.unit }}</span>
         </GlassField>
         <GlassField label="存放位置">
           <GlassInput v-model="page.location" placeholder="A 架 2 层" />

@@ -2,7 +2,7 @@
 /** 移动端底部浮动导航
  *  动效：选中项背后的胶囊沿横向流动（前沿先到、后沿跟上，中途拉长压扁），图标先缩后弹。
  */
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { MOBILE_NAV } from '@/config/nav'
 import { usePermission } from '@/composables/usePermission'
@@ -28,6 +28,7 @@ function measure() {
   if (!host) return
   const idx = items.value.findIndex((it) => isActive(it.to))
   const el = host.querySelectorAll<HTMLElement>('.tab-item')[idx >= 0 ? idx : 0]
+  if(idx < 0) { pill.value.ready = false; return }
   if (!el) return
   const prevLeft = pill.value.left
   const prevWidth = pill.value.width
@@ -38,12 +39,13 @@ function measure() {
   }
 }
 
-onMounted(() => nextTick(measure))
+onMounted(() => { void nextTick(measure); window.addEventListener('resize',measure) })
+onUnmounted(() => window.removeEventListener('resize',measure))
 watch(() => [route.path, items.value.length], () => nextTick(measure))
 </script>
 
 <template>
-  <nav
+  <nav aria-label="主要功能"
     class="tabbar-dock fixed bottom-0 left-0 right-0 z-40 px-3 max-[280px]:px-1 lg:hidden"
     :style="{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom))' }"
   >

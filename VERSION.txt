@@ -1,0 +1,21 @@
+ProjectOS 源码包
+================================
+版本        v0.1.0-r71-19d4c7c
+Git 分支    main
+Git 提交    19d4c7c（第 71 个提交）
+工作区      干净（与 19d4c7c 一致）
+打包时间    2026-12-15 20:24:31 +08
+
+技术栈
+  前端  Vue 3 + Vite + TypeScript，Dexie v9（新增 subcontractors / laborEntries）
+  后端  Fastify + SQLite，表结构由 server/src/db/registry.ts 注册表生成
+  补丁层 server/boot.cjs + server/patches/*.cjs（启动时装载）
+
+从源码重建
+  前端  npm ci && npm run build          → dist/
+  后端  cd server && npm ci && npm run build → server/dist/index.cjs
+  门禁  bash scripts/ci.sh               （typecheck + eslint + vitest + build）
+
+部署
+  sudo bash deploy.sh                    （幂等；数据目录 /var/lib/projectos 不动）
+  sudo bash deploy.sh --status | --rollback

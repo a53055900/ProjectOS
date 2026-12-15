@@ -208,7 +208,7 @@ export async function collectAlerts(): Promise<AlertItem[]> {
         kind: 'progress',
         level: 'warn',
         title: `${e.name} 今日日报未提交`,
-        desc: `${e.department} · ${e.position}`,
+        desc: [e.department,e.position].filter(Boolean).join(' · ') || '请核对今日施工记录',
         priority: 'medium',
         route: '/reports',
       })

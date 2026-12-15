@@ -368,7 +368,7 @@ onUnmounted(() => {
               <p class="mt-0.5 text-[12.5px] text-ink-3">{{ fmtDate(adminDate) }} · {{ adminSummary.length }} 人有记录</p>
             </div>
             <div class="flex items-center gap-2">
-              <div class="w-[150px]"><GlassInput v-model="adminDate" type="date" size="sm" /></div>
+              <div class="w-[150px]"><GlassInput v-model="adminDate" type="date" accessible-name="签到日期" size="sm" /></div>
               <GlassButton variant="ghost" size="sm" :disabled="adminLoading" @click="loadAdmin">刷新</GlassButton>
             </div>
           </div>

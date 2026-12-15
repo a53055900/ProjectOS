@@ -44,12 +44,19 @@ async function loadTodos() {
   todoList.value = await dashboardService.todos()
 }
 
-onMounted(async () => {
+const initError = ref(false)
+async function initialize() {
+  initError.value = false
   try {
     await app.init()
   } catch (e) {
+    initError.value = true
     toastErr('数据初始化失败：' + (e instanceof Error ? e.message : String(e)))
   }
+}
+
+onMounted(async () => {
+  await initialize()
   useTheme()
   await loadTodos()
   window.addEventListener('keydown', (e) => {
@@ -225,7 +232,7 @@ function ptrEnd() {
           >
             <span class="h-1.5 w-1.5 rounded-full" :class="connectionState === 'degraded' ? 'bg-warn' : 'bg-risk'" />
             {{ connectionLabel }}
-            <button type="button" class="ml-auto underline underline-offset-2" @click="app.init">重新连接</button>
+            <button type="button" class="ml-auto underline underline-offset-2" @click="initialize">重新连接</button>
           </div>
           <main
             id="main-content"
@@ -263,7 +270,15 @@ function ptrEnd() {
                 <path d="M21 3v6h-6" />
               </svg>
             </div>
-            <RouterView v-slot="{ Component }">
+            <!-- 业务页在 setup 中读取当前项目，须等项目和个人选择恢复后再挂载。 -->
+            <div v-if="!app.ready" class="p-6 text-center text-sm text-ink-2" role="status">
+              <template v-if="initError">
+                项目未加载，请检查网络连接。
+                <button class="ml-2 min-h-11 text-accent" @click="initialize">重新加载</button>
+              </template>
+              <span v-else>正在加载项目…</span>
+            </div>
+            <RouterView v-else v-slot="{ Component }">
               <Transition name="page" mode="out-in">
                 <component :is="Component" />
               </Transition>

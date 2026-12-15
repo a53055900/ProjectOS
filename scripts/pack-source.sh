@@ -45,9 +45,9 @@ copy() {
   done
 }
 
-copy src server/src server/patches public docs scripts
+copy src server/src server/test server/patches public docs scripts
 for f in \
-  server/boot.cjs server/package.json server/package-lock.json server/tsconfig.json \
+  server/boot.cjs server/package.json server/package-lock.json server/tsconfig.json server/tsconfig.check.json \
   server/vitest.config.ts \
   package.json package-lock.json index.html tsconfig.json \
   vite.config.ts vitest.config.ts eslint.config.js deploy.sh \

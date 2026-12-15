@@ -37,6 +37,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const repository = createRepository<SettingsRow>(db.settings as unknown as import('dexie').Table<SettingsRow, string>, 'set')
 
   async function load(): Promise<AppSettings | undefined> {
+    if (getStoredServerSession()?.role === 'worker') return undefined
     const row = await repository.get('app')
     const cached = row?.value
     if (!cached || typeof cached !== 'object') return undefined
@@ -80,6 +81,10 @@ export const useSettingsStore = defineStore('settings', () => {
       if (snapshot === lastPersisted) return
       const existing = await repository.get('app')
       const value: AppSettings = { ...settings.value }
+      if (getStoredServerSession()) {
+        value.currentProjectId = existing?.value?.currentProjectId ?? ''
+        value.currentRole = existing?.value?.currentRole ?? DEFAULT_SETTINGS.currentRole
+      }
       if (!identityEdited) {
         // 没改过品牌信息：保留服务端最新值，避免旧快照把公司名/logo 覆盖成空
         const serverValue = existing?.value as AppSettings | undefined
@@ -117,9 +122,21 @@ export const useSettingsStore = defineStore('settings', () => {
     }
     return hydratePromise
   }
+  // 项目筛选是窗口级状态；账号、公司切换后不能复用其它工作区的选择。
+  function selectionKey() {
+    const user = getStoredServerSession()
+    return 'projectos.current.' + JSON.stringify([sessionStorage.getItem('projectos.server.workspace') || user?.workspaceId, user?.username])
+  }
+  function restoreSelection() {
+    try {
+      const id = sessionStorage.getItem(selectionKey())
+      if (id !== null) settings.value.currentProjectId = id
+    } catch { /* 不可用时，沿用默认项目 */ }
+  }
   async function setCurrentProject(id: string) {
     settings.value.currentProjectId = id
-    await persist()
+    if (!getStoredServerSession()) return persist()
+    try { sessionStorage.setItem(selectionKey(), id) } catch { /* 仅在内存保留 */ }
   }
   async function setTheme(theme: AppSettings['theme']) {
     settings.value.theme = theme
@@ -132,7 +149,7 @@ export const useSettingsStore = defineStore('settings', () => {
   async function setRole(role: Role) {
     if (getStoredServerSession()?.role === 'worker') return
     settings.value.currentRole = role
-    await persist()
+    if (!getStoredServerSession()) await persist()
   }
   async function setOrgName(name: string) {
     const next = sanitizeOrgName(name)
@@ -156,5 +173,5 @@ export const useSettingsStore = defineStore('settings', () => {
     await persist()
   }
 
-  return { settings, load, hydrateOnce, persist, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOrgLogo, setOperatorName }
+  return { settings, load, hydrateOnce, persist, restoreSelection, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOrgLogo, setOperatorName }
 })

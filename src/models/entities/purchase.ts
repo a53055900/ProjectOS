@@ -16,6 +16,7 @@ export interface PurchaseOrder extends BaseEntity {
   expectDate?: string
   /** 订单总金额（由明细汇总） */
   amount: number
+  pointSource?: string
   applicantId?: string
   approver?: string
   approvedAt?: string

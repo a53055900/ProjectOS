@@ -54,7 +54,7 @@ export const WAREHOUSE_DAMAGED = 'DAMAGED'
 /** 退库时的物料状态（决定退到哪里，而不是一律回大库） */
 export type ReturnCondition = 'normal' | 'repair' | 'damaged' | 'scrap'
 export const RETURN_CONDITION_OPTIONS: Array<{ value: ReturnCondition; label: string; to: string; hint: string }> = [
-  { value: 'normal', label: '正常可用', to: WAREHOUSE_MAIN, hint: '回到大库可用库存，并冲减项目材料成本' },
+  { value: 'normal', label: '正常可用', to: WAREHOUSE_MAIN, hint: '退回未领用余料，不改变已领用成本' },
   { value: 'repair', label: '待维修', to: WAREHOUSE_REPAIR, hint: '进隔离库存，不增加可用库存，不冲减成本' },
   { value: 'damaged', label: '已损坏', to: WAREHOUSE_DAMAGED, hint: '进隔离库存，等待报废或索赔' },
   /**
@@ -167,6 +167,8 @@ export type StockDocKind = 'in' | 'out' | 'transfer' | 'request'
 
 /** 单据明细行：一条明细最终生成一条库存流水（申请单不生成流水） */
 export interface StockDocLine {
+  serials?: string[]
+  assets?: Array<{id:string;previous?:string;status:string;project?:string}>
   materialId: string
   materialName: string
   spec?: string

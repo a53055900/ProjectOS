@@ -152,14 +152,14 @@ function onMember(val: string | number | undefined) {
             <button
               type="button"
               class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
-              @click="openEdit(a)"
+              v-if="!a.bomItemId" @click="openEdit(a)"
             >
               <Pencil class="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
-              @click="remove(a)"
+              v-if="!a.bomItemId" @click="remove(a)"
             >
               <Trash2 class="h-3.5 w-3.5" />
             </button>

@@ -15,6 +15,7 @@ let seq = 0
 export function useToast() {
   function push(title: string, desc?: string, tone: ToastTone = 'info', duration = 2800) {
     const id = ++seq
+    if (tone === 'ok') items.value = items.value.filter(item => item.tone !== 'ok')
     items.value.push({ id, title, desc, tone })
     setTimeout(() => {
       items.value = items.value.filter((t) => t.id !== id)

@@ -47,7 +47,10 @@ const STATUS: Array<{ value: DeviceStatus; label: string }> = [
   { value: 'fault', label: '故障' },
   { value: 'scrapped', label: '已报废' },
 ]
-const statusLabel = (s: string) => STATUS.find((x) => x.value === s)?.label ?? s
+const legacyLabels: Record<string,string> = {online:'在线（旧状态）',repair:'维修中（旧状态）'}
+const statusLabel = (s: string) => STATUS.find((x) => x.value === s)?.label ?? legacyLabels[s] ?? '待核对'
+const missingOnly = ref(false)
+const missingSN = computed(() => devices.value.filter(d=>!d.serial?.trim()).length)
 
 const page = ref({
   open: false,
@@ -72,6 +75,7 @@ const filtered = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
   return devices.value.filter((d) => {
     if (projectFilter.value && d.projectId !== projectFilter.value) return false
+    if (missingOnly.value && d.serial?.trim()) return false
     if (statusFilter.value && d.status !== statusFilter.value) return false
     if (!kw) return true
     return [d.code, d.name, d.serial, d.ip, d.location].filter(Boolean).some((v) => String(v).toLowerCase().includes(kw))
@@ -119,11 +123,15 @@ async function save() {
     toast.warn('设备名称必填')
     return
   }
+  const sn = page.value.serial.trim()
+  if (['installed','accepted'].includes(page.value.status) && !sn) return toast.warn('安装或验收前，请先核对并填写厂家序列号')
+  if (sn && devices.value.some(d=>d.id!==page.value.id && d.serial?.trim().toUpperCase()===sn.toUpperCase())) return toast.warn('此序列号已有设备登记，请核对厂家 SN')
+  if (page.value.code.trim() && devices.value.some(d=>d.id!==page.value.id && d.code===page.value.code.trim())) return toast.warn('设备编码已存在')
   const data = {
     code: page.value.code.trim() || `DEV-${Date.now()}`,
     name: page.value.name.trim(),
     materialId: page.value.materialId || undefined,
-    serial: page.value.serial || undefined,
+    serial: sn || undefined,
     brand: page.value.brand,
     model: page.value.model,
     category: page.value.category,
@@ -145,6 +153,8 @@ async function save() {
 }
 
 async function setStatus(d: Device, status: DeviceStatus) {
+  if (status === 'accepted' && !d.serial?.trim()) { toast.warn('请先填写厂家序列号再验收'); openForm(d); return }
+  if (status === 'scrapped' && !confirm(`确认将 ${d.code} 标为报废？请同步核对库存报废单。`)) return
   await deviceService.update(d.id, { status })
   toast.ok(`已标记为「${statusLabel(status)}」`, d.code)
   await load()
@@ -171,6 +181,7 @@ const toneOf = (s: string) => (s === 'scrapped' ? 'risk' : s === 'stock' ? 'acce
         </div>
       </div>
 
+      <button v-if="missingSN || missingOnly" type="button" class="mb-2 min-h-11 rounded-xl bg-warn/10 px-3 text-sm text-ink-1" :aria-pressed="missingOnly" @click="missingOnly=!missingOnly">{{missingSN}} 台缺厂家 SN · {{missingOnly ? '查看全部' : '只看待补录'}}</button>
       <div v-if="diff.length" class="mb-2 rounded-[14px] bg-warn/10 px-3 py-2 text-[12px] text-warn">
         有 {{ diff.length }} 种物料台账与结存不一致：
         {{ diff.map((d) => `${d.name}（台账 ${d.ledger} / 结存 ${d.balance}）`).join('、') }}

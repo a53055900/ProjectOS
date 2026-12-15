@@ -4,6 +4,7 @@
  * 送审与审定分开记，未审定部分单独跟踪（核减一目了然）。
  */
 import { computed, onMounted, ref } from 'vue'
+import PointDelivery from '@/components/PointDelivery.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
 import GlassBadge from '@/components/glass/GlassBadge.vue'
@@ -197,8 +198,9 @@ async function remove(row: Settlement) {
 
 <template>
   <div class="mx-auto max-w-6xl px-4 py-5">
-    <PageHeader title="结算台账" subtitle="送审 — 审定 — 结算三段式 · 未审定部分单独跟踪">
+    <PageHeader title="结算台账" subtitle="按业务方向分列，维保单独核对。审定金额不代表实际收付款。">
       <template #actions>
+        <PointDelivery step="settlement" @saved="load" />
         <GlassButton variant="secondary" size="sm" @click="docOpen = true">
           <Printer class="h-3.5 w-3.5" />结算书
         </GlassButton>
@@ -214,10 +216,10 @@ async function remove(row: Settlement) {
     <GlassSkeleton v-else-if="loading" class="h-28" />
     <template v-else>
       <div class="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <GlassStat label="送审合计" :value="money(summary?.submitted ?? 0)" hint="全部期次累计" dense />
-        <GlassStat label="审定合计" :value="money(summary?.approved ?? 0)" tone="ok" hint="已审定 + 已结算" dense />
-        <GlassStat label="核减" :value="money(summary?.reduced ?? 0)" tone="warn" hint="送审 − 审定" dense />
-        <GlassStat label="未审定差" :value="money(summary?.pending ?? 0)" tone="risk" hint="仍在送审，钱还没定" dense />
+        <GlassStat label="审定收入" :value="money(summary?.byType.find(t=>t.type==='收入结算')?.approved ?? 0)" hint="仅收入结算" dense />
+        <GlassStat label="审定支出" :value="money(summary?.byType.reduce((n,t)=>n+(['采购结算','分包结算'].includes(t.type) ? t.approved : 0),0) ?? 0)" tone="accent" hint="采购和分包，不含维保" dense />
+        <GlassStat label="各类核减" :value="money(summary?.reduced ?? 0)" tone="warn" hint="送审 − 审定" dense />
+        <GlassStat label="各类待审" :value="money(summary?.pending ?? 0)" tone="risk" hint="仍在送审，钱还没定" dense />
       </div>
 
       <GlassCard padding="md" class="mb-4">
@@ -256,7 +258,7 @@ async function remove(row: Settlement) {
               </p>
               <p v-if="r.remark" class="mt-1 text-[12px] text-ink-3">{{ r.remark }}</p>
             </div>
-            <div v-if="canEdit('settlement')" class="flex items-center gap-1">
+            <div v-if="canEdit('settlement') && !r.acceptanceId" class="flex items-center gap-1">
               <GlassButton size="xs" variant="ghost" @click="openEdit(r)">编辑</GlassButton>
               <GlassButton size="xs" variant="ghost" @click="remove(r)">删除</GlassButton>
             </div>

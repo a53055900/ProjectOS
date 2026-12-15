@@ -47,7 +47,7 @@ export function installWorkspaceHook(app: { addHook: (name: 'preHandler', hook: 
     }
     if (!request.workspace) {
       try {
-        request.workspace = store.resolve(id)
+        request.workspace = store.resolve(id!)
       } catch {
         reply.code(404).send({ error: { code: 'WORKSPACE_NOT_FOUND', message: '工作区不存在', requestId: request.id } })
       }

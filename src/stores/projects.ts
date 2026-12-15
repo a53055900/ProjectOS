@@ -16,8 +16,7 @@ export const useProjectsStore = defineStore('projects', () => {
   async function reloadProjects() {
     projects.value = await projectService.list()
     if (!projects.value.some((p) => p.id === settings.settings.currentProjectId)) {
-      settings.settings.currentProjectId = projects.value[0]?.id ?? ''
-      await settings.persist()
+      await settings.setCurrentProject(projects.value[0]?.id ?? '')
     }
   }
 

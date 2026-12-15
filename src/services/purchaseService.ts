@@ -2,7 +2,7 @@ import { db } from '@/database'
 import { createRepository } from './base'
 import { dispatch } from '@/automation/engine'
 import { n2, makeCode, TODAY } from '@/utils'
-import { materialService } from '@/services/materialService'
+import { stockDocService } from './stockDocService'
 import type { PurchaseOrder, PurchaseOrderItem } from '@/models'
 import { cmpText } from '@/utils/sort'
 
@@ -76,37 +76,26 @@ export const purchaseService = {
   async receive(orderId: string, itemId: string, qty: number): Promise<void> {
     const it = await itemRepo.get(itemId)
     if (!it) return
-    const oldReceived = it.receivedQty
-    const newReceived = Math.min(it.quantity, n2(oldReceived + qty))
-    const delta = n2(newReceived - oldReceived)
-    await itemRepo.update(itemId, { receivedQty: newReceived })
+    if (it.orderId!==orderId || qty<=0) throw new Error('请核对采购明细和数量')
+    await this.receiveLines(orderId,[{...it, quantity:Math.min(qty,it.quantity-it.receivedQty)}])
+  },
+  async receiveLines(orderId:string, rows: (PurchaseOrderItem & {serials?:string[]})[]):Promise<void>{
     const order = await orderRepo.get(orderId)
-    if (!order) return
-    const items = await this.items(orderId)
-    const done = items.every((i) => i.receivedQty >= i.quantity)
-    const partial = items.some((i) => i.receivedQty > 0)
-    await orderRepo.update(orderId, {
-      status: done ? 'received' : partial ? 'partial' : order.status,
-      amount: n2(items.reduce((a, i) => a + i.quantity * i.unitPrice, 0)),
-    })
-    // 增量到货且明细关联物料 → 自动生成入库流水（幂等：delta 为 0 不重复入库）
-    if (delta > 0 && it.materialId) {
-      await materialService.addTx({
-        materialId: it.materialId,
-        type: 'in',
-        quantity: delta,
-        unitPrice: it.unitPrice,
-        projectId: order.projectId,
-        supplierId: order.supplierId,
-        operator: order.approver || '采购到货',
-        date: TODAY(),
-        purchaseOrderId: orderId,
-        purchaseItemId: itemId,
-        remark: `采购到货 ${order.code}`,
-      })
+    if (!order) throw new Error('采购单不存在')
+    const pending=rows.filter(r=>r.quantity>0)
+    const services=pending.filter(r=>!r.materialId && ['次','项','工日','人日','小时'].includes(r.unit || ''))
+    if (services.length && services.length===pending.length) {
+      await stockDocService.applyReceived(orderId,services.map(r=>({materialId:'',materialName:r.name,purchaseItemId:r.id,quantity:r.quantity,unitPrice:r.unitPrice})))
+      return
     }
-    await dispatch({ type: 'bom:recalc', projectId: order.projectId })
-    await dispatch({ type: 'project:recalc', projectId: order.projectId })
+    const lines=pending.map(r=>{
+      if (!r.materialId || r.orderId!==order.id) throw new Error('请先把每一项采购明细关联到正确的物料档案')
+      return {serials:r.serials, materialId:r.materialId, purchaseItemId:r.id, materialName:r.name, quantity:r.quantity, unitPrice:r.unitPrice}
+    })
+    if (!lines.length) return
+    await stockDocService.create({kind:'in',txType:'in',sourceType:'purchase',sourceId:order.id,sourceCode:order.code,
+      supplierId:order.supplierId,supplierName:order.supplierName,projectId:order.projectId,toWhere:'MAIN',
+      operator:order.approver || '采购到货',date:TODAY(),lines})
   },
 
   /** 供应商维度采购汇总 */

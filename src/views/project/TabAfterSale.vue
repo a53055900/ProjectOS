@@ -9,6 +9,7 @@ import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassField from '@/components/glass/GlassField.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import { Pencil, Plus, Trash2, Wrench } from '@lucide/vue'
+import TicketHandoff from '@/components/TicketHandoff.vue'
 import { ticketService } from '@/services/ticketService'
 import { deviceService } from '@/services/deviceService'
 import { useLookups } from '@/composables/useLookups'
@@ -155,18 +156,18 @@ const deviceOptions = () => devices.value.map((d) => ({ value: d.id, label: d.na
             </div>
           </div>
 
-          <div class="flex shrink-0 items-center gap-1.5">
+          <div class="flex shrink-0 items-center gap-1.5"><TicketHandoff :ticket="t" @saved="load" />
             <button
               type="button"
               class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
-              @click="openEdit(t)"
+              v-if="t.status==='open'" @click="openEdit(t)"
             >
               <Pencil class="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
-              @click="remove(t)"
+              v-if="t.status==='open'" @click="remove(t)"
             >
               <Trash2 class="h-3.5 w-3.5" />
             </button>
@@ -193,7 +194,7 @@ const deviceOptions = () => devices.value.map((d) => ({ value: d.id, label: d.na
       <GlassInput v-model="editing.handlerId" type="text" :options="empOptions()" placeholder="处理人（可选）" />
       <div class="grid grid-cols-2 gap-3">
         <GlassInput v-model="editing.cost" type="number" placeholder="维修费用（元）" />
-        <GlassInput v-model="editing.status" type="text" :options="TICKET_STATUS" placeholder="状态" />
+        <GlassInput v-model="editing.status" type="text" :options="TICKET_STATUS.slice(0,2)" placeholder="状态" />
       </div>
       <GlassInput v-model="editing.reportedAt" type="date" placeholder="报修时间" />
     </div>

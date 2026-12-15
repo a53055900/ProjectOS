@@ -58,7 +58,17 @@ export interface BalanceRow {
   safeStock: number
 }
 
+export function warehouseQuantity(rows: {qty: number; unit?: string}[]): string {
+  const units = new Map<string, number>()
+  for (const row of rows) {
+    const unit = row.unit?.trim() || '（单位待核）'
+    units.set(unit, (units.get(unit) ?? 0) + row.qty)
+  }
+  return Array.from(units, ([unit, qty]) => `${round(qty)} ${unit}`).join('、')
+}
+
 export interface WarehouseInfo {
+  quantityLabel?: string
   id: string
   name: string
   type: 'main' | 'project' | 'scrap'
@@ -78,6 +88,7 @@ export interface MaterialRequestRow {
 }
 
 export interface MoveLineInput {
+  serials?: string[]
   materialId: string
   quantity: number
   unitPrice?: number
@@ -134,6 +145,7 @@ export function routeOf(tx: {
   const known = KNOWN_POINTS.has(dest) || isProjectWarehouse(dest)
   // 报废出账（隔离仓 → 报废点）这类流水的来源不在大库/项目仓，直接采用流水上记录的来源仓
   const explicitFrom = tx.fromWhere && KNOWN_POINTS.has(tx.fromWhere) ? tx.fromWhere : ''
+  if (tx.fromWhere && (explicitFrom || isProjectWarehouse(tx.fromWhere)) && known) return { from: tx.fromWhere, to:dest }
   switch (tx.type) {
     case 'in':
       // 盘盈：dest 就是盘盈所在仓；正常入库：dest 是大库
@@ -163,6 +175,20 @@ export const inventoryService = {
   /* ------------------------------ 仓库与余额 ------------------------------ */
 
   /** 某仓库里某物料的结存数量（按流水聚合，无仓维度的老流水不计入） */
+  async discrepancies() {
+    const [mats,txs] = await Promise.all([db.materials.toArray(),db.stockTx.toArray()])
+    const groups = new Map(mats.map(m=>[m.id,{name:m.name,code:m.code,unit:m.unit,stock:m.stock,ledger:0,missing:0}]))
+    for (const tx of txs) {
+      const row=groups.get(tx.materialId)
+      if(!row) continue
+      const r=routeOf(tx)
+      if(!r){row.missing++; continue}
+      const internal=(w:string)=>w===WAREHOUSE_MAIN || isProjectWarehouse(w) || QUARANTINE_POINTS.includes(w)
+      row.ledger=round(row.ledger+tx.quantity*(Number(internal(r.to))-Number(internal(r.from))))
+    }
+    return [...groups.values()].filter(r=>r.missing || round(r.stock-r.ledger)!==0)
+  },
+
   async qtyIn(warehouseId: string, materialId: string): Promise<number> {
     const txs = await db.stockTx.where('materialId').equals(materialId).toArray()
     let q = 0
@@ -307,12 +333,13 @@ export const inventoryService = {
   },
 
   /** 项目仓合计（金额/数量/SKU） */
-  async projectTotals(projectId: string): Promise<{ qty: number; amount: number; skus: number }> {
+  async projectTotals(projectId: string): Promise<{ qty: number; amount: number; skus: number; quantityLabel: string }> {
     const rows = await this.projectBalances(projectId)
     return {
       qty: round(rows.reduce((a, r) => a + r.qty, 0)),
       amount: round(rows.reduce((a, r) => a + r.amount, 0)),
       skus: rows.length,
+      quantityLabel: warehouseQuantity(rows),
     }
   },
 
@@ -325,6 +352,7 @@ export const inventoryService = {
       name: '中心大库',
       type: 'main',
       skus: main.length,
+      quantityLabel: warehouseQuantity(main),
       qty: round(main.reduce((a, r) => a + r.qty, 0)),
       amount: round(main.reduce((a, r) => a + r.amount, 0)),
     }
@@ -337,6 +365,7 @@ export const inventoryService = {
           type: 'project' as const,
           projectId: p.id,
           skus: t.skus,
+          quantityLabel: t.quantityLabel,
           qty: t.qty,
           amount: t.amount,
         }
@@ -361,6 +390,7 @@ export const inventoryService = {
       projectId: input.projectId,
       lines,
     })
+    if (stockDocService.source.mode !== 'local') return doc
     // 按台管理的物资（摄像机、道闸等）：入库就补设备台账，省得再手工录一遍。
     // 用「已有台账条数 + 本次入库数量」而不是读 material.stock：
     // 线上 material 读的是服务端缓存，刚入完库可能还没刷新。
@@ -417,7 +447,7 @@ export const inventoryService = {
   },
 
   /**
-   * 余料退回：项目仓 → 大库 / 隔离库，只有「正常可用」才冲减项目材料成本。
+   * 余料退回：项目仓 → 大库 / 隔离库，不影响已经领用的成本。
    *
    * 任务书要求退库必须登记物料状态：正常可用回大库；待维修、已损坏进隔离库存，
    * 不得直接增加可用库存；待报废按报损出账。四种状态共用一条搬仓路径，只是目的地不同。
@@ -446,8 +476,8 @@ export const inventoryService = {
       remark: input.remark,
       lines,
     })
-    // 损坏/待维修/报废仍属项目损耗，成本保留；只有正常可用回库才冲减
-    if (condition === 'normal') await this.offsetIssueCost(projectId, doc)
+
+    // 项目仓余料从未领用，只做仓间移动。
     return doc
   },
 
@@ -462,6 +492,7 @@ export const inventoryService = {
     supplierName?: string
     orderId?: string
     orderCode?: string
+    credit?: boolean
     projectId?: string
     lines: MoveLineInput[]
     operator?: string
@@ -478,7 +509,8 @@ export const inventoryService = {
       projectId: input.projectId,
       date: TODAY(),
       operator: input.operator ?? '库管',
-      purpose: '采购退货',
+      sourceId: input.orderId, sourceCode: input.orderCode,
+      purpose: input.credit === false || !input.orderId ? '采购退货待确认' : '采购退货抵款',
       remark: input.remark ?? `退回供应商${input.supplierName ? ' · ' + input.supplierName : ''}`,
       lines,
     })
@@ -499,6 +531,7 @@ export const inventoryService = {
     remark?: string
     /** 按台物料可指定具体设备 ID，不传则按编码顺序自动销最早的几台 */
     deviceIds?: string[]
+    serials?: string[]
   }): Promise<StockDoc> {
     const from = input.from ?? WAREHOUSE_DAMAGED
     if (!QUARANTINE_POINTS.includes(from)) throw new Error('报废出账只能从隔离库存发起')
@@ -506,7 +539,7 @@ export const inventoryService = {
     if (!(qty > 0)) throw new Error('报废数量必须大于 0')
     const stock = await this.qtyIn(from, input.materialId)
     if (qty > stock + 0.0001) throw new Error(`隔离库存只剩 ${stock}，不能报废 ${qty}`)
-    const lines = await this.resolveLines([{ materialId: input.materialId, quantity: qty }], from, true)
+    const lines = await this.resolveLines([{ materialId: input.materialId, quantity: qty,serials:input.serials }], from, true)
     const doc = await stockDocService.create({
       kind: 'out',
       txType: 'out',
@@ -517,11 +550,12 @@ export const inventoryService = {
       date: TODAY(),
       operator: input.operator ?? '库管',
       purpose: '隔离库存报废出账',
+      ...(input.deviceIds?.length ? {deviceIds:input.deviceIds} : {}),
       remark: input.remark ?? '报废出账：从隔离库存核销，不影响可用库存',
       lines,
     })
     // 按台物料：报废出账的同时销掉台账，否则台账会多挂一台已经扔掉的机器
-    await this.markDevicesScrapped(input.materialId, qty, input.deviceIds)
+    if (stockDocService.source.mode === 'local') await this.markDevicesScrapped(input.materialId, qty, input.deviceIds)
     return doc
   },
 
@@ -531,7 +565,7 @@ export const inventoryService = {
     if (!m || !isTrackedMaterial(m)) return 0
     const all = await db.devices.toArray()
     const pool = all
-      .filter((d) => this.isDeviceOfMaterial(d, m) && !['installed', 'accepted', 'scrapped'].includes(d.status))
+      .filter((d) => this.isDeviceOfMaterial(d, m) && d.stockLocation !== 'CONSUME' && !['installed', 'accepted', 'scrapped'].includes(d.status))
       .sort((a, b) => cmpText(a.code ?? '', b.code ?? ''))
     const picked = deviceIds?.length
       ? pool.filter((d) => deviceIds.includes(d.id))
@@ -644,6 +678,10 @@ export const inventoryService = {
       })
     }
     if (!detail.length) return { doc: null, rows }
+    if(stockDocService.source.mode !== 'local') {
+      const doc=await stockDocService.create({kind:'out',txType:'out',sourceType:'manual',purpose:'盘点调整',toWhere:wh,projectId,date:TODAY(),operator:input.operator ?? '盘点',remark:input.remark,lines:detail})
+      return {doc,rows}
+    }
     const seq = (await stockDocService.nextCode('out')).slice(3)
     const doc = await stockDocService.createHeader({
       code: `PD-${seq}`,
@@ -1010,6 +1048,7 @@ export const inventoryService = {
 
   /** 组装单据明细：联动物料均价，校验"不超可用量" */
   async resolveLines(input: MoveLineInput[], warehouseId: string, checkStock = false): Promise<StockDocLine[]> {
+    const reserved = new Map<string,number>()
     const out: StockDocLine[] = []
     for (const line of input) {
       if (!line.materialId || !line.quantity || line.quantity <= 0) continue
@@ -1017,8 +1056,10 @@ export const inventoryService = {
       if (!m) throw new Error('物料不存在')
       if (checkStock) {
         const available = await this.qtyIn(warehouseId, line.materialId)
-        if (line.quantity > available + 0.0001) {
-          throw new Error(`${m.name} 在${warehouseId === WAREHOUSE_MAIN ? '中心大库' : '该项目仓'}只有 ${available}${m.unit}，不能出 ${line.quantity}${m.unit}`)
+        const total = round((reserved.get(m.id) ?? 0) + line.quantity)
+        reserved.set(m.id,total)
+        if (total > available + 0.0001) {
+          throw new Error(`${m.name} 在${warehouseId === WAREHOUSE_MAIN ? '中心大库' : '该项目仓'}只有 ${available}${m.unit}，本单合计不能出 ${total}${m.unit}`)
         }
       }
       const replayAvg = await this.avgCostOf(m.id)
@@ -1028,46 +1069,13 @@ export const inventoryService = {
         spec: m.spec,
         unit: m.unit,
         quantity: line.quantity,
+        serials: line.serials,
         // 出库一律用「均价快照」，不采信前端传的价格，避免成本被随意改
         unitPrice: line.unitPrice ?? (replayAvg || m.unitPrice),
       })
     }
     if (!out.length) throw new Error('单据至少需要一条有效明细')
     return out
-  },
-
-  /**
-   * 余料退回的成本冲减。
-   *
-   * 不能写一条负金额成本：服务端 costs.amount 校验 ≥ 0，负值直接 400。
-   * 也不能不管：那样"退库"只搬了库存、材料费还挂着，项目成本虚高。
-   * 所以按 ERP 的净额口径处理——找到该项目该物料最近一笔领用成本，把退回部分的金额扣掉，
-   * 剩下的就是真正消耗掉的成本（领用 5 台退 3 台 → 成本只留 2 台）。
-   */
-  async offsetIssueCost(projectId: string, doc: StockDoc): Promise<void> {
-    for (const line of doc.lines) {
-      const txs = await db.stockTx.where('projectId').equals(projectId).toArray()
-      const lastIssue = txs
-        .filter((t) => t.type === 'issue' && t.materialId === line.materialId)
-        .sort((a, b) => (a.date + a.createdAt).localeCompare(b.date + b.createdAt))
-        .pop()
-      if (!lastIssue) continue
-      // 成本行的 id 由服务端生成（cost_xxx），不能按「客户端约定 id」去猜，只能按来源字段查
-      const rows = await db.costs.where('sourceId').equals(lastIssue.id).toArray()
-      const cost = rows.find((c) => c.sourceType === 'stockTx' && c.origin !== 'manual')
-      if (!cost) continue
-      const cut = round(line.quantity * (lastIssue.unitPrice || line.unitPrice))
-      const next = round(Math.max(0, cost.amount - cut))
-      if (next === cost.amount) continue
-      try {
-        await db.costs.update(cost.id, {
-          amount: next,
-          remark: `${cost.remark ?? ''} · 退库 ${doc.code} 冲减 ¥${cut}`.trim(),
-        })
-      } catch (e) {
-        console.warn('[inventory] 退库冲减成本失败（不影响库存）', e)
-      }
-    }
   },
 
   /**
@@ -1085,7 +1093,7 @@ export const inventoryService = {
     for (const m of mats.filter((x) => isTrackedMaterial(x))) {
       // 已安装/已验收/报废的设备已经出过账，不再计入在库台账
       const ledger = devices.filter(
-        (d) => this.isDeviceOfMaterial(d, m) && !['installed', 'accepted', 'scrapped'].includes(d.status),
+        (d) => this.isDeviceOfMaterial(d, m) && d.stockLocation !== 'CONSUME' && !['installed', 'accepted', 'scrapped'].includes(d.status),
       ).length
       // 比的是「公司在手实物」：materials.stock 已经是扣掉领用与报废后的结存，
       // 含在大库、项目仓、隔离仓里的机器；不用流水聚合，老流水没有仓编码也不会被算成 0。
@@ -1108,6 +1116,7 @@ export const inventoryService = {
   async syncDevices(materialId: string, targetTotal: number, projectId?: string): Promise<number> {
     const m = await db.materials.get(materialId)
     if (!m || !isTrackedMaterial(m)) return 0
+    if (!m.code?.trim()) throw new Error('请先补齐物料编码，再建台账')
     const all = await db.devices.toArray()
     const devices = all.filter((d) => this.isDeviceOfMaterial(d, m))
     let created = 0

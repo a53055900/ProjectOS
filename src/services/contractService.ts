@@ -1,6 +1,6 @@
 import { db } from '@/database'
 import { createRepository } from './base'
-import { n2, makeCode } from '@/utils'
+import { n2, makeCode, uid } from '@/utils'
 import { dispatch } from '@/automation/engine'
 import { dataMode } from '@/data/mode'
 import { apiPost } from '@/data/remote'
@@ -60,6 +60,7 @@ export const paymentService = {
    * 超额直接拒绝，重复提交由幂等键拦掉，项目已付金额同事务回写。
    */
   async receive(id: string, amount: number, date?: string): Promise<ReceiveResult> {
+    if (!Number.isFinite(amount) || n2(amount) <= 0) throw new Error('请填写正确的实收金额')
     if (dataMode.value !== 'local') {
       return apiPost<ReceiveResult>(`/payments/${encodeURIComponent(id)}/receive`, {
         amount: n2(amount),
@@ -72,13 +73,19 @@ export const paymentService = {
     const rest = n2(cur.amount - cur.received)
     if (amount > rest + 0.004) throw new Error(`本次最多可收 ${rest.toFixed(2)}`)
     const next = n2(cur.received + amount)
+    const receivedAt = date ?? new Date().toISOString().slice(0, 10)
+    const receipts = [...(cur.receipts ?? [])]
+    const legacy = n2(cur.received - receipts.reduce((s, r) => s + r.amount, 0))
+    if (legacy > 0) receipts.push({ id: uid('opening'), amount: legacy, date: cur.receivedAt ?? '', legacy: true })
+    receipts.push({ id: uid('receipt'), date: receivedAt, amount: n2(amount) })
     await payRepo.update(id, {
+      receipts,
       received: next,
       receivedAt: date ?? new Date().toISOString().slice(0, 10),
     })
     if (cur.projectId) await dispatch({ type: 'project:recalc', projectId: cur.projectId })
     return {
-      payment: { ...cur, received: next },
+      payment: { ...cur, received: next, receivedAt, receipts },
       projectId: cur.projectId,
       project: null,
       applied: n2(amount),

@@ -7,6 +7,9 @@ export type ChangeType = 'quantity' | 'device' | 'tech' | 'construction' | 'sche
 export type ChangeStatus = 'pending' | 'approved' | 'rejected'
 
 export interface ProjectChange extends BaseEntity {
+  bomItemId?: string
+  baseQty?: number
+  qtyDelta?: number
   projectId: string
   type: ChangeType
   title: string

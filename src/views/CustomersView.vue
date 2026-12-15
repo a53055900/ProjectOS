@@ -73,7 +73,7 @@ async function remove(c: Customer & { count: number; amount: number; doing: numb
 </script>
 
 <template>
-  <div>
+  <div class="page-surface anim-in">
     <PageHeader title="客户管理" subtitle="建设单位统一档案，项目引用后按客户维度自动汇总">
       <template #actions>
         <GlassInput v-model="keyword" placeholder="搜索客户" class="!w-44">
@@ -97,7 +97,7 @@ async function remove(c: Customer & { count: number; amount: number; doing: numb
           </div>
           <div v-if="canEdit('customer')" class="flex gap-1">
             <GlassButton size="sm" variant="ghost" @click="openEdit(c)">编辑</GlassButton>
-            <button class="focus-ring grid h-8 w-8 place-items-center rounded-xl text-ink-3 hover:bg-risk/12 hover:text-risk" @click="remove(c)">
+            <button aria-label="删除客户" class="focus-ring grid h-8 w-8 place-items-center rounded-xl text-ink-3 hover:bg-risk/12 hover:text-risk" @click="remove(c)">
               <Trash2 class="h-4 w-4" />
             </button>
           </div>

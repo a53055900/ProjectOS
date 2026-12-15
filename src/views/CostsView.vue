@@ -39,7 +39,9 @@ const app = useAppStore()
 const router = useRouter()
 const { projOptions, projName } = useLookups()
 const { ok, err } = useToast()
-const { canEdit } = usePermission()
+import MonthCheck from '@/components/MonthCheck.vue'
+const { canEdit,canView } = usePermission()
+const checking=ref(false)
 
 const list = ref<ProjectCost[]>([])
 const ranking = ref<ProfitRow[]>([])
@@ -84,8 +86,8 @@ const profitCols = [
   { key: 'name', label: '项目', width: '34%' },
   { key: 'income', label: '收入', align: 'right' as const },
   { key: 'cost', label: '成本', align: 'right' as const },
-  { key: 'profit', label: '利润', align: 'right' as const },
-  { key: 'margin', label: '毛利率', align: 'right' as const },
+  { key: 'profit', label: '合同结余', align: 'right' as const },
+  { key: 'margin', label: '结余率', align: 'right' as const },
 ]
 
 const costCols = [
@@ -183,16 +185,18 @@ async function remove(c: ProjectCost) {
   <div class="page-surface anim-in">
     <PageHeader title="成本总览" subtitle="跨项目成本与利润分析">
       <template #actions>
+        <GlassButton v-if="canEdit('cost') && canView('settlement') && canView('contract')" size="sm" @click="checking=true">月结核对</GlassButton>
         <GlassButton v-if="canEdit('cost')" variant="primary" size="sm" @click="newOpen = true">新增成本</GlassButton>
       </template>
     </PageHeader>
+    <MonthCheck v-if="checking" :project="pid" @close="checking=false"/>
 
     <section class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <!-- 金额一律用完整 ¥ 千分位，和下面表格同口径；原来这里用「万」，同一个数两种写法 -->
       <GlassStat label="总成本" :value="money(totalCost)" tone="accent" />
       <GlassStat label="合同总收入" :value="money(totalIncome)" tone="ok" />
-      <GlassStat label="总毛利润" :value="money(totalProfit)" :tone="totalProfit >= 0 ? 'ok' : 'risk'" />
-      <GlassStat label="平均毛利率" :value="percent(avgMargin)" tone="violet" :hint="avgMargin > 40 ? '成本可能没录全，见下方预警' : undefined" />
+      <GlassStat label="合同减已录成本" :value="money(totalProfit)" :tone="totalProfit >= 0 ? 'ok' : 'risk'" />
+      <GlassStat label="合同结余率" :value="percent(avgMargin)" tone="violet" :hint="avgMargin > 40 ? '成本可能没录全，见下方预警' : undefined" />
     </section>
 
     <GlassCard padding="sm" class="mb-3">
@@ -229,7 +233,7 @@ async function remove(c: ProjectCost) {
       </ul>
     </GlassCard>
 
-    <GlassCard title="项目利润排行" subtitle="按利润降序" class="mb-3">
+    <GlassCard title="项目结余排行" subtitle="合同额减已录成本，未扣除剩余工程成本" class="mb-3">
       <GlassEmpty v-if="!ranking.length && !loading" text="暂无数据" />
       <GlassTable v-else :columns="profitCols" :rows="ranking" :loading="loading" row-key="id">
         <template #row="{ row }">

@@ -415,7 +415,7 @@ function percentText(a: LaborAccount) {
 
 <template>
   <div class="mx-auto max-w-6xl px-4 py-5">
-    <PageHeader title="分包用工" subtitle="外雇分包商 / 班组 / 工人 · 按进度认应付，按笔记实付，欠款随时可查">
+    <PageHeader title="分包用工" subtitle="按确认产值计算应付；当前项目成本只计已付款，归入人工。未付款部分请另行复核。">
       <template #actions>
         <GlassButton v-if="editable" variant="secondary" size="sm" class="max-sm:flex-1" @click="quickEntry">
           <Plus class="h-3.5 w-3.5" />记一笔

@@ -175,7 +175,7 @@ export const ACCEPTANCE_RESULT: Option<AcceptanceResult>[] = [
 export const TICKET_STATUS: Option<TicketStatus>[] = [
   { value: 'open', label: '待处理', color: '#FF453A', tone: 'risk' },
   { value: 'processing', label: '处理中', color: '#FF9F0A', tone: 'warn' },
-  { value: 'done', label: '已完成', color: '#30D158', tone: 'ok' },
+  { value: 'done', label: '待复验', color: '#30D158', tone: 'ok' },
   { value: 'closed', label: '已关闭', color: '#8E8E93', tone: 'idle' },
 ]
 

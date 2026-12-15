@@ -23,7 +23,8 @@ export const useAppStore = defineStore('app', () => {
       // 服务端身份是权限真源；员工不能通过本地角色切换器提升权限。
       settings.settings.currentRole = serverSession.role === 'worker' ? 'worker' : 'owner'
       if (serverSession.role === 'worker') settings.settings.operatorName = serverSession.username
-      await settings.persist()
+      // 启动时只应用个人选择，多窗口加载不得回写公司的共享设置。
+      settings.restoreSelection()
     }
     await projects.reloadProjects()
     if (!settings.settings.currentProjectId || !projects.projects.some((p) => p.id === settings.settings.currentProjectId)) {

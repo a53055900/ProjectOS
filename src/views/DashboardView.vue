@@ -61,7 +61,7 @@ const { loading, error, retry } = useLoad(async () => {
     reportService.recent(6),
   ])
   data.value = d
-  todos.value = t.slice(0, 7)
+  todos.value = t
   recentReports.value = r
   /* 概览接口不返回项目明细，Top5 直接取已加载的项目列表（按进度倒排），
      否则这张卡永远是「暂无项目」 */
@@ -108,8 +108,8 @@ const todayCards = computed(() => {
 const QUICK = [
   { label: '新增任务', icon: ListChecks, to: '/tasks?new=1', color: '#0A84FF' },
   { label: '填写日报', icon: ClipboardList, to: '/reports?new=1', color: '#30D158' },
-  { label: '材料入库', icon: PackagePlus, to: '/materials?new=in', color: '#40C8E0' },
-  { label: '材料出库', icon: Truck, to: '/materials?new=out', color: '#FF9F0A' },
+  { label: '材料入库', icon: PackagePlus, to: '/inventory?new=in', color: '#40C8E0' },
+  { label: '材料出库', icon: Truck, to: '/inventory?new=out', color: '#FF9F0A' },
   { label: '新增设备', icon: Cpu, to: '/devices?new=1', color: '#BF5AF2' },
   { label: '借用工具', icon: Wrench, to: '/tools?new=borrow', color: '#5E5CE6' },
   { label: '提交问题', icon: TriangleAlert, to: '/issues?new=1', color: '#FF453A' },
@@ -117,17 +117,17 @@ const QUICK = [
 ]
 
 /* 页内页签：只做锚点跳转，不改变数据口径，切页签不会误导「筛选了数据」 */
-const TABS = [
+const TABS = computed(() => [
   { id: 'sec-overview', label: '总览' },
-  { id: 'sec-today', label: '今日现场' },
-  { id: 'sec-finance', label: '财务与回款' },
-  { id: 'sec-ops', label: '设备与物料' },
-  { id: 'sec-reports', label: '最近动态' },
-]
+  { id: 'sec-today', label: '现场' },
+  { id: 'sec-finance', label: '经营' },
+  { id: 'sec-ops', label: '趋势' },
+  { id: 'sec-reports', label: '日报' },
+].filter(t => t.id !== 'sec-finance' || canView('cost') || canView('device') || canView('material')))
 const activeTab = ref('sec-overview')
 function jumpTab(id: string) {
   activeTab.value = id
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
 }
 
 const chartTheme = useChartTheme()
@@ -175,10 +175,36 @@ const trendOption = computed(() => {
 
 
 
-const PRIORITY_TONE = { high: 'risk', medium: 'warn', low: 'idle' } as const
+
 
 /* ---------- 成本完整度：利润可信度约束 ---------- */
-const { canView } = usePermission()
+const { canView, canEdit, role } = usePermission()
+const fieldLinks = computed(() => [
+  { label:'填写日报', to:'/reports?new=1', icon:ClipboardList, show:canEdit('report') },
+  { label:'施工任务', to:'/tasks', icon:ListChecks, show:canView('task') },
+  { label:'库存中心', to:'/inventory', icon:PackagePlus, show:canView('material') },
+  { label:'提交问题', to:'/issues?new=1', icon:TriangleAlert, show:canEdit('issue') },
+].filter(a=>a.show))
+const modes = computed(() => [
+  { id:'site',label:'施工现场',links:fieldLinks.value },
+  { id:'stock',label:'采购仓库',links:[
+    {label:'采购管理',to:'/purchases',icon:Truck,show:canView('purchase')},
+    {label:'采购入库',to:'/inventory?new=in',icon:PackagePlus,show:canEdit('material')},
+    {label:'调拨到项目',to:'/inventory?new=transfer',icon:Truck,show:canEdit('material')},
+    {label:'设备台账',to:'/inventory?tab=devices',icon:Cpu,show:canView('material') && canView('device')},
+  ].filter(a=>a.show) },
+  { id:'finance',label:'财务经营',links:[
+    {label:'合同回款',to:'/contracts',icon:ClipboardList,show:canView('contract')},
+    {label:'采购应付',to:'/inventory?tab=purchases',icon:Truck,show:canView('purchase')&&canView('material')},
+    {label:'项目成本',to:'/costs',icon:ListChecks,show:canView('cost')},
+    {label:'结算台账',to:'/settlement',icon:FolderKanban,show:canView('settlement')},
+  ].filter(a=>a.show) },
+].filter(m=>m.links.length))
+const modeKey = 'projectos.shortcuts.' + sessionStorage.getItem('projectos.server.workspace') + '.' + role.value
+const pickedMode = ref(sessionStorage.getItem(modeKey) || 'site')
+const currentMode = computed(()=>modes.value.find(m=>m.id===pickedMode.value)?.id || modes.value[0]?.id)
+const activeLinks = computed(()=>modes.value.find(m=>m.id===currentMode.value)?.links || [])
+function chooseMode(id:string) { pickedMode.value=id;sessionStorage.setItem(modeKey,id) }
 const confirmKey = computed(() => `projectos.cost.confirm.${new Date().toISOString().slice(0, 10)}`)
 const marginWarnOpen = ref(false)
 const costCovered = computed(() => data.value?.finance.covered ?? 0)
@@ -220,17 +246,37 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 </script>
 
 <template>
-  <div class="page-surface anim-in">
+  <div class="page-surface anim-in work-dashboard">
     <PageHeader
       title="工作台概览"
-      subtitle="弱电施工全流程 · 进度、成本与现场数据总览"
+      subtitle="项目进度与今日安排"
       :icon="LayoutDashboard"
     />
 
-    <!-- 页内页签：跳到对应区块，不改数据口径 -->
-    <div class="no-scrollbar fade-x -mt-1 mb-2 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-nv-2/70 p-1 pr-2">
+    <section class="work-launch" aria-label="当前项目与常用操作">
+      <div class="work-scope">
+        <div class="lg:hidden"><ProjectSwitcher /></div>
+        <strong class="hidden min-w-0 truncate lg:block">{{project?.name || '请选择项目'}}</strong>
+        <span v-if="project" class="work-percent">进度 {{project.progress ?? 0}}%</span>
+        <button v-if="project" type="button" @click="router.push('/projects/'+project.id)">项目详情 →</button>
+      </div>
+      <div class="work-modes" role="group" aria-label="切换快捷操作">
+        <button v-for="mode in modes" :key="mode.id" type="button" :aria-pressed="mode.id===currentMode" @click="chooseMode(mode.id)">{{mode.label}}</button>
+      </div>
+      <nav class="field-actions home-links" aria-label="常用操作" :style="{'--items':activeLinks.length}">
+        <button v-for="a in activeLinks" type="button" :key="a.to" @click="router.push(a.to)">
+          <component :is="a.icon" :size="20" class="text-accent" />{{ a.label }}
+        </button>
+      </nav>
+    </section>
+    <section v-if="!loading && !error && canView('todo')" class="work-inbox">
+      <header><strong>待办提醒 · 全部项目</strong><button @click="router.push('/todos')">全部待办（{{todos.length}}） →</button></header>
+      <button v-for="item in todos.slice(0,3)" :key="item.id" class="inbox-row" @click="router.push(item.route || '/todos')"><span>{{labelOf(PRIORITY,item.priority)}}</span><strong>{{item.title}}</strong><small>{{item.desc}}</small><span>›</span></button>
+      <p v-if="!todos.length" class="py-2 text-sm text-ink-3">目前没有待办事项</p>
+    </section>
+    <div class="jump-links no-scrollbar -mt-1 mb-2 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-nv-2/70 p-1 pr-2">
       <button
-        v-for="t in TABS"
+        v-for="t in TABS" :aria-controls="t.id" :aria-current="activeTab === t.id ? 'location' : undefined"
         :key="t.id"
         type="button"
         class="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] transition-all duration-200"
@@ -243,11 +289,6 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       >
         {{ t.label }}
       </button>
-    </div>
-
-    <!-- 当前项目切换：放在页头下方单独一行，滚动时不会把标题区撑得很高 -->
-    <div class="-mt-1 mb-3 flex items-center gap-2">
-      <ProjectSwitcher />
     </div>
 
     <div v-if="loading" class="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -281,14 +322,14 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
       <!-- 成本核对提示：从模态改成页内横幅，不挡首屏 -->
       <div
-        v-if="marginWarnOpen"
+        v-if="marginWarnOpen && role!=='worker'"
         class="mb-3 rounded-[14px] border border-warn/40 bg-warn/10 px-3.5 py-2.5 text-[12px] leading-relaxed sm:flex sm:items-center sm:gap-3"
       >
         <div class="sm:flex-1">
           <p class="font-medium text-warn">
-            成本可能没录全：当前利润率 {{ marginRate }}%，成本只录了 {{ costCovered }}/4 类<template v-if="costMissing.length">（缺 {{ costMissing.join('、') }}）</template>
+            成本可能没录全：合同结余率 {{ marginRate }}%，成本只录了 {{ costCovered }}/4 类<template v-if="costMissing.length">（缺 {{ costMissing.join('、') }}）</template>
           </p>
-          <p class="mt-0.5 text-ink-3">弱电工程正常毛利率 15%–30%，这么高的数字通常是成本漏记，利润和挣值指标都会虚高。</p>
+          <p class="mt-0.5 text-ink-3">未发生成本尚未扣除。请核对分包应结、材料领用和未入账费用。</p>
         </div>
         <div class="mt-2 flex shrink-0 gap-2 sm:mt-0">
           <button
@@ -334,7 +375,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
                   <span class="t-num text-[12px] text-ink-3">{{ project?.code }}</span>
                 </div>
                 <h2 class="t-display mt-2 text-[20px] font-semibold text-ink-1">{{ project?.name ?? '暂无项目' }}</h2>
-                <p class="mt-0.5 text-[12.5px] text-ink-3">{{ project?.customer }} · {{ project?.address }}</p>
+                <p class="mt-0.5 text-[12.5px] text-ink-3">{{ [project?.customer,project?.address].filter(Boolean).join(' · ') }}</p>
               </div>
               <button
                 type="button"
@@ -437,7 +478,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
             </div>
           </GlassCard>
 
-          <GlassCard title="项目快捷操作" padding="md">
+          <GlassCard v-if="role !== 'worker'" title="项目快捷操作" padding="md">
             <div class="grid grid-cols-4 gap-2">
               <button
                 v-for="a in QUICK"
@@ -461,7 +502,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
       <!-- 2.5 六区资源总览：财务 / 设备 / 材料 -->
       <section id="sec-finance" class="mt-3 scroll-mt-4 columns-1 gap-3 lg:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid">
-        <GlassCard v-if="canView('cost')" title="财务总览" subtitle="合同 / 成本 / 利润（自动聚合）" padding="md">
+        <GlassCard v-if="canView('cost')" title="财务总览" subtitle="按项目合同额减已录成本，未扣未完工程成本" padding="md">
           <div class="grid grid-cols-2 gap-2.5">
             <div class="rounded-[14px] bg-nv-1 p-3">
               <p class="text-[12px] text-ink-3">合同总额</p>
@@ -472,13 +513,13 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
               <p class="t-num mt-1 text-[17px] font-semibold text-ink-1">{{ money(data?.finance.cost ?? 0, true) }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[12px] text-ink-3">当前利润</p>
+              <p class="text-[12px] text-ink-3">合同减已录成本</p>
               <p class="t-num mt-1 text-[17px] font-semibold" :class="(data?.finance.profit ?? 0) >= 0 ? 'text-ok' : 'text-risk'">
                 {{ money(data?.finance.profit ?? 0, true) }}
               </p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[12px] text-ink-3">利润率</p>
+              <p class="text-[12px] text-ink-3">合同结余率</p>
               <p class="t-num mt-1 text-[17px] font-semibold text-ink-1">{{ data?.finance.profitRate ?? 0 }}%</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
@@ -494,7 +535,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
               <p class="t-num mt-1 text-[14px] text-accent">{{ money(data?.finance.received ?? 0, true) }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[12px] text-ink-3">待回款</p>
+              <p class="text-[12px] text-ink-3">合同未收</p>
               <p class="t-num mt-1 text-[14px] text-warn">{{ money(data?.finance.receivable ?? 0, true) }}</p>
             </div>
           </div>
@@ -559,9 +600,9 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
               </p>
             </div>
             <div class="col-span-2 rounded-[14px] bg-nv-1 p-3">
-              <p class="text-[12px] text-ink-3">本月出库</p>
+              <p class="text-[12px] text-ink-3">本月出库金额</p>
               <p class="t-num mt-1 text-[16px] font-semibold text-ink-1">
-                {{ data?.material.monthOut ?? 0 }} 件 · <span class="text-accent">{{ money(data?.material.monthOutAmount ?? 0, true) }}</span>
+                <span class="text-accent">{{ money(data?.material.monthOutAmount ?? 0, true) }}</span>
               </p>
             </div>
           </div>
@@ -569,7 +610,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       </section>
 
       <!-- 3. 图表 + 待办 + 日报 -->
-      <section id="sec-ops" class="mt-3 grid scroll-mt-4 gap-3 xl:grid-cols-[1.55fr_1fr]">
+      <section id="sec-ops" class="mt-3 grid scroll-mt-4 gap-3">
         <div class="grid gap-3 sm:grid-cols-[1.35fr_1fr]">
           <GlassCard title="近 14 天工时趋势" subtitle="全项目人工投入（小时）">
             <EChart :option="trendOption" :height="196" />
@@ -585,37 +626,6 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
           </GlassCard>
         </div>
 
-        <GlassCard title="待办提醒" subtitle="系统自动生成">
-          <template #action>
-            <button
-              type="button"
-              class="text-[12px] text-accent transition-opacity hover:opacity-70"
-              @click="router.push('/todos')"
-            >
-              全部
-            </button>
-          </template>
-          <div v-if="!todos.length"><GlassEmpty compact text="暂无待办" hint="项目运行良好" /></div>
-          <ul v-else class="space-y-1.5">
-            <li
-              v-for="t in todos"
-              :key="t.id"
-              class="flex items-start gap-2.5 rounded-[14px] p-2.5 transition-colors hover:bg-nv-2"
-            >
-              <span
-                class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
-                :style="{
-                  background: t.priority === 'high' ? '#FF453A' : t.priority === 'medium' ? '#FF9F0A' : '#8E8E93',
-                }"
-              />
-              <button type="button" class="min-w-0 flex-1 text-left" @click="t.route && router.push(t.route)">
-                <p class="truncate text-[13px] text-ink-1">{{ t.title }}</p>
-                <p class="truncate text-[12px] text-ink-3">{{ t.desc }}</p>
-              </button>
-              <GlassBadge :label="labelOf(PRIORITY, t.priority)" :tone="PRIORITY_TONE[t.priority]" size="xs" />
-            </li>
-          </ul>
-        </GlassCard>
       </section>
 
       <!-- 4. 最近日报 -->

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { inventoryService } from './inventoryService'
+import { inventoryService, warehouseQuantity } from './inventoryService'
 import { materialService } from './materialService'
 import { db } from '@/database'
 import type { Material, Project } from '@/models'
@@ -276,4 +276,7 @@ describe('库存进销存：采购入库 → 调拨 → 领用 → 退库 → �
     expect(new Set(codes).size).toBe(4)
     expect((await inventoryService.deviceDiff()).find((d) => d.materialId === m.id)).toBeUndefined()
   })
+})
+it('库位摘要按单位分组，线缆和摄像机不得相加', () => {
+  expect(warehouseQuantity([{qty: 49.9, unit: '米'}, {qty: 2, unit: '台'}, {qty: 0.1, unit: '米'}])).toBe('50 米、2 台')
 })

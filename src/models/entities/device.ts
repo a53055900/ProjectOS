@@ -21,6 +21,8 @@ export interface Device extends BaseEntity {
   brand: string
   model: string
   serial?: string
+  stockLocation?: string
+  lastStockDoc?: string
   mac?: string
   ip?: string
   projectId?: string

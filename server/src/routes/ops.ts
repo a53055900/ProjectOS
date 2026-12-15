@@ -188,6 +188,7 @@ export async function registerOpsRoutes(app: FastifyInstance) {
         return sendFailure(rep, fail(400, 'VALUE_OUT_OF_RANGE', '单笔回款金额超出合理范围（上限 10 亿元）'))
       }
       const amount = round2(raw)
+      if (!amount) return sendFailure(rep, fail(400, 'BAD_AMOUNT', '回款不能小于一分'))
       const date = String(req.body?.date ?? '').slice(0, 10) || new Date().toISOString().slice(0, 10)
 
       const run = db.transaction((): Entity | Failure => {
@@ -203,14 +204,20 @@ export async function registerOpsRoutes(app: FastifyInstance) {
         }
 
         const now = new Date().toISOString()
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10) !== date) return fail(400, 'BAD_DATE', '请核对到账日期')
+        const receipts: Array<{id:string; date:string; amount:number; legacy?:boolean}> = JSON.parse(String(cur.receipts || '[]'))
+        const legacy = round2(received - receipts.reduce((s,r) => s+r.amount,0))
+        if (legacy < 0) return fail(409, 'RECONCILE', '回款流水与已收金额不符，请先核对')
+        if (legacy > 0) receipts.push({id: randomUUID(), amount:legacy, date:String(cur.receivedAt || ''),legacy:true})
+        receipts.push({id:randomUUID(), amount,date})
         // 条件累加：即便前置校验被绕过，数据库层也不会写出超额值
         const upd = db
           .prepare(
             `UPDATE payments
-                SET received = ROUND(received + ?, 2), receivedAt = ?, updatedAt = ?
+                SET received = ROUND(received + ?, 2), receivedAt = ?, receipts = ?, updatedAt = ?
               WHERE id = ? AND deletedAt IS NULL AND received + ? <= amount + 0.004`,
           )
-          .run(amount, date, now, id, amount)
+          .run(amount, date, JSON.stringify(receipts), now, id, amount)
         if (upd.changes !== 1) {
           const latest = db.prepare('SELECT amount, received FROM payments WHERE id = ?').get(id) as Row | undefined
           const left = latest ? round2(Number(latest.amount ?? 0) - Number(latest.received ?? 0)) : 0
@@ -231,7 +238,7 @@ export async function registerOpsRoutes(app: FastifyInstance) {
             try { payment[k] = JSON.parse(payment[k] as string) } catch { /* 非 JSON 文本原样返回 */ }
           }
         }
-        return {
+        const result = {
           payment,
           projectId: String(cur.projectId ?? ''),
           project: cur.projectId ? { id: String(cur.projectId), paidAmount } : null,
@@ -239,11 +246,12 @@ export async function registerOpsRoutes(app: FastifyInstance) {
           remaining: left,
           settled: left <= 0.004,
         }
+        remember(db, req.headers['idempotency-key'], 'POST', path, 200, result)
+        return result
       })
 
       const result = run()
       if (isFailure(result)) return sendFailure(rep, result)
-      remember(db, req.headers['idempotency-key'], 'POST', path, 200, result)
       return result
     },
   )

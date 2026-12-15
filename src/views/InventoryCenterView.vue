@@ -32,6 +32,15 @@ import { useToast } from '@/composables/useToast'
 import { money } from '@/utils'
 import { WAREHOUSE_MAIN, projectIdOfWarehouse, type StockDoc } from '@/models'
 
+import { Truck, ClipboardList, PackagePlus, Undo2, TriangleAlert, ListChecks } from '@lucide/vue'
+import { usePermission } from '@/composables/usePermission'
+import { useNewIntent } from '@/composables/useNewIntent'
+const { canEdit } = usePermission()
+const moves = [
+  {mode:'request',title:'材料申请',icon:ClipboardList}, {mode:'transfer',title:'调拨到项目',icon:Truck},
+  {mode:'issue',title:'项目领用',icon:PackagePlus}, {mode:'return',title:'余料退回',icon:Undo2},
+  {mode:'stocktake',title:'库存盘点',icon:ListChecks}, {mode:'scrap',title:'物料报损',icon:TriangleAlert},
+] as const
 const app = useAppStore()
 const toast = useToast()
 const route = useRoute()
@@ -70,11 +79,12 @@ const rows = ref<BalanceRow[]>([])
 const docs = ref<StockDoc[]>([])
 const summary = ref<Awaited<ReturnType<typeof inventoryService.summary>>>([])
 const aging = ref<Awaited<ReturnType<typeof inventoryService.aging>>>([])
+const gaps = ref<Awaited<ReturnType<typeof inventoryService.discrepancies>>>([])
 const deviceDiff = ref<Awaited<ReturnType<typeof inventoryService.deviceDiff>>>([])
 const quarantine = ref<Awaited<ReturnType<typeof inventoryService.quarantineBalances>>>([])
 const requests = ref<MaterialRequestRow[]>([])
 const busy = ref(false)
-const lastDemo = ref<string[]>([])
+
 
 const modal = ref<{
   open: boolean
@@ -134,6 +144,7 @@ async function reload() {
     summary.value = await inventoryService.summary()
     aging.value = await inventoryService.aging()
     deviceDiff.value = await inventoryService.deviceDiff()
+    gaps.value = await inventoryService.discrepancies()
     quarantine.value = await inventoryService.quarantineBalances()
     requests.value = await inventoryService.materialRequests()
   } finally {
@@ -141,6 +152,7 @@ async function reload() {
   }
 }
 onMounted(reload)
+useNewIntent({ in: () => canEdit('material') && open('receive'), out: () => canEdit('material') && open('issue'), transfer: () => canEdit('material') && open('transfer') })
 
 async function pickWh(id: string) {
   activeWh.value = id
@@ -148,11 +160,7 @@ async function pickWh(id: string) {
 }
 
 function open(mode: MoveMode, projectId = '') {
-  const pid = projectId || activeProjectId.value || (app.currentProject?.id ?? '') || ''
-  if (['transfer', 'issue', 'return', 'scrap', 'request'].includes(mode) && !pid) {
-    toast.warn('请先在项目列表里选一个项目，或直接从项目页进入')
-    return
-  }
+  const pid = mode === 'stocktake' ? activeProjectId.value || '' : projectId || activeProjectId.value || (app.currentProject?.id ?? '') || ''
   modal.value = { open: true, mode, projectId: pid, requestId: '', materialId: '', maxQty: 0 }
 }
 
@@ -177,28 +185,9 @@ const REQ_STATUS: Record<MaterialRequestRow['status'], { label: string; tone: 'w
   voided: { label: '已作废', tone: 'risk' },
 }
 
-async function runDemo() {
-  const pid = (app.currentProject?.id ?? '') || app.projects[0]?.id
-  if (!pid) {
-    toast.warn('还没有项目，先建一个项目再跑演示')
-    return
-  }
-  busy.value = true
-  try {
-    const r = await inventoryService.demoFlow(pid)
-    lastDemo.value = r.steps
-    toast.ok(`演示链路完成：${r.steps.length} 步，项目仓已归零`)
-    await reload()
-  } catch (e) {
-    toast.warn(e instanceof Error ? e.message : '演示失败')
-  } finally {
-    busy.value = false
-  }
-}
-
 async function liquidateCurrent() {
   const pid = activeProjectId.value
-  if (!pid) return
+  if (!pid || !confirm(`确认把${projectNameOf(pid)}项目仓的全部余料退回大库？`)) return
   busy.value = true
   try {
     const r = await inventoryService.liquidate(pid, { mode: 'return', operator: app.settings.operatorName || '清算' })
@@ -213,11 +202,14 @@ async function liquidateCurrent() {
 
 /** 隔离库存报废出账：第二步，仓库核对后核销 */
 async function scrapQuarantine(q: (typeof quarantine.value)[number]) {
+  if (!confirm(`确认将 ${q.name} ${q.qty}${q.unit} 从隔离仓报废出账？`)) return
+  const sn = ['台','套'].includes(q.unit) ? window.prompt('已登记设备请输入厂家 SN，多个用空格分隔。未登记可留空。','') : ''
+  if(sn===null) return
   busy.value = true
   try {
     const doc = await inventoryService.scrapFromQuarantine({
       materialId: q.materialId,
-      quantity: q.qty,
+      quantity: q.qty, serials:sn.trim()?sn.trim().split(/[\s,，、;；]+/):undefined,
       from: q.warehouse,
       operator: app.settings.operatorName || '库管',
     })
@@ -240,7 +232,7 @@ async function backfillLedger(materialId?: string) {
     toast.ok(
       created || linked
         ? `补建 ${created} 条台账${linked ? `，回填 ${linked} 条历史关联` : ''}，共 ${res.length} 种物料`
-        : '台账已经全部对平，无需补建',
+        : '台账已经设备数量相符，无需补建',
     )
     await reload()
   } catch (e) {
@@ -253,25 +245,38 @@ async function backfillLedger(materialId?: string) {
 </script>
 
 <template>
-  <div>
-    <PageHeader title="库存中心" :subtitle="`大库 ${money(main?.amount ?? 0)} · 项目在途 ${money(projectTotal.amount)} · 台账差异 ${deviceDiff.length} 项`">
+  <div class="page-surface anim-in">
+    <PageHeader title="库存中心" :subtitle="`大库 ${money(main?.amount ?? 0)} · 项目在途 ${money(projectTotal.amount)}`">
       <template #actions>
         <GlassButton variant="secondary" size="sm" :loading="busy" @click="reload">刷新</GlassButton>
-        <GlassButton variant="ghost" size="sm" @click="runDemo">跑一遍演示链路</GlassButton>
-        <GlassButton variant="primary" size="sm" @click="open('receive')">采购入库</GlassButton>
+        <GlassButton v-if="canEdit('material')" variant="primary" size="sm" @click="open('receive')">采购入库</GlassButton>
       </template>
     </PageHeader>
 
-    <div class="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <nav v-if="showMoveActions && canEdit('material')" class="field-actions mb-3" aria-label="库存操作">
+      <button v-for="item in moves" type="button" :key="item.mode" @click="open(item.mode)">
+        <component :is="item.icon" class="text-accent" :size="19" />{{ item.title }}
+      </button>
+    </nav>
+    <div class="mb-3 min-w-0 overflow-x-auto">
+      <label class="directory lg:hidden"><span>库存目录</span><select v-model="tab" aria-label="库存目录"><option v-for="item in TAB_OPTIONS" :key="item.value" :value="item.value">{{item.label}}</option></select></label>
+      <div class="hidden lg:block"><GlassSegmented v-model="tab" :options="TAB_OPTIONS" /></div>
+    </div>
+    <details v-if="gaps.length && tab === 'stock'" class="mb-3 rounded-xl bg-warn/10 px-4 py-3 text-sm text-ink-1">
+      <summary class="cursor-pointer font-medium">{{gaps.length}} 种物料需对账 · 展开查看库存与流水</summary>
+      <p class="mt-2 text-ink-2">缺仓位的流水未计入。请先核对原单、仓位和实盘数，再处理差异。</p>
+      <p v-for="g in gaps" :key="g.code+g.name" class="mt-2 border-t border-glass-line pt-2">{{g.code}} {{g.name}} · 档案 {{g.stock}}{{g.unit}} / 流水 {{g.ledger}}{{g.unit}} · 缺仓位 {{g.missing}} 笔</p>
+    </details>
+    <div v-if="tab === 'stock'" class="stock-summary mb-3 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
       <GlassCard padding="md">
         <p class="text-[12px] text-ink-3">中心大库</p>
         <p class="t-num mt-1 text-[20px] font-semibold text-ink-1">{{ money(main?.amount ?? 0) }}</p>
-        <p class="mt-0.5 text-[12px] text-ink-4">{{ main?.skus ?? 0 }} 个 SKU · {{ main?.qty ?? 0 }} 件</p>
+        <p class="mt-0.5 text-[12px] text-ink-4">{{ main?.skus ?? 0 }} 种物料</p>
       </GlassCard>
       <GlassCard padding="md">
         <p class="text-[12px] text-ink-3">项目仓（在途）</p>
         <p class="t-num mt-1 text-[20px] font-semibold text-ink-1">{{ money(projectTotal.amount) }}</p>
-        <p class="mt-0.5 text-[12px] text-ink-4">{{ projectTotal.skus }} 个 SKU · {{ projectTotal.qty }} 件</p>
+        <p class="mt-0.5 text-[12px] text-ink-4">{{ projectTotal.skus }} 种物料（分仓统计）</p>
       </GlassCard>
       <GlassCard padding="md">
         <p class="text-[12px] text-ink-3">待处理材料申请</p>
@@ -281,32 +286,19 @@ async function backfillLedger(materialId?: string) {
         <p class="mt-0.5 text-[12px] text-ink-4">{{ pendingRequests.length ? '仓库还没发完，点「材料申请」处理' : '没有积压申请' }}</p>
       </GlassCard>
       <GlassCard padding="md">
-        <p class="text-[12px] text-ink-3">本月领用（材料成本）</p>
+        <p class="text-[12px] text-ink-3">累计出库金额</p>
         <p class="t-num mt-1 text-[20px] font-semibold text-ink-1">
           {{ money(summary.reduce((a, r) => a + r.outAmount, 0)) }}
         </p>
-        <p class="mt-0.5 text-[12px] text-ink-4">按加权均价结转</p>
+        <p class="mt-0.5 text-[12px] text-ink-4">按出库流水汇总</p>
       </GlassCard>
       <GlassCard padding="md">
         <p class="text-[12px] text-ink-3">设备台账与余额差异</p>
         <p class="t-num mt-1 text-[20px] font-semibold" :class="deviceDiff.length ? 'text-risk' : 'text-ok'">
           {{ deviceDiff.length }} 项
         </p>
-        <p class="mt-0.5 text-[12px] text-ink-4">{{ deviceDiff.length ? '台账条数与库存数量不一致' : '全部对平' }}</p>
+        <p class="mt-0.5 text-[12px] text-ink-4">{{ deviceDiff.length ? '台账条数与库存数量不一致' : '设备数量相符' }}</p>
       </GlassCard>
-    </div>
-
-    <div class="mb-3 flex flex-wrap items-center gap-2">
-      <GlassSegmented v-model="tab" :options="TAB_OPTIONS" />
-      <span v-if="showMoveActions" class="mx-1 h-4 w-px bg-nv-3" />
-      <template v-if="showMoveActions">
-      <GlassButton size="sm" variant="secondary" @click="open('request')">材料申请</GlassButton>
-      <GlassButton size="sm" variant="secondary" @click="open('transfer')">调拨到项目</GlassButton>
-      <GlassButton size="sm" variant="secondary" @click="open('issue')">项目领用</GlassButton>
-      <GlassButton size="sm" variant="secondary" @click="open('return')">余料退回</GlassButton>
-      <GlassButton size="sm" variant="ghost" @click="open('scrap')">报损</GlassButton>
-      <GlassButton size="sm" variant="ghost" @click="open('stocktake')">盘点</GlassButton>
-      </template>
     </div>
 
     <!-- 仓库与余额 -->
@@ -324,7 +316,7 @@ async function backfillLedger(materialId?: string) {
             <span class="truncate text-[13px] font-medium text-ink-1">{{ w.name }}</span>
             <GlassBadge :label="w.type === 'main' ? '实体仓' : '虚拟仓'" :tone="w.type === 'main' ? 'accent' : 'violet'" size="xs" />
           </div>
-          <p class="t-num mt-1 text-[12px] text-ink-3">{{ money(w.amount) }} · {{ w.qty }} 件 · {{ w.skus }} SKU</p>
+          <p class="t-num mt-1 text-[12px] text-ink-3">{{ money(w.amount) }} · <template v-if="w.quantityLabel">{{ w.quantityLabel }} · </template>{{ w.skus }} 种物料</p>
         </button>
       </div>
 
@@ -443,11 +435,6 @@ async function backfillLedger(materialId?: string) {
         <GlassEmpty v-else text="还没有申请单，点上方「材料申请」建一张" />
       </GlassCard>
 
-      <GlassCard v-if="lastDemo.length" class="mt-3" title="上次演示链路" padding="lg">
-        <ol class="space-y-1 text-[12px] text-ink-2">
-          <li v-for="(s, i) in lastDemo" :key="i">{{ s }}</li>
-        </ol>
-      </GlassCard>
     </template>
 
     <!-- 单据流水（含搜索 / 类型筛选 / 详情 / 作废冲账） -->
@@ -455,7 +442,7 @@ async function backfillLedger(materialId?: string) {
       v-else-if="tab === 'docs'"
       :docs="docs"
       :loading="busy"
-      :can-edit="true"
+      :can-edit="canEdit('material')"
       :project-name-of="projectNameOf"
       @view="showDoc"
       @create-in="open('receive')"
@@ -530,11 +517,11 @@ async function backfillLedger(materialId?: string) {
       <GlassCard class="mt-3" title="设备台账校验" padding="lg">
         <div class="mb-2 flex flex-wrap items-start justify-between gap-2">
           <p class="text-[12px] text-ink-4">
-            按台管理的物料（serialized），台账条数必须等于大库结存；有实物没建档会在这里报出来，可一键补建
+            按台管理的物料（serialized），台账在手数量应等于公司总库存；有实物没建档会在这里报出来，可一键补建
           </p>
           <GlassButton size="xs" variant="secondary" :disabled="busy" @click="backfillLedger()">补建台账</GlassButton>
         </div>
-        <div v-if="!deviceDiff.length" class="rounded-[14px] bg-ok/10 px-3 py-2 text-[12px] text-ok">全部对平</div>
+        <div v-if="!deviceDiff.length" class="rounded-[14px] bg-ok/10 px-3 py-2 text-[12px] text-ok">设备数量相符</div>
         <ul v-else class="space-y-2">
           <li v-for="d in deviceDiff" :key="d.materialId" class="flex items-center justify-between gap-2 rounded-[14px] bg-risk/8 px-3 py-2 text-[12px]">
             <span class="min-w-0 truncate text-ink-1">{{ d.name }}</span>
@@ -556,7 +543,7 @@ async function backfillLedger(materialId?: string) {
     <!-- 采购与应付 -->
     <TabPurchases v-else-if="tab === 'purchases'" />
 
-    <StockDocDetail :open="docDetailOpen" :doc="docDetail" can-void @close="docDetailOpen = false" @void="voidFromDetail" />
+    <StockDocDetail :open="docDetailOpen" :doc="docDetail" :can-void="canEdit('material')" @close="docDetailOpen = false" @void="voidFromDetail" />
 
     <StockMoveModal
       :open="modal.open"

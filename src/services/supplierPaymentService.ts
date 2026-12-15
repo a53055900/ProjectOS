@@ -14,6 +14,7 @@ export interface SupplierPayableRow {
   purchaseAmount: number
   /** 已付款 */
   paidAmount: number
+  creditAmount?: number
   /** 未付款 = 采购 − 已付 */
   unpaidAmount: number
   orderCount: number
@@ -79,8 +80,15 @@ export const supplierPaymentService = {
       if (!row.lastPayDate || p.payDate > row.lastPayDate) row.lastPayDate = p.payDate
       map.set(key, row)
     }
+    for (const doc of await db.stockDocs.toArray()) {
+      if (doc.voidedAt || doc.toWhere !== 'SUPPLIER' || doc.purpose !== '采购退货抵款') continue
+      const order = orders.find(o=>o.id===doc.sourceId)
+      if (!order || order.status==='draft' || order.status==='canceled') continue
+      const row=map.get(keyOf(order.supplierId,order.supplierName))
+      if(row) row.creditAmount=n2((row.creditAmount??0)+doc.amount)
+    }
     const out = [...map.values()]
-    for (const r of out) r.unpaidAmount = n2(r.purchaseAmount - r.paidAmount)
+    for (const r of out) r.unpaidAmount = n2(r.purchaseAmount - (r.creditAmount??0) - r.paidAmount)
     return out.sort((a, b) => b.unpaidAmount - a.unpaidAmount)
   },
 

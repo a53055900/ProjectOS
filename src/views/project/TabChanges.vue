@@ -177,7 +177,7 @@ const statusOpt = (s: ChangeStatus) => CHANGE_STATUS.find((o: Option<ChangeStatu
               </div>
             </div>
 
-            <div class="flex shrink-0 items-center gap-1.5">
+            <div v-if="!c.bomItemId && c.status!=='approved'" class="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"

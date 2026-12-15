@@ -7,10 +7,7 @@
  * 构建参数里的 --external 必须保留：vue 等前端依赖被打进内核，若改成
  * --packages=external，启动会因找不到 vue 直接崩。
  *
- * 做法：读取 dist/index.cjs 源码，剥掉末尾的自执行 main()，把它当作模块加载，
- * 拿到官方的 buildApp 工厂和 sweepAllWorkspaceBlobs，然后在返回的 Fastify 实例上
- * 追加我们自己的钩子与路由。
- *
+ * 内核以 CommonJS 显式导出工厂，独立运行内核时才启动 main。
  * 好处：dist 一个字节都不改，出问题时把 systemd 的 ExecStart 改回 dist/index.cjs
  * 或换回 dist/index.cjs.bak-* 就完全恢复原状。
  *
@@ -23,9 +20,8 @@
  */
 'use strict'
 
-const fs = require('node:fs')
 const path = require('node:path')
-const Module = require('node:module')
+
 
 const DIST = path.join(__dirname, 'dist', 'index.cjs')
 
@@ -56,21 +52,7 @@ const CRITICAL_ROUTES = [
 /* 运行期探测：只看状态码是 404 还是别的（401 说明路由在、只是要登录）。 */
 const PROBE_PATHS = ['/api/v1/settlements', '/api/v1/costs', '/api/v1/contracts']
 
-function loadCore() {
-  let code = fs.readFileSync(DIST, 'utf8')
-
-  // 剥掉自执行入口，改为导出工厂
-  const marker = '\nmain().catch((err5) => {'
-  const idx = code.lastIndexOf(marker)
-  if (idx < 0) throw new Error('[boot] 无法定位 dist 入口 main()，版本可能已变，中止启动')
-  code = code.slice(0, idx) + '\nmodule.exports = { buildApp, sweepAllWorkspaceBlobs };'
-
-  const m = new Module(DIST, module)
-  m.filename = DIST
-  m.paths = Module._nodeModulePaths(path.dirname(DIST))
-  m._compile(code, DIST)
-  return m.exports
-}
+function loadCore() { return require(DIST) }
 
 async function main() {
   const core = loadCore()

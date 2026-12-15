@@ -38,8 +38,8 @@ function retry() {
  * 表现就是从某个坏页面开始「后面一路打不开」。
  */
 function reset() {
-  if (error.value) error.value = null
-  resetKey.value += 1
+  // 清理快捷入口的 ?new 参数时不要销毁刚刚打开的表单。
+  if (error.value) retry()
 }
 
 defineExpose({ reset })

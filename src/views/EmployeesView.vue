@@ -45,7 +45,7 @@ const permissionTarget = ref<Employee | null>(null)
 const permissionSaving = ref(false)
 const permissionDraft = ref<Record<string, { view: boolean; edit: boolean }>>({})
 const permissionModules = (Object.keys(MODULE_LABEL) as PermModule[]).filter((module) => module !== 'settings')
-const defaultWorkerView = permissionModules
+const defaultWorkerView: PermModule[] = permissionModules.filter(m=>m!=='settlement')
 const defaultWorkerEdit = new Set(['task', 'report', 'photo'])
 
 function openPermissions(employee: Employee) {
@@ -392,7 +392,7 @@ async function doExport() {
             <span class="shrink-0 text-[12px] text-ink-3">入职</span>
             <GlassInput
               :model-value="report.getDateRange('hireDate')[0]"
-              type="date"
+              type="date" accessible-name="入职日期从"
               size="sm"
               class="min-w-0 flex-1 sm:max-w-[140px]"
               @update:model-value="(v) => report.setDateRange('hireDate', [String(v ?? ''), report.getDateRange('hireDate')[1]])"
@@ -400,7 +400,7 @@ async function doExport() {
             <span class="text-[12px] text-ink-4">至</span>
             <GlassInput
               :model-value="report.getDateRange('hireDate')[1]"
-              type="date"
+              type="date" accessible-name="入职日期至"
               size="sm"
               class="min-w-0 flex-1 sm:max-w-[140px]"
               @update:model-value="(v) => report.setDateRange('hireDate', [report.getDateRange('hireDate')[0], String(v ?? '')])"

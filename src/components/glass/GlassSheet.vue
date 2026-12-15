@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 底部抽屉：移动端新增 / 编辑 / 详情的首选容器，桌面端居中呈现 */
-import { ref, watch, onUnmounted } from 'vue'
+import { nextTick, ref, watch, onUnmounted } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -17,23 +17,45 @@ const props = withDefaults(
 
 const emit = defineEmits<{ close: [] }>()
 
-watch(
-  () => props.open,
-  (v) => {
-    document.body.style.overflow = v ? 'hidden' : ''
-    document.body.classList.toggle('sheet-open', v)
-    if (v) dragY.value = 0
-  },
-)
-onUnmounted(() => {
-  document.body.style.overflow = ''
-  document.body.classList.remove('sheet-open')
-})
-
 /* ---------------- 上下拖拽：往上给阻力，往下过 1/3 或快速一甩关闭 ---------------- */
 const panel = ref<HTMLElement | null>(null)
 const dragY = ref(0)
 const dragging = ref(false)
+let oldFocus: HTMLElement | null = null
+let locked = false
+function unlock() {
+  if (!locked) return
+  locked = false
+  const count = Math.max(0, Number(document.body.dataset.sheetCount || 0)-1)
+  document.body.dataset.sheetCount = String(count)
+  if (!count) {
+    document.body.style.overflow = ''
+    document.body.classList.remove('sheet-open')
+  }
+  if (oldFocus?.isConnected) oldFocus.focus({preventScroll:true})
+}
+watch(() => props.open, async (v) => {
+  if (!v) return unlock()
+  oldFocus = document.activeElement as HTMLElement | null
+  document.body.dataset.sheetCount = String(Number(document.body.dataset.sheetCount || 0)+1)
+  locked = true
+  document.body.classList.add('sheet-open')
+  document.body.style.overflow = 'hidden'
+  dragY.value = 0
+  await nextTick()
+  if (props.open) panel.value?.focus({preventScroll:true})
+}, {immediate:true})
+onUnmounted(unlock)
+function onKey(e:KeyboardEvent) {
+  if (e.defaultPrevented || e.isComposing) return
+  if (e.key === 'Escape') { e.stopPropagation(); emit('close'); return }
+  if (e.key !== 'Tab' || !panel.value) return
+  const controls = [...panel.value.querySelectorAll<HTMLElement>('a[href],button,input,textarea,select,[tabindex]')]
+    .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length)
+  const first = controls[0], last = controls[controls.length-1]
+  if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.value)) { e.preventDefault(); last?.focus() }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus() }
+}
 let startY = 0
 let lastY = 0
 
@@ -76,7 +98,7 @@ const H = { auto: 'max-h-[88vh]', half: 'h-[62vh]', full: 'h-[92vh]' } as const
       >
         <div class="absolute inset-0 bg-black/55 backdrop-blur-[3px]" @click="emit('close')" />
         <div
-          ref="panel"
+          ref="panel" role="dialog" aria-modal="true" :aria-label="title || '详情'" tabindex="-1" @keydown="onKey"
           class="glass glass-strong glass-sheet relative flex w-full flex-col overflow-hidden rounded-t-[30px] sm:rounded-[28px] sm:max-w-[560px]"
           :class="H[size]"
           :style="{

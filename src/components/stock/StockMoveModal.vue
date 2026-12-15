@@ -53,7 +53,7 @@ const TITLES: Record<MoveMode, string> = {
   receive: '采购入库（→ 中心大库）',
   transfer: '调拨到项目（大库 → 项目仓）',
   issue: '项目领用（项目仓 → 消耗，结转成本）',
-  return: '余料退回（项目仓 → 大库，冲减成本）',
+  return: '余料退回（项目仓 → 大库）',
   scrap: '报损（→ 隔离待报废）',
   stocktake: '盘点（按实盘数调平）',
   request: '项目材料申请（只登记需求，不动库存）',
@@ -62,13 +62,14 @@ const HINTS: Record<MoveMode, string> = {
   receive: '入库会重算移动加权平均价，后续领用按均价结转成本',
   transfer: '只换仓，不产生成本；公司总库存不变',
   issue: '货真正被用掉，按均价结转项目材料成本',
-  return: '退回大库，同时冲减项目材料成本',
+  return: '只退未使用的余料，已领用的材料成本保持不变',
   scrap: '先进隔离库存，核对后再由隔离区执行报废出账',
   stocktake: '按实盘数调平账面，差额生成盘盈/盘亏流水',
-  request: '申请不等于出库：仓库实发后才扣大库、才有成本',
+  request: '实发时调入项目仓，领用时才计入成本',
 }
 
 interface Row {
+  serials?:string
   materialId: string
   quantity: number | string
   realQty: number | string
@@ -92,6 +93,7 @@ const matOf = (id: string) => materials.value.find((m) => m.id === id)
 const projectOptions = computed(() => app.projects.map((p) => ({ value: p.id, label: p.name })))
 const needProject = computed(() => ['transfer', 'issue', 'return', 'scrap', 'request'].includes(props.mode))
 const warehouseId = computed(() => {
+  if (props.mode === 'stocktake') return projectId.value ? projectWarehouse(projectId.value) : WAREHOUSE_MAIN
   if (props.requestId) return WAREHOUSE_MAIN
   if (props.mode === 'receive' || props.mode === 'transfer') return WAREHOUSE_MAIN
   if (props.mode === 'request') return ''
@@ -137,7 +139,7 @@ watch(
     materials.value = (await db.materials.toArray())
       .filter((m) => isMaterialEnabled(m))
       .sort((a, b) => cmpText(a.name, b.name))
-    projectId.value = props.projectId || projectId.value || (app.currentProject?.id ?? '') || ''
+    projectId.value = props.mode==='stocktake' ? props.projectId : props.projectId || (app.currentProject?.id ?? '') || ''
     remark.value = ''
     condition.value = 'normal'
     operator.value = app.settings.operatorName || '库管'
@@ -201,11 +203,15 @@ async function scanHit() {
 
 async function submit() {
   if (busy.value) return
+  if (needProject.value && !projectId.value) { toast.warn('请选择项目'); return }
   const valid = rows.value.filter((r) => r.materialId)
+  if (valid.length !== rows.value.length || (props.mode!=='stocktake' && valid.some(r=>!(Number(r.quantity)>0)))) { toast.warn('请补全每行物料和数量，或移除空行'); return }
+  if (props.mode==='receive' && valid.some(r=>String(r.unitPrice).trim()==='' || !(Number(r.unitPrice)>=0))) { toast.warn('请核对采购单价'); return }
   if (!valid.length) {
     toast.warn('至少选一个物料')
     return
   }
+  if (props.mode === 'stocktake' && valid.some(r => String(r.realQty ?? '').trim() === '' || !Number.isFinite(Number(r.realQty)) || Number(r.realQty) < 0)) { toast.warn('请填写实盘数量，空白不会按零处理'); return }
   busy.value = true
   try {
     if (props.mode === 'stocktake') {
@@ -225,7 +231,8 @@ async function submit() {
       const lines = valid.map((x) => ({
         materialId: x.materialId,
         quantity: Number(x.quantity) || 0,
-        unitPrice: Number(x.unitPrice) || undefined,
+        unitPrice: x.unitPrice === '' ? undefined : Number(x.unitPrice),
+        serials: x.serials?.trim() ? x.serials.trim().split(/[\s,，、;；]+/).filter(Boolean) : undefined,
       }))
       const base = { lines, operator: operator.value, remark: remark.value }
       if (props.mode === 'receive') await inventoryService.receive(base)
@@ -257,9 +264,10 @@ async function submit() {
 <template>
   <GlassModal :open="open" :title="TITLES[mode]" :subtitle="HINTS[mode]" width="660px" @close="emit('close')">
     <div class="space-y-3">
-      <GlassField v-if="needProject && !props.projectId" label="项目" required>
+      <GlassField v-if="mode==='stocktake'" label="盘点仓库" required><GlassInput v-model="projectId" :options="[{value:'',label:'中心大库'},...projectOptions]" /></GlassField>
+      <GlassField v-if="needProject" label="项目" required>
         <GlassInput
-          :model-value="projectId"
+          :model-value="projectId" :disabled="!!props.requestId"
           :options="[{ value: '', label: '请选择项目' }, ...projectOptions]"
           @update:model-value="(v) => (projectId = String(v ?? ''))"
         />
@@ -283,7 +291,7 @@ async function submit() {
               <GlassInput
                 :model-value="r.materialId"
                 :options="[{ value: '', label: '请选择物料' }, ...materialOptions]"
-                @update:model-value="(v) => (r.materialId = String(v ?? ''))"
+                @update:model-value="(v) => { r.materialId=String(v ?? ''); r.serials=''; r.unitPrice='' }"
               />
             </div>
             <button
@@ -296,6 +304,9 @@ async function submit() {
             </button>
           </div>
 
+          <GlassField v-if="isTrackedMaterial(matOf(r.materialId)) && !['request','stocktake'].includes(mode)" label="厂家 SN" hint="每台一行，可粘贴多条。已录序列号的设备按实物扫码流转。">
+            <GlassInput v-model="r.serials" type="textarea" :rows="2" placeholder="扫码或粘贴厂家序列号" />
+          </GlassField>
           <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <GlassField v-if="mode === 'stocktake'" label="实盘数量" required>
               <GlassInput v-model="r.realQty" type="number" placeholder="0" />
@@ -355,7 +366,7 @@ async function submit() {
 
       <div v-if="outbound && totalAmount > 0" class="rounded-[14px] bg-nv-1 px-3 py-2 text-[12px] text-ink-2">
         本次金额 <span class="t-num font-semibold text-ink-1">{{ money(totalAmount) }}</span>
-        <span class="text-ink-4"> · {{ mode === 'return' ? '将从项目材料成本中冲减' : '将计入项目材料成本' }}</span>
+        <span class="text-ink-4"> · {{ mode !== 'issue' ? '只变更仓位，不影响成本' : '将计入项目材料成本' }}</span>
       </div>
     </div>
 

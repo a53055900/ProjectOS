@@ -33,6 +33,7 @@ export const WORKER_MODULES = [
   'acceptance',
   'aftersale',
   'cost',
+  'settlement',
   'analytics',
   'reportsCenter',
   'risk',
@@ -42,7 +43,7 @@ export const WORKER_MODULES = [
 export type WorkerModule = (typeof WORKER_MODULES)[number]
 
 export function defaultWorkerAccess(): WorkerAccess {
-  return { view: [...WORKER_MODULES], edit: ['task', 'report', 'photo'] }
+  return { view: WORKER_MODULES.filter(m=>m!=='settlement'), edit: ['task', 'report', 'photo'] }
 }
 
 function cleanModules(values: unknown): string[] {
@@ -91,11 +92,14 @@ export const RESOURCE_MODULE: Record<string, string> = {
   risks: 'risk',
   materials: 'material',
   'stock-tx': 'material',
+  'stock-docs': 'material',
   devices: 'device',
   tools: 'tool',
   reports: 'report',
   'work-qty': 'report',
   'work-records': 'report',
+  settlements: 'settlement',
+  'supplier-payments': 'purchase',
   payments: 'contract',
   photos: 'photo',
   checkins: 'report',

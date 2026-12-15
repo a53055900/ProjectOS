@@ -1,6 +1,9 @@
 <script setup lang="ts">
 /** 采购管理：申请 → 审批 → 到货 → 回写 BOM 到货率 + 多维筛选 + Excel 导出 */
 import { computed, onMounted, ref } from 'vue'
+import { apiPost } from '@/data/remote'
+import {usePermission} from '@/composables/usePermission'
+import PointDelivery from '@/components/PointDelivery.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
 import GlassBadge from '@/components/glass/GlassBadge.vue'
@@ -120,18 +123,40 @@ function openCreate() {
   open.value = true
 }
 
-async function approve(o: PurchaseOrder) {
+async function approve(o: PurchaseOrder, action='approve') {
+  if(o.pointSource){
+    try{
+      await apiPost('/orders/decision',{projectId:o.projectId,id:o.id,action})
+      toast.ok(action==='approve'?'采购已批准':'采购已驳回')
+      await load()
+    }catch(e){toast.warn(e instanceof Error?e.message:'采购审批失败，请刷新核对')}
+    return
+  }
   await purchaseService.update(o.id, { status: 'approved', approvedAt: TODAY() })
   toast.ok('已批准')
   await load()
 }
 
+const {canEdit}=usePermission()
+const receiving = ref(false)
 async function receiveAll(o: PurchaseOrder) {
-  for (const it of itemsMap.value[o.id] ?? []) {
-    if (it.receivedQty < it.quantity) await purchaseService.receive(o.id, it.id, it.quantity - it.receivedQty)
-  }
-  toast.ok('已登记全部到货')
-  await load()
+  if(receiving.value) return
+  receiving.value = true
+  try {
+    const pending=(itemsMap.value[o.id]??[]).map(it=>({...it,quantity:it.quantity-it.receivedQty})).filter(it=>it.quantity>0)
+    const lines=[]
+    for(const row of pending){
+      if(['台','套'].includes(row.unit)){
+        const input=window.prompt(`${row.name} · ${row.quantity}${row.unit}，请输入厂家 SN，以空格或逗号分隔。暂未取得可留空。`,'')
+        if(input===null)return
+        lines.push({...row, serials:input.trim()?input.trim().split(/[\s,，、;；]+/):undefined})
+      }else lines.push(row)
+    }
+    await purchaseService.receiveLines(o.id,lines)
+    toast.ok('到货已登记，入库单已生成')
+    await load()
+  }catch(e){toast.warn(e instanceof Error?e.message:'入库失败，请核对采购明细')}
+  finally{receiving.value=false}
 }
 
 async function remove(o: PurchaseOrder) {
@@ -164,6 +189,7 @@ const suppliers = computed(() => {
   <div class="page-surface anim-in">
     <PageHeader title="采购管理" :subtitle="`采购单 · 到货登记 · 供应商统计 · 当前筛选 ${shown.length} 张`">
       <template #actions>
+        <PointDelivery step="purchase" @saved="load" />
         <GlassButton size="sm" variant="secondary" @click="doExport">
           <Download class="h-3.5 w-3.5" />导出 Excel
         </GlassButton>
@@ -209,7 +235,7 @@ const suppliers = computed(() => {
         <span class="text-[12px] text-ink-3">采购日期</span>
         <GlassInput
           :model-value="report.getDateRange('orderDate')[0]"
-          type="date"
+          type="date" accessible-name="采购日期从"
           size="sm"
           class="max-w-[150px]"
           @update:model-value="(v) => report.setDateRange('orderDate', [String(v ?? ''), report.getDateRange('orderDate')[1]])"
@@ -217,7 +243,7 @@ const suppliers = computed(() => {
         <span class="text-[12px] text-ink-4">至</span>
         <GlassInput
           :model-value="report.getDateRange('orderDate')[1]"
-          type="date"
+          type="date" accessible-name="采购日期至"
           size="sm"
           class="max-w-[150px]"
           @update:model-value="(v) => report.setDateRange('orderDate', [report.getDateRange('orderDate')[0], String(v ?? '')])"
@@ -264,9 +290,10 @@ const suppliers = computed(() => {
                 </td>
                 <td class="px-4 py-2.5"><GlassBadge :label="labelOf(PURCHASE_STATUS, o.status)" size="xs" /></td>
                 <td class="px-4 py-2.5 text-right">
-                  <GlassButton v-if="o.status === 'pending'" size="sm" variant="ghost" @click="approve(o)">批准</GlassButton>
-                  <GlassButton v-if="progressOf(o) < 100" size="sm" variant="ghost" @click="receiveAll(o)"><Truck class="h-3.5 w-3.5" /></GlassButton>
-                  <button class="rounded-full p-1.5 text-ink-3 hover:bg-risk/10 hover:text-risk" @click="remove(o)">
+                  <GlassButton v-if="canEdit('purchase') && o.pointSource && o.status === 'pending'" size="sm" variant="ghost" @click="approve(o,'reject')">驳回</GlassButton>
+                  <GlassButton v-if="canEdit('purchase') && o.status === 'pending'" size="sm" variant="ghost" @click="approve(o)">批准</GlassButton>
+                  <GlassButton v-if="canEdit('purchase')&&canEdit('material')&&progressOf(o) < 100 && !['draft','pending','canceled'].includes(o.status)" size="sm" variant="ghost" @click="receiveAll(o)"><Truck class="h-3.5 w-3.5" />到货入库</GlassButton>
+                  <button v-if="canEdit('purchase')&&!o.pointSource&&progressOf(o)===0" title="删除采购单" class="rounded-full p-1.5 text-ink-3 hover:bg-risk/10 hover:text-risk" @click="remove(o)">
                     <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                   </button>
                 </td>

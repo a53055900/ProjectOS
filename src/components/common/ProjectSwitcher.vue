@@ -24,11 +24,11 @@ function pick(id: string) {
 </script>
 
 <template>
-  <div ref="root" class="relative">
+  <div ref="root" class="relative" @keydown.esc="open=false">
     <button
       type="button"
       class="focus-ring glass flex max-w-[min(78vw,420px)] items-center gap-2.5 rounded-full py-2 pl-3 pr-3.5 transition-colors hover:border-glass-line-2"
-      @click="open = !open"
+      :aria-expanded="open" @click="open = !open"
     >
       <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent/18 text-accent">
         <FolderKanban class="h-3.5 w-3.5" />

@@ -77,7 +77,7 @@ export async function buildMonthlyReport(projectId: string, month: string): Prom
   const mReports = reports.filter((r) => inMonth(r.date))
   const mDevices = devices.filter((d) => inMonth(d.arrivedAt ?? '') || inMonth(d.installDate ?? '') || inMonth(d.debuggedAt ?? '') || inMonth(d.acceptedAt ?? ''))
   const mIssues = issues.filter((i) => inMonth(i.foundAt))
-  const mPayments = payments.filter((p) => inMonth(p.receivedAt ?? p.planDate))
+  const mPayments = payments.filter((p) => inMonth(p.planDate ?? ''))
 
   // 进度（真实：任务完成率差值，不再用 newTasksDone * 3 伪造）
   const doneThisMonth = tasks.filter((t) => t.status === 'done' && t.actualEndDate && inMonth(t.actualEndDate))
@@ -126,7 +126,10 @@ export async function buildMonthlyReport(projectId: string, month: string): Prom
   const highPriority = mIssues.filter((i) => i.priority === 'high').length
 
   // 回款
-  const receivedAmount = mPayments.filter((p) => (p.received ?? 0) > 0 && inMonth(p.receivedAt ?? '')).reduce((a, p) => a + (p.received ?? 0), 0)
+  const receivedAmount = payments.reduce((sum,p) => {
+    if (!p.receipts?.length) return sum + (inMonth(p.receivedAt ?? '') ? (p.received ?? 0) : 0)
+    return sum + p.receipts.reduce((s,r) => s + (inMonth(r.date) ? r.amount : 0),0)
+  },0)
   const newPayment = mPayments.reduce((a, p) => a + p.amount, 0)
   const outstanding = payments.reduce((a, p) => a + Math.max(0, p.amount - (p.received ?? 0)), 0)
 

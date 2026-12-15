@@ -150,7 +150,7 @@ export const TABLES: TableDef[] = [
     indexes: [['code'], ['projectId'], ['supplierId'], ['status'], ['orderDate']],
     cols: [
       t('code'), t('projectId'), t('supplierId'), t('supplierName'), t('status'), t('orderDate'),
-      t('expectDate'), r('amount'), t('applicantId'), t('approver'), t('approvedAt'), t('remark'),
+      t('expectDate'), t('pointSource'), r('amount'), t('applicantId'), t('approver'), t('approvedAt'), t('remark'),
     ],
   },
   {
@@ -193,7 +193,7 @@ export const TABLES: TableDef[] = [
     cols: [
       t('projectId'), t('type'), t('title'), t('before'), t('after'), t('reason'),
       r('amountImpact'), i('daysImpact'), t('applicantId'), t('approver'), t('status'),
-      t('date'), j('attachmentIds'),
+      t('date'), j('attachmentIds'), t('bomItemId'), i('qtyDelta'), i('baseQty'),
     ],
   },
   {
@@ -203,7 +203,7 @@ export const TABLES: TableDef[] = [
     indexes: [['projectId'], ['type'], ['result'], ['date']],
     cols: [
       t('projectId'), t('type'), t('date'), j('memberIds'), t('result'),
-      j('rectifications'), t('opinion'), j('photoIds'), j('attachmentIds'),
+      t('bomItemId'), i('pointQty'), j('rectifications'), t('opinion'), j('photoIds'), j('attachmentIds'),
     ],
   },
   {
@@ -214,7 +214,7 @@ export const TABLES: TableDef[] = [
     cols: [
       t('code'), t('projectId'), t('contactId'), t('customerName'), t('problem'), t('deviceId'),
       t('handlerId'), t('handleAt'), t('result'), t('materials'), r('cost'), t('status'),
-      t('reportedAt'), j('attachmentIds'),
+      t('reportedAt'), j('attachmentIds'), t('replacementId'), t('verification'), j('serviceLog'),
     ],
   },
   {
@@ -304,7 +304,7 @@ export const TABLES: TableDef[] = [
     tier: 'T3',
     indexes: [['code'], ['name'], ['projectId'], ['status'], ['ip'], ['serial'], ['updatedAt']],
     cols: [
-      t('code'), t('name'), t('brand'), t('model'), t('serial'), t('mac'), t('ip'), t('projectId'),
+      t('code'), t('name'), t('brand'), t('model'), t('serial'), t('stockLocation'), t('lastStockDoc'), t('mac'), t('ip'), t('projectId'),
       t('location'), t('installDate'), t('installerId'), t('status'), t('warrantyUntil'), r('price'),
       t('category'), t('remark'), t('arrivedAt'), t('configuredAt'), t('debuggedAt'), t('acceptedAt'),
       t('system'), t('bomItemId'), t('supplierId'), t('orderId'), t('macAddress'), t('materialId'),
@@ -359,7 +359,7 @@ export const TABLES: TableDef[] = [
     indexes: [['contractId'], ['projectId'], ['kind'], ['planDate'], ['receivedAt']],
     cols: [
       t('contractId'), t('projectId'), t('kind'), r('amount'), r('received'), t('planDate'),
-      t('receivedAt'), t('invoiceNo'), t('remark'),
+      t('receivedAt'), j('receipts'), t('invoiceNo'), t('remark'),
     ],
   },
   {
@@ -369,7 +369,7 @@ export const TABLES: TableDef[] = [
     indexes: [['projectId'], ['type'], ['status'], ['date']],
     cols: [
       t('projectId'), t('type'), t('counterparty'), t('period'), r('submittedAmount'),
-      r('approvedAmount'), t('status'), t('date'), t('remark'),
+      r('approvedAmount'), t('status'), t('date'), t('remark'), t('acceptanceId'), t('bomItemId'), i('pointQty'), r('pointPrice'),
     ],
   },
   {

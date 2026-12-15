@@ -15,6 +15,8 @@ export const API_BASE = (import.meta as { env?: Record<string, string> }).env?.V
 
 let csrfToken: string | null = null
 let activeWorkspaceId: string | null = null
+// 只在当前会话内保留未收到明确答复的过账。相同内容再次确认沿用原操作号。
+const pendingStock = new Map<string, string>()
 
 export function setRemoteSession(token: string | null): void {
   // 值没变就什么都不做：会话引导会在进入工作台时重复调用本函数，
@@ -23,6 +25,7 @@ export function setRemoteSession(token: string | null): void {
   csrfToken = token
   // 换账号/换会话：缓存里的列表可能属于上一个人，必须整片丢弃
   getCache.clear()
+  pendingStock.clear()
   inflightGet.clear()
 }
 
@@ -31,6 +34,7 @@ export function setRemoteWorkspace(id: string | null): void {
   activeWorkspaceId = id
   // 换工作区同理：同一账户在不同工作区看到的项目/任务完全不同
   getCache.clear()
+  pendingStock.clear()
   inflightGet.clear()
 }
 
@@ -53,6 +57,12 @@ export function remoteBlobHeaders(): Record<string, string> {
   if (activeWorkspaceId) headers['X-ProjectOS-Workspace'] = activeWorkspaceId
   if (csrfToken) headers['X-ProjectOS-CSRF'] = csrfToken
   return headers
+}
+
+/** 跨账号交接时，重新打开表单必须读取最新凭证。 */
+export function refreshHandoff() {
+  getCache.clear()
+  inflightGet.clear()
 }
 
 function buildQuery(query: Query = {}): string {
@@ -94,9 +104,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!isGet) {
     // 写请求先失效再发出：不回写、不等待。只失效同资源那一片，
     // 否则切页时那条 PATCH /settings/app 会把整片缓存清光。
-    getCache.invalidate(resourceOf(path))
+    const multi = /^\/(stock-docs|stock-tx|payments|reports|orders|changes|tickets|settlements|acceptances|bom-items|work-qty)\b/.test(path)
+    if(multi) getCache.clear()
+    else getCache.invalidate(resourceOf(path))
     inflightGet.clear()
-    return doRequest<T>(path, init)
+    try { return await doRequest<T>(path, init) } finally { if(multi){getCache.clear();inflightGet.clear()} }
   }
   // key 用完整接口路径（含 /api/v1 前缀），与后端失效标记同口径
   const key = `${activeWorkspaceId ?? ''}|${API_BASE}${path}`
@@ -105,11 +117,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const hit = inflightGet.get(key)
   if (hit) return hit as Promise<T>
   const p = doRequest<T>(path, init).then((data) => {
-    getCache.set(key, data)
+    if (inflightGet.get(key)===p) getCache.set(key, data)
     return data
   })
   inflightGet.set(key, p)
-  void p.finally(() => inflightGet.delete(key))
+  const cleanup = () => { if (inflightGet.get(key)===p) inflightGet.delete(key) }
+  void p.then(cleanup,cleanup)
   return p
 }
 
@@ -180,6 +193,23 @@ async function doRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
  * 因此业务侧不需要自己拼 fetch，也不会漏掉幂等键导致重试重复记账。
  */
 export async function apiPost<T>(path: string, body?: unknown, headersInit?: Record<string, string>): Promise<T> {
+  if (path === '/stock-docs/post' && !headersInit) {
+    const payload = JSON.stringify(body)
+    const key = pendingStock.get(payload) ?? uid('idem')
+    pendingStock.set(payload, key)
+    const done = () => { if (pendingStock.get(payload) === key) pendingStock.delete(payload) }
+    try {
+      const result = await request<T>(path, {method:'POST',body:payload,headers:{'Idempotency-Key':key}})
+      done()
+      return result
+    } catch (err) {
+      if (err instanceof RemoteError && err.status >= 400 && err.status < 500) {
+        done()
+        throw err
+      }
+      throw new Error('尚未收到入账确认。请保持本页和单据内容不变，联网后再次确认。若已刷新，请先查单据。')
+    }
+  }
   return request<T>(path, {
     method: 'POST',
     body: body === undefined ? undefined : JSON.stringify(body),

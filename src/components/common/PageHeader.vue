@@ -87,7 +87,7 @@ const padTop = computed(() => 14 - 6 * progress.value)
       </p>
       </div>
     </div>
-    <div class="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2 max-sm:w-full">
+    <div v-if="$slots.actions" class="ph-actions flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
       <slot name="actions" />
     </div>
   </div>

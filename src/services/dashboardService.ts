@@ -117,7 +117,7 @@ export const dashboardService = {
 
     const today = TODAY()
     const monthStart = today.slice(0, 7) + '-01'
-    const monthOutTx = stockTx.filter((t) => t.type === 'out' && t.date >= monthStart)
+    const monthOutTx = stockTx.filter((t) => ['out','issue'].includes(t.type) && t.date >= monthStart && t.date <= today && t.origin !== 'void')
     const todayReports = reports.filter((r) => r.date === today)
     const [lowStock, overdueTools, missingReports] = await Promise.all([
       materialService.lowStock(),
@@ -182,7 +182,7 @@ export const dashboardService = {
           .reduce((a, c) => a + c.amount, 0)
         // 四类成本覆盖：哪类为 0，利润就只能当参考
         const sumCat = (cats: string[]) =>
-          costs.filter((c) => cats.includes(c.category)).reduce((a, c) => a + c.amount, 0)
+          costs.filter((c) => cats.includes(c.sourceType === 'laborEntry' ? 'subcontract' : c.category)).reduce((a, c) => a + c.amount, 0)
         const costBuckets = [
           { key: 'labor', label: '人工', amount: sumCat(['labor']) },
           { key: 'material', label: '材料', amount: sumCat(['material', 'tool']) },
@@ -332,7 +332,7 @@ export const dashboardService = {
           id: `td_report_${e.id}`,
           kind: 'reportMissing',
           title: `${e.name} 今日日报未提交`,
-          desc: `${e.department} · ${e.position}`,
+          desc: [e.department,e.position].filter(Boolean).join(' · ') || '请核对今日施工记录',
           priority: 'medium',
           date: today,
           route: '/reports',

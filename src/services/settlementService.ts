@@ -42,7 +42,7 @@ export const settlementService = {
       return {
         type,
         submitted: n2(group.reduce((a, r) => a + r.submittedAmount, 0)),
-        approved: n2(group.reduce((a, r) => a + r.approvedAmount, 0)),
+        approved: n2(group.filter(r => r.status !== '送审').reduce((a, r) => a + r.approvedAmount, 0)),
         count: group.length,
       }
     })

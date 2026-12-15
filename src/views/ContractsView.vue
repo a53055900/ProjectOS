@@ -92,6 +92,7 @@ const ownPayments = computed(() => {
 const totalAmount = computed(() => n2(shown.value.reduce((a, c) => a + c.amount, 0)))
 const totalReceived = computed(() => n2(ownPayments.value.reduce((a, p) => a + p.received, 0)))
 const totalPlan = computed(() => n2(ownPayments.value.reduce((a, p) => a + p.amount, 0)))
+const uncovered = computed(() => n2(shown.value.reduce((s, c) => s + Math.max(0,c.amount - ownPayments.value.filter(p => p.contractId === c.id).reduce((a,p) => a + p.amount,0)),0)))
 const overdue = computed(() =>
   ownPayments.value.filter((p) => p.received < p.amount && p.planDate < new Date().toISOString().slice(0, 10)),
 )
@@ -252,7 +253,9 @@ async function doExport() {
           项目: `${shown.value.length} / ${contracts.value.length} 份合同`,
           合同总额: shown.value.reduce((a, c) => a + c.amount, 0),
           已回款: totalReceived.value,
-          未回款: totalPlan.value - totalReceived.value,
+          合同未收: totalAmount.value - totalReceived.value,
+          未排计划: uncovered.value,
+          计划内未收: totalPlan.value - totalReceived.value,
           逾期笔数: overdue.value.length,
         },
       ],
@@ -277,10 +280,11 @@ async function doExport() {
     </PageHeader>
 
     <section class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <p v-if="uncovered > 0" class="col-span-full text-sm text-warn" role="status">尚有 {{ money(uncovered) }} 未排回款计划。请核对合同节点，未排期金额无法判断是否逾期。</p>
       <GlassStat label="合同总额" :value="money(totalAmount, true)" tone="accent" />
       <GlassStat label="已回款" :value="money(totalReceived, true)" tone="ok" />
-      <GlassStat label="未回款" :value="money(totalPlan - totalReceived, true)" tone="warn" />
-      <GlassStat label="逾期未收" :value="String(overdue.length)" unit="笔" hint="已过计划收款日" tone="risk" />
+      <GlassStat label="合同未收" :value="money(totalAmount - totalReceived, true)" :hint="`计划内未收 ${money(totalPlan-totalReceived)}`" tone="warn" />
+      <GlassStat label="逾期未收" :value="ownPayments.length ? String(overdue.length) : '待排期'" :unit="ownPayments.length ? '笔' : ''" hint="仅统计已排期款项" tone="risk" />
     </section>
 
     <!-- 账龄分布 -->
@@ -334,7 +338,7 @@ async function doExport() {
         <span class="text-[12px] text-ink-3">签订日期</span>
         <GlassInput
           :model-value="report.getDateRange('signDate')[0]"
-          type="date"
+          type="date" accessible-name="合同签订日期从"
           size="sm"
           class="max-w-[150px]"
           @update:model-value="(v) => report.setDateRange('signDate', [String(v ?? ''), report.getDateRange('signDate')[1]])"
@@ -342,7 +346,7 @@ async function doExport() {
         <span class="text-[12px] text-ink-4">至</span>
         <GlassInput
           :model-value="report.getDateRange('signDate')[1]"
-          type="date"
+          type="date" accessible-name="合同签订日期至"
           size="sm"
           class="max-w-[150px]"
           @update:model-value="(v) => report.setDateRange('signDate', [report.getDateRange('signDate')[0], String(v ?? '')])"
@@ -420,7 +424,7 @@ async function doExport() {
                   {{ p.planDate }}
                 </td>
                 <td class="t-num px-4 py-2.5 text-right text-ink-1">{{ money(p.amount) }}</td>
-                <td class="t-num px-4 py-2.5 text-right" :class="p.received >= p.amount ? 'text-ok' : 'text-warn'">{{ money(p.received) }}</td>
+                <td class="t-num px-4 py-2.5 text-right" :class="p.received >= p.amount ? 'text-ok' : 'text-warn'">{{ money(p.received) }}<details v-if="p.receipts?.length" class="text-xs"><summary class="cursor-pointer text-accent">到账明细</summary><div v-for="r in p.receipts" :key="r.id">{{ r.legacy ? '历史汇总 ' : '' }}{{ r.date || '待核对' }} {{ money(r.amount) }}</div></details></td>
                 <td class="px-4 py-2.5 text-right">
                   <GlassButton v-if="canEdit('contract') && p.received < p.amount" size="sm" variant="secondary" @click.stop="openReceive(p)">登记回款</GlassButton>
                 </td>

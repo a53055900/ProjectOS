@@ -7,6 +7,8 @@ export type AcceptanceType = 'internal' | 'client'
 export type AcceptanceResult = 'pass' | 'conditional' | 'fail'
 
 export interface Acceptance extends BaseEntity {
+  bomItemId?: string
+  pointQty?: number
   projectId: string
   type: AcceptanceType
   date: string

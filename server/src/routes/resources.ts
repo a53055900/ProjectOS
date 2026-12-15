@@ -172,6 +172,22 @@ function saveIdempotent(db: import('better-sqlite3').Database, key: string | und
   ).run(key, method, p, status, JSON.stringify(body), new Date().toISOString())
 }
 
+// 交接单保留来源。普通编辑、删除、批量导入都不能覆盖已审批或已复验的凭证。
+function locked(db:import('better-sqlite3').Database,table:string,id:string,patch?:Entity){
+ if(!['changes','acceptances','settlements','tickets','bomItems','workQty','orders','orderItems'].includes(table))return false
+ const cur=db.prepare(`SELECT * FROM ${table} WHERE id=?`).get(id||'') as Row|undefined
+ if(table==='changes')return !!(cur?.bomItemId||patch?.bomItemId||cur?.status==='approved')
+ if(table==='tickets')return !!(cur?.serviceLog||['done','closed'].includes(String(cur?.status))||patch?.serviceLog||['done','closed'].includes(String(patch?.status)))
+ if(table==='acceptances'||table==='settlements')return !!(cur?.bomItemId||patch?.bomItemId||cur?.acceptanceId||patch?.acceptanceId)
+ if(table==='bomItems'&&cur&&(!patch||['projectId','planQty','unit','materialId','deletedAt'].some(k=>k in patch&&(patch[k]??'')!==(cur[k]??''))))return !!db.prepare('SELECT id FROM changes WHERE bomItemId=? AND deletedAt IS NULL UNION SELECT id FROM acceptances WHERE bomItemId=? AND deletedAt IS NULL UNION SELECT id FROM orderItems WHERE bomItemId=? AND deletedAt IS NULL').get(id,id,id)
+ if(table==='orders'&&(cur?.pointSource || patch?.pointSource))return true
+ if(table==='orderItems'&&[cur?.orderId,patch?.orderId].some(k=>k&&db.prepare('SELECT id FROM orders WHERE id=? AND pointSource IS NOT NULL').get(k)))return true
+ if(table==='orders'&&cur&&db.prepare('SELECT id FROM orderItems WHERE orderId=? AND bomItemId IS NOT NULL AND receivedQty>0 AND deletedAt IS NULL').get(id))return !patch||['status','projectId','amount'].some(k=>k in patch&&patch[k]!==cur[k])
+ if(table==='orderItems' && cur?.bomItemId && (Number(cur.receivedQty)>0 || (patch && Number(patch.receivedQty)>0)))return true
+ if(table==='workQty' && [cur?.bomItemId,patch?.bomItemId].some(b=>b&&db.prepare('SELECT l.id FROM orderItems l JOIN orders o ON o.id=l.orderId WHERE l.bomItemId=? AND l.deletedAt IS NULL AND o.deletedAt IS NULL AND o.pointSource IS NOT NULL AND o.status!=?').get(b,'canceled')))return true
+ if(table==='orderItems'||table==='workQty')return [cur?.bomItemId,patch?.bomItemId].some(b=>b&&db.prepare('SELECT id FROM acceptances WHERE bomItemId=? AND deletedAt IS NULL').get(b))
+ return false
+}
 function validateBusinessRules(db: import('better-sqlite3').Database, resource: string, entity: Entity, currentId?: string): { code: string; message: string; status: number } | null {
   if (resource === 'employees') {
     if (!String(entity.name ?? '').trim()) return { code: 'VALIDATION_FAILED', message: '员工姓名不能为空', status: 400 }
@@ -220,6 +236,7 @@ export async function registerResourceRoutes(app: FastifyInstance) {
       const results = db.transaction(() => operations.map((op) => {
         const def = TABLE_BY_RESOURCE.get(op.resource)
         if (!def) throw new Error('未知资源 ' + op.resource)
+        if(locked(db,def.name,String(op.id||op.entity?.id||''),op.action==='delete'?undefined:op.entity)) throw new Error('请在对应交接流程中处理')
         if (op.action === 'delete') {
           if (!op.id) throw new Error('删除操作缺少 id')
           const now = new Date().toISOString()
@@ -402,6 +419,7 @@ export async function registerResourceRoutes(app: FastifyInstance) {
             if (!item || typeof item.id !== 'string' || item.id === '') {
               throw new Error('缺少 id')
             }
+            if(locked(db,def.name,item.id,item)) throw new Error('请在对应交接流程中处理')
             const row = entityToRow(def, item)
             stmt.run(...orderedValues(def, row))
             upsertMultivalue(db, def.name, item)
@@ -452,6 +470,7 @@ export async function registerResourceRoutes(app: FastifyInstance) {
       if (!body.id || typeof body.id !== 'string') {
         return err(rep, 400, 'VALIDATION_FAILED', '缺少 id')
       }
+      if (locked(db,def.name,body.id,body)) return err(rep,409,'LOCKED','请通过交接流程操作')
       const norm = normalizeEntity(def, body)
       if ('error' in norm) return err(rep, 400, norm.error.code, norm.error.message)
       const entity: Entity = { ...norm.entity, id: body.id }
@@ -494,6 +513,7 @@ export async function registerResourceRoutes(app: FastifyInstance) {
 
       const cur = db.prepare(`SELECT * FROM ${quoted(def.name)} WHERE id = ?`).get(req.params.id) as Row | undefined
       if (!cur) return err(rep, 404, 'NOT_FOUND', '记录不存在')
+      if(locked(db,def.name,req.params.id,req.body)) return err(rep,409,'LOCKED','已交接，请按原业务流程处理')
       // If-Match 乐观锁：LWW 策略下不匹配即冲突，交调用方决定覆盖还是合并
       const ifMatch = req.headers['if-match']
       if (ifMatch && ifMatch !== '*') {
@@ -542,6 +562,7 @@ export async function registerResourceRoutes(app: FastifyInstance) {
 
       const cur = db.prepare(`SELECT * FROM ${quoted(def.name)} WHERE id = ?`).get(req.params.id) as Row | undefined
       if (!cur) return err(rep, 404, 'NOT_FOUND', '记录不存在')
+      if(locked(db,def.name,req.params.id))return err(rep,409,'LOCKED','已交接的凭证不能直接删除')
       const deletionRule = employeeDeletionRule(db, req.params.resource, req.params.id)
       if (deletionRule) return err(rep, deletionRule.status, deletionRule.code, deletionRule.message)
 

@@ -12,6 +12,8 @@ import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import { useAppStore } from '@/stores/app'
 import { useLookups } from '@/composables/useLookups'
 import { useToast } from '@/composables/useToast'
+import {usePermission} from '@/composables/usePermission'
+import TicketHandoff from '@/components/TicketHandoff.vue'
 import { ticketService } from '@/services/ticketService'
 import { db } from '@/database'
 import { TICKET_STATUS, labelOf, colorOf } from '@/constants'
@@ -21,6 +23,7 @@ import type { ServiceTicket, TicketStatus } from '@/models'
 import { Plus, Trash2, Wrench } from '@lucide/vue'
 
 const app = useAppStore()
+const {canEdit}=usePermission()
 const { projOptions, empOptions, empName } = useLookups()
 const { ok, err } = useToast()
 
@@ -39,7 +42,9 @@ async function load() {
   loading.value = true
   const all = await db.tickets.toArray()
   list.value = pid.value ? all.filter((t) => t.projectId === pid.value) : all
-  stats.value = await ticketService.stats()
+  const byStatus: Record<string,number> = {}
+  for (const t of list.value) byStatus[t.status] = (byStatus[t.status] ?? 0) + 1
+  stats.value = {total: list.value.length, byStatus, cost: list.value.reduce((s,t) => s + (t.cost || 0), 0)}
   loading.value = false
 }
 
@@ -79,6 +84,7 @@ async function submitNew() {
   await load()
 }
 async function remove(t: ServiceTicket) {
+  if(!window.confirm('确认删除待处理工单？'))return
   await ticketService.remove(t.id)
   ok('已删除')
   await load()
@@ -89,7 +95,7 @@ async function remove(t: ServiceTicket) {
   <div class="page-surface anim-in">
     <PageHeader title="售后总览" subtitle="跨项目售后工单">
       <template #actions>
-        <GlassButton variant="primary" size="sm" @click="newOpen = true">
+        <GlassButton v-if="canEdit('aftersale')" variant="primary" size="sm" @click="nProj=pid||app.projects[0]?.id||'';newOpen = true">
           <Plus class="h-4 w-4" :stroke-width="2.4" />新增工单
         </GlassButton>
       </template>
@@ -129,9 +135,10 @@ async function remove(t: ServiceTicket) {
           </div>
         </dl>
 
-        <button type="button" class="mt-3 flex items-center gap-1 text-[12px] text-ink-4 transition-colors hover:text-risk" @click="remove(t)">
+        <div class="mt-3 flex items-center justify-between"><TicketHandoff :ticket="t" @saved="load" />
+        <button v-if="canEdit('aftersale')&&t.status==='open'" type="button" class="mt-3 flex items-center gap-1 text-[12px] text-ink-4 transition-colors hover:text-risk" @click="remove(t)">
           <Trash2 class="h-3.5 w-3.5" />删除
-        </button>
+        </button></div>
       </GlassCard>
     </div>
 
@@ -142,7 +149,7 @@ async function remove(t: ServiceTicket) {
         <GlassInput v-model="nProblem" label="问题描述" type="textarea" :rows="2" />
         <GlassInput v-model="nHandler" label="处理人" :options="[{ value: '', label: '未指派' }, ...empOptions()]" />
         <div class="grid grid-cols-2 gap-2.5">
-          <GlassInput v-model="nStatus" label="状态" :options="TICKET_STATUS" />
+          <GlassInput v-model="nStatus" label="状态" :options="TICKET_STATUS.slice(0,2)" />
           <GlassInput v-model="nCost" label="维修费用" type="number" placeholder="0" />
         </div>
       </div>

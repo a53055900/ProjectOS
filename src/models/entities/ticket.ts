@@ -6,6 +6,9 @@ import type { BaseEntity } from './base'
 export type TicketStatus = 'open' | 'processing' | 'done' | 'closed'
 
 export interface ServiceTicket extends BaseEntity {
+  replacementId?: string
+  verification?: string
+  serviceLog?: {at:string; actor:string; text:string}[]
   code: string
   projectId: string
   contactId?: string

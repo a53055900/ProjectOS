@@ -40,6 +40,7 @@ export interface Payment extends BaseEntity {
   planDate: string
   /** 实际收款日 */
   receivedAt?: string
+  receipts?: Array<{ id: string; amount: number; date: string; legacy?: boolean }>
   invoiceNo?: string
   remark?: string
 }

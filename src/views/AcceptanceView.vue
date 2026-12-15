@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** 验收总览（全局版）：跨项目验收记录 + 待验收统计 + 新增 / 删除 */
 import { computed, onMounted, ref, watch } from 'vue'
+import PointDelivery from '@/components/PointDelivery.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
@@ -87,6 +88,7 @@ async function remove(a: Acceptance) {
   <div class="page-surface anim-in">
     <PageHeader title="验收总览" subtitle="跨项目验收记录">
       <template #actions>
+        <PointDelivery step="acceptance" @saved="load" />
         <GlassButton variant="primary" size="sm" @click="newOpen = true">
           <Plus class="h-4 w-4" :stroke-width="2.4" />新增验收
         </GlassButton>
@@ -125,7 +127,7 @@ async function remove(a: Acceptance) {
           </li>
         </ul>
 
-        <button type="button" class="mt-3 flex items-center gap-1 text-[12px] text-ink-4 transition-colors hover:text-risk" @click="remove(a)">
+        <button type="button" class="mt-3 flex items-center gap-1 text-[12px] text-ink-4 transition-colors hover:text-risk" v-if="!a.bomItemId" @click="remove(a)">
           <Trash2 class="h-3.5 w-3.5" />删除
         </button>
       </GlassCard>

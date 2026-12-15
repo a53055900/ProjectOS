@@ -150,7 +150,11 @@ async function submitPay() {
   }
 }
 
+const returnSN=ref('')
+const creditConfirmed = ref(false)
 function openReturn(order?: PurchaseOrder) {
+  returnSN.value=''
+  creditConfirmed.value=false
   returnForm.value = {
     open: true,
     supplierId: order?.supplierId ?? '',
@@ -177,6 +181,7 @@ async function submitReturn() {
   busy.value = true
   try {
     const doc = await inventoryService.purchaseReturn({
+      credit:creditConfirmed.value,
       supplierId: returnForm.value.supplierId || undefined,
       supplierName: returnForm.value.supplierName || undefined,
       orderId: returnForm.value.orderId || undefined,
@@ -185,6 +190,7 @@ async function submitReturn() {
         {
           materialId: returnForm.value.materialId,
           quantity: qty,
+          serials:returnSN.value.trim()?returnSN.value.trim().split(/[\s,，、;；]+/):undefined,
           unitPrice: Number(returnForm.value.unitPrice) || undefined,
         },
       ],
@@ -224,7 +230,7 @@ async function submitReturn() {
         <div class="flex w-full flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-[14px] font-semibold text-ink-1">按供应商汇总</h3>
-            <p class="mt-0.5 text-[12px] text-ink-4">采购额取有效订单金额；付款额取付款记录；未付允许为负（预付/多付）</p>
+            <p class="mt-0.5 text-[12px] text-ink-4">未付 = 有效订单 − 已确认退货抵款 − 实付；负数表示预付或多付</p>
           </div>
           <div class="flex gap-2">
             <GlassButton size="xs" variant="ghost" @click="openReturn()">采购退货</GlassButton>
@@ -248,7 +254,7 @@ async function submitReturn() {
           <tbody>
             <tr v-for="r in payables" :key="r.key" class="border-b border-glass-line/60">
               <td class="py-2 pr-3 text-ink-1">{{ r.supplierName }}</td>
-              <td class="t-num py-2 pr-3 text-right">{{ money(r.purchaseAmount) }}</td>
+              <td class="t-num py-2 pr-3 text-right">{{ money(r.purchaseAmount) }}<div v-if="r.creditAmount" class="text-xs text-ink-3">抵款 {{ money(r.creditAmount) }}</div></td>
               <td class="t-num py-2 pr-3 text-right text-ok">{{ money(r.paidAmount) }}</td>
               <td class="t-num py-2 pr-3 text-right" :class="r.unpaidAmount > 0 ? 'text-risk' : 'text-ink-3'">
                 {{ money(r.unpaidAmount) }}
@@ -391,7 +397,7 @@ async function submitReturn() {
 
     <GlassModal
       :open="returnForm.open"
-      title="采购退货（→ 供应商）"
+      title="采购退货"
       subtitle="退回供应商后大库库存减少；与「报损」不同，退货不计项目损失"
       width="560px"
       @close="returnForm.open = false"
@@ -404,14 +410,17 @@ async function submitReturn() {
             @update:model-value="(v) => (returnForm.materialId = String(v ?? ''))"
           />
         </GlassField>
+        <GlassField label="厂家 SN（已登记设备）"><GlassInput v-model="returnSN" placeholder="多个序列号用空格分隔" /></GlassField>
         <GlassField label="退货数量" required>
           <GlassInput v-model="returnForm.quantity" type="number" placeholder="0" />
         </GlassField>
         <GlassField label="退货单价">
           <GlassInput v-model="returnForm.unitPrice" type="number" placeholder="默认取均价" />
         </GlassField>
+        <label v-if="returnForm.orderId" class="flex items-center gap-2 py-3 text-sm"><input v-model="creditConfirmed" type="checkbox" />供应商已确认按退货金额抵款（{{returnForm.orderCode}}）</label>
+        <p class="text-sm text-ink-3" v-if="!creditConfirmed">仅登记退货，不扣减应付。确认抵款时请从对应采购单发起。</p>
         <GlassField label="供应商">
-          <GlassInput v-model="returnForm.supplierName" placeholder="供应商名称" />
+          <GlassInput :disabled="!!returnForm.orderId" v-model="returnForm.supplierName" placeholder="供应商名称" />
         </GlassField>
         <GlassField label="备注">
           <GlassInput v-model="returnForm.remark" placeholder="如：到货 3 台外壳破损，退回换货" />
