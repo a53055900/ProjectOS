@@ -29,6 +29,24 @@
 
 项目总览与详情、任务与进度、延期分析、合同与客户、成本与采购、材料与设备库存、分包与员工、验收、变更、风险与问题、文档与照片、报表中心、系统设置。
 
+## 界面截览
+
+以下截图取自本地演示实例（脱敏示例数据，非生产业务数据），构建版本与本仓库 `main` 一致。
+
+| 工作台概览 | 项目管理 |
+| --- | --- |
+| ![工作台概览](docs/screenshots/01-dashboard.jpg) | ![项目管理](docs/screenshots/02-projects.jpg) |
+
+| 项目详情（健康度/成本） | 施工任务 |
+| --- | --- |
+| ![项目详情](docs/screenshots/03-project-detail.jpg) | ![施工任务](docs/screenshots/04-tasks.jpg) |
+
+| 进度甘特 | 项目成本 |
+| --- | --- |
+| ![进度甘特](docs/screenshots/05-schedule.jpg) | ![项目成本](docs/screenshots/06-costs.jpg) |
+
+其他页面见 `docs/screenshots/`：库存管理（07）、设备管理（08）、合同回款（09）、客户管理（10）、数据分析（11）、报表中心（12）。
+
 ## 本地运行
 
 ```sh
