@@ -15,7 +15,8 @@ import globals from 'globals'
 
 export default ts.config(
   {
-    ignores: ['dist/**', 'node_modules/**', 'server/**', 'coverage/**', '*.config.js', '*.config.ts'],
+    // deploy/** 是跑在服务器上的 Node 运维脚本（CJS），不属于前端源码，不套用浏览器规则
+    ignores: ['dist/**', 'node_modules/**', 'server/**', 'deploy/**', 'scripts/**', 'ui-design-runs/**', 'coverage/**', '*.config.js', '*.config.ts'],
   },
   js.configs.recommended,
   ...ts.configs.recommended,
