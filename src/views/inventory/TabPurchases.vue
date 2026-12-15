@@ -14,6 +14,7 @@ import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassField from '@/components/glass/GlassField.vue'
 import GlassModal from '@/components/glass/GlassModal.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
+import PurchaseOrderSheet from '@/components/purchase/PurchaseOrderSheet.vue'
 import { db } from '@/database'
 import { supplierPaymentService, type SupplierPayableRow } from '@/services/supplierPaymentService'
 import { inventoryService } from '@/services/inventoryService'
@@ -37,6 +38,7 @@ const payments = ref<SupplierPayment[]>([])
 const orders = ref<PurchaseOrder[]>([])
 const materials = ref<Material[]>([])
 const busy = ref(false)
+const createOpen = ref(false)
 
 const payForm = ref({
   open: false,
@@ -262,7 +264,10 @@ async function submitReturn() {
     </GlassCard>
 
     <GlassCard padding="lg">
-      <h3 class="mb-2 text-[14px] font-semibold text-ink-1">采购单</h3>
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-[14px] font-semibold text-ink-1">采购单</h3>
+        <GlassButton size="sm" variant="secondary" @click="createOpen = true">新建采购单</GlassButton>
+      </div>
       <GlassEmpty v-if="!recentOrders.length" text="没有采购单" />
       <div v-else class="overflow-x-auto">
         <table class="w-full text-[13px]">
@@ -419,5 +424,7 @@ async function submitReturn() {
         </div>
       </template>
     </GlassModal>
+
+    <PurchaseOrderSheet :open="createOpen" :default-project-id="app.settings.currentProjectId" @close="createOpen = false" @saved="load" />
   </div>
 </template>

@@ -1,28 +1,25 @@
 <script setup lang="ts">
 /** 采购管理：申请 → 审批 → 到货 → 回写 BOM 到货率 + 多维筛选 + Excel 导出 */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
 import GlassBadge from '@/components/glass/GlassBadge.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
+import PurchaseOrderSheet from '@/components/purchase/PurchaseOrderSheet.vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassSegmented from '@/components/glass/GlassSegmented.vue'
-import GlassField from '@/components/glass/GlassField.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import GlassSkeleton from '@/components/glass/GlassSkeleton.vue'
-import GlassModal from '@/components/glass/GlassModal.vue'
 import GlassStat from '@/components/glass/GlassStat.vue'
 import { purchaseService } from '@/services/purchaseService'
 import { materialService } from '@/services/materialService'
-import { barcodeService } from '@/services/barcodeService'
-import { bomService } from '@/services/bomService'
 import { useLookups } from '@/composables/useLookups'
 import { useAppStore } from '@/stores/app'
 import { useToast } from '@/composables/useToast'
 import { useReportFilter } from '@/composables/useReportFilter'
 import { PURCHASE_STATUS, labelOf } from '@/constants'
 import { money, n2, TODAY } from '@/utils'
-import type { BomItem, Material, PurchaseOrder, PurchaseOrderItem } from '@/models'
+import type { Material, PurchaseOrder, PurchaseOrderItem } from '@/models'
 import { Download, Plus, RotateCcw, Search, Truck } from '@lucide/vue'
 import { cmpText } from '@/utils/sort'
 
@@ -33,13 +30,10 @@ const toast = useToast()
 const orders = ref<PurchaseOrder[]>([])
 const materials = ref<Material[]>([])
 const itemsMap = ref<Record<string, PurchaseOrderItem[]>>({})
-const bomMap = ref<Record<string, BomItem[]>>({})
 const loading = ref(true)
 const sel = ref<string>('')
 const open = ref(false)
 
-const form = ref<Partial<PurchaseOrder>>({})
-const rows = ref<Partial<PurchaseOrderItem>[]>([])
 
 const PURCHASE_STATUS_DICT = Object.fromEntries(PURCHASE_STATUS.map((s) => [s.value, s.label]))
 
@@ -67,11 +61,6 @@ async function load() {
 }
 onMounted(load)
 
-async function loadBom(projectId: string) {
-  if (!projectId || bomMap.value[projectId]) return
-  bomMap.value[projectId] = await bomService.byProject(projectId)
-}
-watch(() => form.value.projectId, (v) => void loadBom(v ?? ''))
 
 const shown = computed(() => {
   const list = report.filtered.value
@@ -128,110 +117,7 @@ async function doExport() {
 }
 
 function openCreate() {
-  form.value = {
-    projectId: sel.value || app.settings.currentProjectId || '',
-    status: 'pending',
-    orderDate: TODAY(),
-    supplierId: '',
-    supplierName: '',
-    amount: 0,
-  }
-  rows.value = [blankRow()]
   open.value = true
-}
-
-/** 扫码加明细：命中物料 → 填名称/规格/单位/单价，数量取「每码件数」，之后可手改 */
-const scan = ref('')
-const scanning = ref(false)
-
-async function scanAdd() {
-  const key = scan.value.trim()
-  if (!key || scanning.value) return
-  scanning.value = true
-  try {
-    const hit = await barcodeService.resolve(key)
-    if (!hit) {
-      toast.warn(`没找到条码「${key}」`, '到 库存中心 → 物料档案 → 条码 里登记')
-      scan.value = ''
-      return
-    }
-    const m = hit.material
-    const price = m.refPrice ?? m.unitPrice ?? 0
-    const idx = rows.value.findIndex((r) => r.materialId === m.id)
-    if (idx >= 0) {
-      const row = rows.value[idx]!
-      patchRow(idx, 'quantity', Number(row.quantity ?? 0) + hit.qty)
-    } else {
-      const filled: Partial<PurchaseOrderItem> = {
-        materialId: m.id,
-        name: m.name,
-        spec: m.spec ?? '',
-        unit: m.unit || '台',
-        quantity: hit.qty,
-        unitPrice: price,
-        receivedQty: 0,
-      }
-      const emptyIdx = rows.value.findIndex((r) => !r.name?.trim() && !r.materialId)
-      if (emptyIdx >= 0) rows.value = rows.value.map((r, i) => (i === emptyIdx ? { ...r, ...filled } : r))
-      else rows.value = [...rows.value, filled]
-    }
-    toast.ok('已加入明细', `${m.name}${hit.kind === 'box' ? ` ×${hit.qty}` : ''}`)
-    scan.value = ''
-  } finally {
-    scanning.value = false
-  }
-}
-
-function blankRow(): Partial<PurchaseOrderItem> {
-  return { name: '', spec: '', unit: '台', quantity: 1, unitPrice: 0, receivedQty: 0 }
-}
-
-function patchRow(i: number, key: keyof PurchaseOrderItem, value: unknown) {
-  rows.value = rows.value.map((r, idx) => (idx === i ? { ...r, [key]: value } : r))
-}
-
-function pickBom(i: number, bomId: string) {
-  const list = bomMap.value[form.value.projectId ?? ''] ?? []
-  const b = list.find((x) => x.id === bomId)
-  if (!b) return
-  rows.value = rows.value.map((r, idx) =>
-    idx === i ? { ...r, bomItemId: b.id, name: b.name, spec: b.spec || '', unit: b.unit, quantity: b.planQty, unitPrice: b.planPrice } : r,
-  )
-}
-
-async function save() {
-  const v = form.value
-  if (!v.projectId) return toast.warn('请选择项目')
-  if (!v.supplierName?.trim()) return toast.warn('请填写供应商')
-  const valid = rows.value.filter((r) => r.name?.trim())
-  if (!valid.length) return toast.warn('请至少添加一条明细')
-
-  await purchaseService.createWithItems(
-    {
-      projectId: v.projectId,
-      supplierId: v.supplierId,
-      supplierName: v.supplierName.trim(),
-      status: v.status ?? 'pending',
-      orderDate: v.orderDate ?? TODAY(),
-      expectDate: v.expectDate,
-      applicantId: v.applicantId,
-      remark: v.remark,
-      code: '',
-    },
-    valid.map((r) => ({
-      bomItemId: r.bomItemId,
-      name: r.name!.trim(),
-      spec: r.spec,
-      unit: r.unit || '台',
-      quantity: Number(r.quantity ?? 0),
-      unitPrice: Number(r.unitPrice ?? 0),
-      receivedQty: Number(r.receivedQty ?? 0),
-      remark: r.remark,
-    })),
-  )
-  toast.ok('采购单已创建')
-  open.value = false
-  await load()
 }
 
 async function approve(o: PurchaseOrder) {
@@ -272,8 +158,6 @@ const suppliers = computed(() => {
   return [...map.values()].sort((a, b) => b.amount - a.amount)
 })
 
-const bomOptions = computed(() => (bomMap.value[form.value.projectId ?? ''] ?? []).map((b) => ({ value: b.id, label: b.name })))
-const matOptions = computed(() => materials.value.map((m) => ({ value: m.id, label: `${m.name}${m.spec ? ' ' + m.spec : ''}` })))
 </script>
 
 <template>
@@ -403,73 +287,6 @@ const matOptions = computed(() => materials.value.map((m) => ({ value: m.id, lab
       </GlassCard>
     </div>
 
-    <GlassModal :open="open" title="新建采购单" subtitle="到货后自动回写设备清单到货率" width="820px" @close="open = false">
-      <div class="grid gap-3 sm:grid-cols-2">
-        <GlassField label="项目" required>
-          <GlassInput :model-value="form.projectId" :options="projOptions()" @update:model-value="form = { ...form, projectId: String($event ?? '') }" />
-        </GlassField>
-        <GlassField label="要求到货日">
-          <GlassInput :model-value="form.expectDate" type="date" @update:model-value="form = { ...form, expectDate: String($event ?? '') }" />
-        </GlassField>
-        <GlassField label="供应商" required :span="2">
-          <GlassInput :model-value="form.supplierName" placeholder="供应商名称" @update:model-value="form = { ...form, supplierName: String($event ?? '') }" />
-        </GlassField>
-      </div>
-
-      <div class="mt-4">
-        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <p class="text-[13px] font-medium text-ink-1">采购明细</p>
-          <GlassButton size="sm" variant="secondary" @click="rows.push(blankRow())">添加行</GlassButton>
-        </div>
-        <div class="mb-2">
-          <GlassInput
-            v-model="scan"
-            type="search"
-            size="sm"
-            placeholder="扫码枪扫条码 / 输物料编码后回车，自动加一行（数量可再手改）"
-            @enter="scanAdd"
-          />
-          <p class="mt-1 text-[11.5px] text-ink-4">
-            扫箱码会按整箱数量带入；同一物料重复扫，数量自动累加，觉得多了直接改下面的数量即可
-          </p>
-        </div>
-        <div class="space-y-2">
-          <div v-for="(r, i) in rows" :key="i" class="space-y-2 rounded-[16px] bg-nv-1 p-2.5">
-            <div class="grid grid-cols-12 gap-2">
-              <div class="col-span-12 sm:col-span-4">
-                <GlassInput :model-value="r.bomItemId" :options="[{ value: '', label: '从清单选择…' }, ...bomOptions]" size="sm"
-                  @update:model-value="pickBom(i, String($event ?? ''))" />
-              </div>
-              <div class="col-span-12 sm:col-span-4">
-                <GlassInput :model-value="r.materialId" :options="[{ value: '', label: '关联库存物料…' }, ...matOptions]" size="sm" placeholder="关联物料"
-                  @update:model-value="patchRow(i, 'materialId', $event ? String($event) : '')" />
-              </div>
-              <div class="col-span-12 sm:col-span-4">
-                <GlassInput :model-value="r.name" size="sm" placeholder="名称" @update:model-value="patchRow(i, 'name', $event)" />
-              </div>
-            </div>
-            <div class="grid grid-cols-12 gap-2">
-              <div class="col-span-4 sm:col-span-3">
-                <GlassInput :model-value="r.quantity" size="sm" type="number" placeholder="数量" @update:model-value="patchRow(i, 'quantity', Number($event ?? 0))" />
-              </div>
-              <div class="col-span-4 sm:col-span-3">
-                <GlassInput :model-value="r.unitPrice" size="sm" type="number" placeholder="单价" @update:model-value="patchRow(i, 'unitPrice', Number($event ?? 0))" />
-              </div>
-              <div class="col-span-4 sm:col-span-3">
-                <GlassInput :model-value="r.unit" size="sm" placeholder="单位" @update:model-value="patchRow(i, 'unit', $event)" />
-              </div>
-              <div class="col-span-12 sm:col-span-3">
-                <GlassInput :model-value="r.spec" size="sm" placeholder="规格" @update:model-value="patchRow(i, 'spec', $event)" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <template #footer>
-        <GlassButton variant="ghost" @click="open = false">取消</GlassButton>
-        <GlassButton variant="primary" @click="save">创建采购单</GlassButton>
-      </template>
-    </GlassModal>
+    <PurchaseOrderSheet :open="open" :default-project-id="sel || ''" @close="open = false" @saved="load" />
   </div>
 </template>
