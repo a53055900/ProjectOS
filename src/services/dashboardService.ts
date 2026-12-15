@@ -4,6 +4,7 @@ import { toolService } from './toolService'
 import { materialService } from './materialService'
 import { delayService } from './delayService'
 import { isOverdue, TODAY } from '@/utils'
+import { cmpText } from '@/utils/sort'
 import { hideDemoEnabled, isDemoId } from '@/utils/demoData'
 import type { Priority, TodoItem } from '@/models'
 
@@ -72,12 +73,35 @@ export interface DashboardData {
   demo: { projects: number; hidden: boolean }
   trend: { date: string; hours: number }[]
   statusDist: { name: string; value: number }[]
+  /** 预警带：首屏最上面四条，回答“今天要不要处理” */
+  alerts: {
+    overduePayments: { count: number; amount: number; maxDays: number }
+    expiringContracts: { count: number; amount: number; expired: number }
+    pendingApprovals: { purchases: number; changes: number }
+    lowStock: number
+  }
+  /** 最近单据混流：采购 / 出入库 / 回款 按时间倒序 */
+  recentDocs: {
+    id: string
+    code: string
+    type: 'purchase' | 'in' | 'out' | 'pay'
+    label: string
+    amount: number
+    date: string
+    route: string
+  }[]
+  /** 近 6 个月回款：计划 vs 实收 */
+  paymentTrend: { month: string; plan: number; actual: number }[]
+  /** 项目毛利 TOP5（合同额 − 已录成本） */
+  marginTop: { projectId: string; name: string; rate: number; profit: number }[]
+  /** KPI 迷你趋势（近 6 个月） */
+  spark: { contract: number[]; received: number[]; projects: number[]; cost: number[] }
 }
 
 export const dashboardService = {
   /** 工作台总览 */
   async overview(): Promise<DashboardData> {
-    let [stats, tasks, reports, issues, projects, devices, costs, materials, stockTx, payments] = await Promise.all([
+    let [stats, tasks, reports, issues, projects, devices, costs, materials, stockTx, payments, contracts, purchases, changes, stockDocs] = await Promise.all([
       projectService.stats(),
       db.tasks.toArray(),
       db.reports.toArray(),
@@ -88,6 +112,10 @@ export const dashboardService = {
       db.materials.toArray(),
       db.stockTx.toArray(),
       db.payments.toArray(),
+      db.contracts.toArray(),
+      db.orders.toArray(),
+      db.changes.toArray(),
+      db.stockDocs.toArray(),
     ])
     // 演示数据隔离：打开开关后，demo- 项目及其关联记录不进任何统计
     const demoProjectIds = new Set(projects.filter((p) => isDemoId(p.id)).map((p) => p.id))
@@ -104,6 +132,10 @@ export const dashboardService = {
       materials = materials.filter(keep)
       stockTx = stockTx.filter(keep)
       payments = payments.filter(keep)
+      contracts = contracts.filter(keep)
+      purchases = purchases.filter(keep)
+      changes = changes.filter(keep)
+      stockDocs = stockDocs.filter(keep)
       stats = {
         total: projects.length,
         building: projects.filter((p) => p.status === 'building').length,
@@ -149,7 +181,124 @@ export const dashboardService = {
       { name: '已验收', value: stats.completed },
     ]
 
+    /* ---------- 首屏补充：预警 / 最近单据 / 回款趋势 / 毛利 / 迷你趋势 ---------- */
+    const projNameMap = new Map(projects.map((p) => [p.id, p.name]))
+    const months: string[] = []
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date()
+      d.setDate(1)
+      d.setMonth(d.getMonth() - i)
+      months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
+    }
+    const seriesOf = <T,>(rows: T[], dateOf: (r: T) => string | undefined, valOf: (r: T) => number) => {
+      const m = new Map<string, number>(months.map((k) => [k, 0]))
+      rows.forEach((r) => {
+        const k = String(dateOf(r) ?? '').slice(0, 7)
+        if (m.has(k)) m.set(k, (m.get(k) ?? 0) + valOf(r))
+      })
+      return months.map((k) => Math.round(m.get(k) ?? 0))
+    }
+
+    const openPay = payments.filter((p) => (p.received || 0) < p.amount)
+    const overduePay = openPay.filter((p) => p.planDate && p.planDate < today)
+    const overdueAmount = overduePay.reduce((a, p) => a + (p.amount - (p.received || 0)), 0)
+    const maxOverdueDays = overduePay.reduce(
+      (a, p) => Math.max(a, Math.round((Date.parse(today) - Date.parse(p.planDate)) / 86400000)),
+      0,
+    )
+    const horizon = new Date(Date.parse(today) + 30 * 86400000).toISOString().slice(0, 10)
+    const liveContracts = contracts.filter((c) => !['settled', 'terminated'].includes(c.status))
+    const expiringContracts = liveContracts.filter((c) => c.endDate && c.endDate >= today && c.endDate <= horizon)
+    const expiredContracts = liveContracts.filter((c) => c.endDate && c.endDate < today)
+    const alerts = {
+      overduePayments: { count: overduePay.length, amount: overdueAmount, maxDays: maxOverdueDays },
+      expiringContracts: {
+        count: expiringContracts.length,
+        amount: expiringContracts.reduce((a, c) => a + c.amount, 0),
+        expired: expiredContracts.length,
+      },
+      pendingApprovals: {
+        purchases: purchases.filter((p) => p.status === 'pending').length,
+        changes: changes.filter((c) => c.status === 'pending').length,
+      },
+      lowStock: lowStock.length,
+    }
+
+    const recentDocs: DashboardData['recentDocs'] = [
+      ...purchases.map((o) => ({
+        id: o.id,
+        code: o.code,
+        type: 'purchase' as const,
+        label: o.supplierName || '采购单',
+        amount: o.amount,
+        date: o.orderDate,
+        route: '/inventory?tab=purchases',
+      })),
+      ...stockDocs.map((d) => ({
+        id: d.id,
+        code: d.code,
+        type: (d.kind === 'in' ? 'in' : 'out') as 'in' | 'out',
+        label: d.projectId ? (projNameMap.get(d.projectId) ?? '项目用料') : d.kind === 'in' ? '大库入库' : '大库出库',
+        amount: d.amount || 0,
+        date: d.date,
+        route: '/inventory?tab=docs',
+      })),
+      ...payments
+        .filter((p) => p.receivedAt)
+        .map((p) => ({
+          id: p.id,
+          code: p.invoiceNo || '回款',
+          type: 'pay' as const,
+          label: `${projNameMap.get(p.projectId) ?? ''} 回款`.trim(),
+          amount: p.received || 0,
+          date: p.receivedAt ?? '',
+          route: '/contracts',
+        })),
+    ]
+      .sort((a, b) => cmpText(b.date, a.date))
+      .slice(0, 6)
+
+    const paymentTrend = months.map((m) => {
+      const plan = payments
+        .filter((p) => String(p.planDate || '').slice(0, 7) === m)
+        .reduce((a, p) => a + p.amount, 0)
+      const actual = payments.reduce((a, p) => {
+        const rs = p.receipts?.length ? p.receipts : [{ amount: p.received || 0, date: p.receivedAt || '' }]
+        return a + rs.filter((r) => String(r.date || '').slice(0, 7) === m).reduce((x, r) => x + (r.amount || 0), 0)
+      }, 0)
+      return { month: `${Number(m.slice(5))}月`, plan: Math.round(plan), actual: Math.round(actual) }
+    })
+
+    const costByProject = new Map<string, number>()
+    costs.forEach((c) => costByProject.set(c.projectId, (costByProject.get(c.projectId) ?? 0) + c.amount))
+    const marginTop = projects
+      .filter((p) => (p.contractAmount ?? 0) > 0)
+      .map((p) => {
+        const cost = costByProject.get(p.id) ?? 0
+        const profit = (p.contractAmount ?? 0) - cost
+        return {
+          projectId: p.id,
+          name: p.name,
+          rate: Math.round((profit / (p.contractAmount ?? 1)) * 1000) / 10,
+          profit: Math.round(profit),
+        }
+      })
+      .sort((a, b) => b.rate - a.rate)
+      .slice(0, 5)
+
+    const spark = {
+      contract: seriesOf(contracts, (c) => c.signDate, (c) => c.amount),
+      received: seriesOf(payments, (p) => p.receivedAt || p.planDate, (p) => p.received || 0),
+      projects: seriesOf(projects, (p) => p.startDate || p.createdAt, () => 1),
+      cost: seriesOf(costs, (c) => c.date, (c) => c.amount),
+    }
+
     return {
+      alerts,
+      recentDocs,
+      paymentTrend,
+      marginTop,
+      spark,
       stats: {
         total: stats.total,
         building: stats.building,

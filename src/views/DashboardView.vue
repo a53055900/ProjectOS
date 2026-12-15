@@ -84,11 +84,140 @@ const remain = computed(() => (project.value ? projectService.remainDays(project
 const stats = computed(() => {
   const d = data.value
   return [
-    { label: '项目总数', value: d?.stats.total ?? 0, unit: '个', hint: canView('cost') ? `合同总额 ${money(d?.stats.totalAmount ?? 0, true)}` : '在建与待开工', tone: 'accent' as const, icon: FolderKanban },
-    { label: '施工中', value: d?.stats.building ?? 0, unit: '个', hint: '正在现场作业', tone: 'teal' as const, icon: HardHat },
-    { label: '待验收', value: d?.stats.accepting ?? 0, unit: '个', hint: '等待甲方确认', tone: 'violet' as const, icon: ClipboardCheck },
-    { label: '延期项目', value: d?.stats.delayed ?? 0, unit: '个', hint: (d?.stats.delayed ?? 0) > 0 ? '需要关注' : '无延期风险', tone: (d?.stats.delayed ?? 0) > 0 ? ('risk' as const) : ('ok' as const), icon: CalendarClock },
+    { label: '项目总数', value: d?.stats.total ?? 0, unit: '个', hint: canView('cost') ? `合同总额 ${money(d?.stats.totalAmount ?? 0, true)}` : '在建与待开工', tone: 'accent' as const, icon: FolderKanban, spark: d?.spark.projects },
+    { label: '施工中', value: d?.stats.building ?? 0, unit: '个', hint: '正在现场作业', tone: 'teal' as const, icon: HardHat, spark: undefined },
+    { label: '待验收', value: d?.stats.accepting ?? 0, unit: '个', hint: '等待甲方确认', tone: 'violet' as const, icon: ClipboardCheck, spark: undefined },
+    { label: '延期项目', value: d?.stats.delayed ?? 0, unit: '个', hint: (d?.stats.delayed ?? 0) > 0 ? '需要关注' : '无延期风险', tone: (d?.stats.delayed ?? 0) > 0 ? ('risk' as const) : ('ok' as const), icon: CalendarClock, spark: undefined },
   ]
+})
+
+/* ---------- 预警带：首屏先回答「今天要不要动手」 ---------- */
+const alertTiles = computed(() => {
+  const a = data.value?.alerts
+  if (!a) return []
+  const tiles = [
+    {
+      key: 'pay',
+      show: canView('cost') || canView('contract'),
+      count: a.overduePayments.count,
+      label: '逾期回款',
+      desc: a.overduePayments.count
+        ? `最长逾期 ${a.overduePayments.maxDays} 天 · 未收 ${money(a.overduePayments.amount, true)}`
+        : '无逾期',
+      action: '去催收',
+      to: '/contracts',
+      icon: CalendarClock,
+      cls: 'border-risk/40 bg-risk/10 text-risk',
+    },
+    {
+      key: 'contract',
+      show: canView('contract'),
+      count: a.expiringContracts.count + a.expiringContracts.expired,
+      label: '合同到期',
+      desc: a.expiringContracts.expired
+        ? `已过期 ${a.expiringContracts.expired} 份，30 天内 ${a.expiringContracts.count} 份`
+        : `30 天内到期 ${a.expiringContracts.count} 份`,
+      action: '去续签',
+      to: '/contracts',
+      icon: ClipboardCheck,
+      cls: 'border-warn/40 bg-warn/10 text-warn',
+    },
+    {
+      key: 'approve',
+      show: canView('purchase') || canView('change'),
+      count: a.pendingApprovals.purchases + a.pendingApprovals.changes,
+      label: '待审批',
+      desc: `采购 ${a.pendingApprovals.purchases} · 变更 ${a.pendingApprovals.changes}`,
+      action: '去审批',
+      to: '/inventory?tab=purchases',
+      icon: ClipboardList,
+      cls: 'border-accent/40 bg-accent/10 text-accent',
+    },
+    {
+      key: 'stock',
+      show: canView('material'),
+      count: a.lowStock,
+      label: '低于安全库存',
+      desc: a.lowStock ? '影响现场领用，建议补货' : '库存充足',
+      action: '去补货',
+      to: '/inventory',
+      icon: PackagePlus,
+      cls: 'border-warn/40 bg-warn/10 text-warn',
+    },
+  ]
+  return tiles.filter((t) => t.show && t.count > 0)
+})
+
+/* ---------- 最近单据：采购 / 出入库 / 回款 混流 ---------- */
+const recentDocs = computed(() => data.value?.recentDocs ?? [])
+const DOC_META = {
+  purchase: { label: '采购', cls: 'bg-accent/12 text-accent' },
+  in: { label: '入库', cls: 'bg-ok/12 text-ok' },
+  out: { label: '出库', cls: 'bg-warn/12 text-warn' },
+  pay: { label: '回款', cls: 'bg-violet/12 text-violet' },
+} as const
+
+/* ---------- 资金视角两张图 ---------- */
+const paymentOption = computed(() => {
+  const rows = data.value?.paymentTrend ?? []
+  const wan = (v: number) => (v >= 10000 ? `${Math.round(v / 10000)}万` : String(v))
+  return {
+    grid: { left: 8, right: 12, top: 28, bottom: 4, containLabel: true },
+    tooltip: { trigger: 'axis' },
+    legend: { right: 0, top: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: chartTheme.value.textDim, fontSize: 10 } },
+    xAxis: {
+      type: 'category',
+      data: rows.map((r) => r.month),
+      axisLine: { lineStyle: { color: chartTheme.value.line } },
+      axisTick: { show: false },
+      axisLabel: { color: chartTheme.value.textDim, fontSize: 10 },
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: chartTheme.value.line } },
+      axisLabel: { color: chartTheme.value.textDim, fontSize: 10, formatter: wan },
+    },
+    series: [
+      { name: '计划回款', type: 'bar', barMaxWidth: 14, itemStyle: { color: 'rgba(10,132,255,0.35)', borderRadius: [4, 4, 0, 0] }, data: rows.map((r) => r.plan) },
+      { name: '实收', type: 'bar', barMaxWidth: 14, itemStyle: { color: '#30D158', borderRadius: [4, 4, 0, 0] }, data: rows.map((r) => r.actual) },
+    ],
+  }
+})
+
+const marginRows = computed(() => data.value?.marginTop ?? [])
+const marginOption = computed(() => {
+  const rows = [...marginRows.value].reverse()
+  return {
+    grid: { left: 8, right: 40, top: 8, bottom: 4, containLabel: true },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+    xAxis: {
+      type: 'value',
+      max: 100,
+      splitLine: { lineStyle: { color: chartTheme.value.line } },
+      axisLabel: { color: chartTheme.value.textDim, fontSize: 10, formatter: '{value}%' },
+    },
+    yAxis: {
+      type: 'category',
+      data: rows.map((r) => r.name),
+      axisLine: { lineStyle: { color: chartTheme.value.line } },
+      axisTick: { show: false },
+      axisLabel: { color: chartTheme.value.textDim, fontSize: 11, width: 96, overflow: 'truncate' },
+    },
+    series: [
+      {
+        type: 'bar',
+        barMaxWidth: 14,
+        data: rows.map((r) => ({
+          value: r.rate,
+          itemStyle: {
+            color: r.rate >= 25 ? '#30D158' : r.rate >= 10 ? '#0A84FF' : '#FF9F0A',
+            borderRadius: [0, 4, 4, 0],
+          },
+        })),
+        label: { show: true, position: 'right', color: chartTheme.value.textDim, fontSize: 10, formatter: '{c}%' },
+      },
+    ],
+  }
 })
 
 const todayCards = computed(() => {
@@ -121,9 +250,14 @@ const TABS = computed(() => [
   { id: 'sec-overview', label: '总览' },
   { id: 'sec-today', label: '现场' },
   { id: 'sec-finance', label: '经营' },
+  { id: 'sec-docs', label: '单据' },
   { id: 'sec-ops', label: '趋势' },
   { id: 'sec-reports', label: '日报' },
-].filter(t => t.id !== 'sec-finance' || canView('cost') || canView('device') || canView('material')))
+].filter(t => {
+  if (t.id === 'sec-finance') return canView('cost') || canView('device') || canView('material')
+  if (t.id === 'sec-docs') return canView('material') || canView('purchase') || canView('contract')
+  return true
+}))
 const activeTab = ref('sec-overview')
 function jumpTab(id: string) {
   activeTab.value = id
@@ -269,8 +403,8 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       </nav>
     </section>
     <section v-if="!loading && !error && canView('todo')" class="work-inbox">
-      <header><strong>待办提醒 · 全部项目</strong><button @click="router.push('/todos')">全部待办（{{todos.length}}） →</button></header>
-      <button v-for="item in todos.slice(0,3)" :key="item.id" class="inbox-row" @click="router.push(item.route || '/todos')"><span>{{labelOf(PRIORITY,item.priority)}}</span><strong>{{item.title}}</strong><small>{{item.desc}}</small><span>›</span></button>
+      <header><strong>待我处理 · 全部项目</strong><button @click="router.push('/todos')">全部待办（{{todos.length}}） →</button></header>
+      <button v-for="item in todos.slice(0,4)" :key="item.id" class="inbox-row" @click="router.push(item.route || '/todos')"><span>{{labelOf(PRIORITY,item.priority)}}</span><strong>{{item.title}}</strong><small>{{item.desc}}</small><span>›</span></button>
       <p v-if="!todos.length" class="py-2 text-sm text-ink-3">目前没有待办事项</p>
     </section>
     <div class="jump-links no-scrollbar -mt-1 mb-2 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-nv-2/70 p-1 pr-2">
@@ -348,6 +482,25 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
         </div>
       </div>
 
+      <!-- 0. 预警带：有就置顶，没事不占地方 -->
+      <section v-if="alertTiles.length" class="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="经营预警">
+        <button
+          v-for="a in alertTiles"
+          :key="a.key"
+          type="button"
+          class="focus-ring group flex items-center gap-2.5 rounded-[14px] border px-3 py-2.5 text-left transition-colors hover:brightness-105"
+          :class="a.cls"
+          @click="router.push(a.to)"
+        >
+          <component :is="a.icon" class="h-4 w-4 shrink-0" :stroke-width="1.9" />
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-[12.5px] font-medium">{{ a.label }} <span class="t-num">{{ a.count }}</span></span>
+            <span class="mt-0.5 block truncate text-[11.5px] opacity-80">{{ a.desc }}</span>
+          </span>
+          <span class="shrink-0 text-[11.5px] opacity-70 group-hover:opacity-100">{{ a.action }} ›</span>
+        </button>
+      </section>
+
       <!-- 1. 核心统计 -->
       <section id="sec-overview" class="scroll-mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <GlassStat
@@ -359,6 +512,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
           :hint="s.hint"
           :tone="s.tone"
           :icon="s.icon"
+          :spark="s.spark"
           :quiet="Number(s.value) === 0"
         />
       </section>
@@ -608,6 +762,32 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
         </GlassCard>
       </section>
 
+      <!-- 2.8 最近单据：采购/出入库/回款混流，比单看合同更贴现场 -->
+      <section v-if="recentDocs.length" id="sec-docs" class="mt-3 scroll-mt-4">
+        <GlassCard title="最近单据" subtitle="采购、出入库、回款按时间混排" padding="md">
+          <template #action>
+            <button type="button" class="text-[12px] text-accent transition-opacity hover:opacity-70" @click="router.push('/inventory')">
+              进库存中心
+            </button>
+          </template>
+          <ul class="grid gap-1.5">
+            <li v-for="d in recentDocs" :key="d.id + d.type">
+              <button
+                type="button"
+                class="focus-ring flex w-full items-center gap-2.5 rounded-[12px] px-2 py-2 text-left transition-colors hover:bg-nv-3"
+                @click="router.push(d.route)"
+              >
+                <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium" :class="DOC_META[d.type].cls">{{ DOC_META[d.type].label }}</span>
+                <span class="t-num shrink-0 text-[11.5px] text-ink-4">{{ fmtDate(d.date).slice(5) }}</span>
+                <span class="min-w-0 flex-1 truncate text-[12.5px] text-ink-1">{{ d.label }}</span>
+                <span class="t-num shrink-0 text-[12.5px]" :class="d.type === 'pay' ? 'text-ok' : 'text-ink-2'">{{ money(d.amount, true) }}</span>
+                <span class="shrink-0 text-[11px] text-ink-4">{{ d.code }}</span>
+              </button>
+            </li>
+          </ul>
+        </GlassCard>
+      </section>
+
       <!-- 3. 图表 + 待办 + 日报 -->
       <section id="sec-ops" class="mt-3 grid scroll-mt-4 gap-3">
         <div class="grid gap-3 sm:grid-cols-[1.35fr_1fr]">
@@ -622,6 +802,16 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
               </div>
               <div v-if="!topProjects.length" class="text-ink-2 text-[12px] py-4 text-center">暂无项目</div>
             </div>
+          </GlassCard>
+        </div>
+
+        <div v-if="canView('cost') || canView('contract')" class="grid gap-3 sm:grid-cols-[1.35fr_1fr]">
+          <GlassCard title="回款：计划 vs 实收" subtitle="近 6 个月，看钱有没有按计划回来">
+            <EChart :option="paymentOption" :height="196" />
+          </GlassCard>
+          <GlassCard title="项目毛利率 TOP5" subtitle="合同额 − 已录成本">
+            <EChart v-if="marginRows.length" :option="marginOption" :height="196" />
+            <GlassEmpty v-else compact text="暂无项目毛利数据" />
           </GlassCard>
         </div>
 
