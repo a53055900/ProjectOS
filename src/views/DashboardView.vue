@@ -501,6 +501,10 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
           <span class="shrink-0 text-[11.5px] opacity-70 group-hover:opacity-100">{{ a.action }} ›</span>
         </button>
       </section>
+      <p v-else class="mb-3 flex items-center gap-2 rounded-[14px] border border-ok/30 bg-ok/8 px-3 py-2 text-[12px] text-ok">
+        <span class="grid h-4 w-4 place-items-center rounded-full bg-ok/15">✓</span>
+        经营无异常：无逾期回款、无 30 天内到期合同、无待审批单据、无低于安全库存
+      </p>
 
       <!-- 1. 核心统计 -->
       <section id="sec-overview" class="scroll-mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
