@@ -9,6 +9,7 @@ import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassBadge from '@/components/glass/GlassBadge.vue'
 import GlassModal from '@/components/glass/GlassModal.vue'
 import { useAppStore } from '@/stores/app'
+import { ORG_NAME_MAX, sanitizeOrgName, useSettingsStore } from '@/stores/settings'
 import { useLookups } from '@/composables/useLookups'
 import { useToast } from '@/composables/useToast'
 import { usePermission } from '@/composables/usePermission'
@@ -34,6 +35,38 @@ const router = useRouter()
 const buildId = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev'
 const { projOptions } = useLookups()
 const { ok, err } = useToast()
+
+/* ---------- 公司信息（结算书抬头 / 页脚 / 用工对账单署名） ---------- */
+const settingsStore = useSettingsStore()
+const orgDraft = ref(app.settings.orgName)
+const orgSaving = ref(false)
+/** 输入不合法时给出即时提示；为空视为「正在编辑」，不提前报错 */
+const orgError = computed(() => (orgDraft.value.trim() ? (sanitizeOrgName(orgDraft.value) ? '' : `需 2–${ORG_NAME_MAX} 个字符`) : ''))
+const orgDirty = computed(() => sanitizeOrgName(orgDraft.value) !== app.settings.orgName)
+/** 其他端改了公司名（同步下来）时，未在编辑中的输入框跟着更新 */
+watch(
+  () => app.settings.orgName,
+  (v) => {
+    if (!orgSaving.value && !orgDirty.value) orgDraft.value = v
+  },
+)
+async function saveOrgName() {
+  const next = sanitizeOrgName(orgDraft.value)
+  if (!next) {
+    err(`公司名称需为 2–${ORG_NAME_MAX} 个字符`)
+    return
+  }
+  orgSaving.value = true
+  try {
+    await settingsStore.setOrgName(next)
+    orgDraft.value = next
+    ok('公司名称已保存，打印单据立即生效')
+  } catch (e) {
+    err((e as Error).message)
+  } finally {
+    orgSaving.value = false
+  }
+}
 
 /* ---------- 账号与登录 ---------- */
 const serverAccount = getStoredServerSession()
@@ -314,6 +347,34 @@ function fmtAt(ms: number) {
           <GlassButton variant="ghost" size="sm" block @click="logoutOpen = true">退出登录</GlassButton>
         </div>
       </div>
+    </GlassCard>
+
+    <!-- 公司信息 -->
+    <GlassCard
+      title="公司信息"
+      subtitle="用于工程结算书抬头与页脚、用工对账单署名；改完立刻生效，不用重发版本"
+      class="mb-3"
+    >
+      <div class="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        <GlassInput
+          v-model="orgDraft"
+          label="公司名称"
+          placeholder="例如：天讯未来科技开发有限公司"
+          :error="orgError"
+        />
+        <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+          <GlassButton variant="ghost" size="sm" block :disabled="!orgDirty || orgSaving" @click="orgDraft = app.settings.orgName">
+            还原
+          </GlassButton>
+          <GlassButton variant="primary" size="sm" block :loading="orgSaving" :disabled="!orgDirty || !!orgError" @click="saveOrgName">
+            保存
+          </GlassButton>
+        </div>
+      </div>
+      <p class="mt-2.5 rounded-[12px] bg-nv-1 px-3 py-2 text-[12px] leading-relaxed text-ink-3">
+        打印效果预览：<span class="font-medium text-ink-1">{{ sanitizeOrgName(orgDraft) || app.settings.orgName }}</span>
+        <span class="text-ink-3"> · 工程结算书</span>
+      </p>
     </GlassCard>
 
     <!-- 基本信息 -->

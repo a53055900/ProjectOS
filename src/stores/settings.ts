@@ -5,6 +5,7 @@ import { createRepository } from '@/services/base'
 import type { AppSettings } from '@/models'
 import type { Role } from '@/constants/permissions'
 import { getStoredServerSession } from '@/data/serverSession'
+import { sanitizeOrgName } from '@/utils/orgName'
 
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'app',
@@ -19,6 +20,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
 /** 历史公司名（改名前的旧值），用于 load 时一次性迁移 */
 const LEGACY_ORG_NAMES = ['哈尔滨鑫海智能科技有限公司']
+
+export { ORG_NAME_MAX, sanitizeOrgName } from '@/utils/orgName'
 
 /** 设置领域：全局配置 + 持久化 */
 export const useSettingsStore = defineStore('settings', () => {
@@ -90,10 +93,17 @@ export const useSettingsStore = defineStore('settings', () => {
     settings.value.currentRole = role
     await persist()
   }
+  async function setOrgName(name: string) {
+    const next = sanitizeOrgName(name)
+    if (next === null) throw new Error('公司名称需为 2–40 个字符')
+    if (next === settings.value.orgName) return
+    settings.value.orgName = next
+    await persist()
+  }
   async function setOperatorName(name: string) {
     settings.value.operatorName = name
     await persist()
   }
 
-  return { settings, load, persist, setCurrentProject, setTheme, toggleSidebar, setRole, setOperatorName }
+  return { settings, load, persist, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOperatorName }
 })
