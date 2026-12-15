@@ -184,6 +184,7 @@ const paymentOption = computed(() => {
   }
 })
 
+const paymentHasData = computed(() => (data.value?.paymentTrend ?? []).some((r) => r.plan > 0 || r.actual > 0))
 const marginRows = computed(() => data.value?.marginTop ?? [])
 const marginOption = computed(() => {
   const rows = [...marginRows.value].reverse()
@@ -807,7 +808,8 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
         <div v-if="canView('cost') || canView('contract')" class="grid gap-3 sm:grid-cols-[1.35fr_1fr]">
           <GlassCard title="回款：计划 vs 实收" subtitle="近 6 个月，看钱有没有按计划回来">
-            <EChart :option="paymentOption" :height="196" />
+            <EChart v-if="paymentHasData" :option="paymentOption" :height="196" />
+            <GlassEmpty v-else compact text="近 6 个月没有回款计划或实收记录" />
           </GlassCard>
           <GlassCard title="项目毛利率 TOP5" subtitle="合同额 − 已录成本">
             <EChart v-if="marginRows.length" :option="marginOption" :height="196" />

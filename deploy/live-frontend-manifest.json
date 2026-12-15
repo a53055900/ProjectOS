@@ -1,15 +1,15 @@
 {
- "capturedAt": "2026-12-16T03:17:41+08:00",
- "buildTime": "2026-12-16 03:17",
- "version": "v0.1.0-r78-373ab50",
- "commit": "373ab50",
- "indexHtmlSha256": "22ecf7fdf7b3c7acfcf9e2ed7f5d3abe3ab111dd5248268c01441265c12c41fa",
- "loginHtmlSha256": "e82c554c410288fb20f34f8b73f15ac25ee88917b4d6d3d7682c035214e5c810",
- "entryJs": "index-DpkvLKLU.js",
- "entryJsSha256": "76ce0a69e3946424d5b4a92ac7713b49bbed55ce2f2ca13c67a96cc7932e448f",
- "assetCount": 102,
- "jsCount": 93,
- "totalBytes": 4181577,
- "sourceNote": "线上产物对齐仓库 main（r78 / 373ab50）；Service Worker 已停用，发布不再留旧缓存壳",
- "archive": "/opt/projectos/releases/frontend-live-rc3-20261216.tar.gz（rc3 旧产物，回滚用）"
+  "capturedAt": "2026-12-16T04:25:00+08:00",
+  "buildTime": "2026-12-16 04:23",
+  "version": "v0.1.0-r81-48731a2",
+  "commit": "48731a2",
+  "indexHtmlSha256": "e5edd1abaef7c8840fe768a6ab140d999885507ae9f8f42dc51e892a1fd9c084",
+  "loginHtmlSha256": "e82c554c410288fb20f34f8b73f15ac25ee88917b4d6d3d7682c035214e5c810",
+  "entryJs": "index-DursPCD4.js",
+  "entryJsSha256": "bc1e651158e5dd62e8cb44b2d00f9b6feeff03ed675572611ee4261758795227",
+  "assetCount": 102,
+  "jsCount": 93,
+  "totalBytes": 2935276,
+  "sourceNote": "工作台对标优化（预警带/最近单据/回款与毛利图）已上线，r81 / 48731a2",
+  "archive": "/opt/projectos/releases/frontend-live-rc3-20261216.tar.gz（rc3 旧产物，回滚用）"
 }
