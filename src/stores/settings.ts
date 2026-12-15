@@ -8,7 +8,7 @@ import { getStoredServerSession } from '@/data/serverSession'
 
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'app',
-  orgName: '哈尔滨鑫海智能科技有限公司',
+  orgName: '天讯未来科技开发有限公司',
   theme: 'system',
   currentProjectId: '',
   sidebarCollapsed: false,
@@ -16,6 +16,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   seededVersion: 1,
   currentRole: 'owner',
 }
+
+/** 历史公司名（改名前的旧值），用于 load 时一次性迁移 */
+const LEGACY_ORG_NAMES = ['哈尔滨鑫海智能科技有限公司']
 
 /** 设置领域：全局配置 + 持久化 */
 export const useSettingsStore = defineStore('settings', () => {
@@ -31,7 +34,20 @@ export const useSettingsStore = defineStore('settings', () => {
   async function load(): Promise<AppSettings | undefined> {
     const row = await repository.get('app')
     const cached = row?.value
-    return cached && typeof cached === 'object' ? (cached as AppSettings) : undefined
+    if (!cached || typeof cached !== 'object') return undefined
+    const value = cached as AppSettings
+    // 一次性品牌迁移：历史数据（本机 Dexie / 服务端 settings）里仍是旧公司名时升级为新名称。
+    // 放在 load 里而不是只改默认值，是因为 init() 用「已存配置覆盖默认值」，
+    // 老设备上那份旧配置会把新默认值盖掉。
+    if (LEGACY_ORG_NAMES.includes(value.orgName)) {
+      value.orgName = DEFAULT_SETTINGS.orgName
+      try {
+        await repository.update('app', { id: 'app', key: 'app', value } as never)
+      } catch (e) {
+        console.warn('[settings] 公司名迁移落库失败，本次先按新名称显示', e)
+      }
+    }
+    return value
   }
 
   /**

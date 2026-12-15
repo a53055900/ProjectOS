@@ -381,7 +381,7 @@ export async function generateDemoData(): Promise<void> {
           name: s.name,
           code: `PRJ-2026-${String(pi + 1).padStart(3, '0')}`,
           customer: s.customer,
-          contractor: '哈尔滨鑫海智能科技有限公司',
+          contractor: '天讯未来科技开发有限公司',
           ownerId: owner.id,
           contactIds: projectContacts.map((c) => c.id),
           category: s.category,
