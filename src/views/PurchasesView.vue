@@ -14,6 +14,7 @@ import GlassModal from '@/components/glass/GlassModal.vue'
 import GlassStat from '@/components/glass/GlassStat.vue'
 import { purchaseService } from '@/services/purchaseService'
 import { materialService } from '@/services/materialService'
+import { barcodeService } from '@/services/barcodeService'
 import { bomService } from '@/services/bomService'
 import { useLookups } from '@/composables/useLookups'
 import { useAppStore } from '@/stores/app'
@@ -137,6 +138,48 @@ function openCreate() {
   }
   rows.value = [blankRow()]
   open.value = true
+}
+
+/** 扫码加明细：命中物料 → 填名称/规格/单位/单价，数量取「每码件数」，之后可手改 */
+const scan = ref('')
+const scanning = ref(false)
+
+async function scanAdd() {
+  const key = scan.value.trim()
+  if (!key || scanning.value) return
+  scanning.value = true
+  try {
+    const hit = await barcodeService.resolve(key)
+    if (!hit) {
+      toast.warn(`没找到条码「${key}」`, '到 库存中心 → 物料档案 → 条码 里登记')
+      scan.value = ''
+      return
+    }
+    const m = hit.material
+    const price = m.refPrice ?? m.unitPrice ?? 0
+    const idx = rows.value.findIndex((r) => r.materialId === m.id)
+    if (idx >= 0) {
+      const row = rows.value[idx]!
+      patchRow(idx, 'quantity', Number(row.quantity ?? 0) + hit.qty)
+    } else {
+      const filled: Partial<PurchaseOrderItem> = {
+        materialId: m.id,
+        name: m.name,
+        spec: m.spec ?? '',
+        unit: m.unit || '台',
+        quantity: hit.qty,
+        unitPrice: price,
+        receivedQty: 0,
+      }
+      const emptyIdx = rows.value.findIndex((r) => !r.name?.trim() && !r.materialId)
+      if (emptyIdx >= 0) rows.value = rows.value.map((r, i) => (i === emptyIdx ? { ...r, ...filled } : r))
+      else rows.value = [...rows.value, filled]
+    }
+    toast.ok('已加入明细', `${m.name}${hit.kind === 'box' ? ` ×${hit.qty}` : ''}`)
+    scan.value = ''
+  } finally {
+    scanning.value = false
+  }
 }
 
 function blankRow(): Partial<PurchaseOrderItem> {
@@ -374,9 +417,21 @@ const matOptions = computed(() => materials.value.map((m) => ({ value: m.id, lab
       </div>
 
       <div class="mt-4">
-        <div class="mb-2 flex items-center justify-between">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
           <p class="text-[13px] font-medium text-ink-1">采购明细</p>
           <GlassButton size="sm" variant="secondary" @click="rows.push(blankRow())">添加行</GlassButton>
+        </div>
+        <div class="mb-2">
+          <GlassInput
+            v-model="scan"
+            type="search"
+            size="sm"
+            placeholder="扫码枪扫条码 / 输物料编码后回车，自动加一行（数量可再手改）"
+            @enter="scanAdd"
+          />
+          <p class="mt-1 text-[11.5px] text-ink-4">
+            扫箱码会按整箱数量带入；同一物料重复扫，数量自动累加，觉得多了直接改下面的数量即可
+          </p>
         </div>
         <div class="space-y-2">
           <div v-for="(r, i) in rows" :key="i" class="space-y-2 rounded-[16px] bg-nv-1 p-2.5">
