@@ -79,13 +79,21 @@ app.config.errorHandler = (err, _instance, info) => {
 
 app.mount('#app')
 
-/* 离线壳：注册 Service Worker，断网时仍能打开应用外壳（数据仍走索引库/离线队列） */
+/* Service Worker 已停用（2026-12-16）：iOS Safari 上 SW 内部 fetch 不认自签证书例外，
+ * 拦截导航后返回 null 会让整站白屏（FetchEvent.respondWith ... Returned response is null）；
+ * 且发版整体替换 assets 哈希，旧缓存壳会指向已删除文件。
+ * 这里主动做一次清理：注销遗留 SW、清空缓存，之后全部请求直接走网络。 */
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('./sw.js')
-      // 手机端常驻标签页会长期用旧外壳：注册完主动查一次更新，拿到新版立即接管
-      .then((reg) => reg.update().catch(() => undefined))
-      .catch(() => undefined)
+  window.addEventListener('load', async () => {
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations()
+      await Promise.all(regs.map((r) => r.unregister()))
+      if (typeof caches !== 'undefined') {
+        const keys = await caches.keys()
+        await Promise.all(keys.map((k) => caches.delete(k)))
+      }
+    } catch {
+      /* 清理失败不影响正常使用 */
+    }
   })
 }
