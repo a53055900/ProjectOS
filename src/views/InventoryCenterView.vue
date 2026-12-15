@@ -262,7 +262,7 @@ async function backfillLedger(materialId?: string) {
       </template>
     </PageHeader>
 
-    <div class="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       <GlassCard padding="md">
         <p class="text-[12px] text-ink-3">中心大库</p>
         <p class="t-num mt-1 text-[20px] font-semibold text-ink-1">{{ money(main?.amount ?? 0) }}</p>

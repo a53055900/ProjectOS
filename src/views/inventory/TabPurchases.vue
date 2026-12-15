@@ -62,6 +62,17 @@ const returnForm = ref({
   remark: '',
 })
 
+/** 采购单状态中文（原列表直接显示 received 这类英文枚举） */
+const ORDER_STATUS: Record<string, string> = {
+  draft: '草稿',
+  pending: '待审批',
+  approved: '已审批',
+  ordered: '已下单',
+  partial: '部分到货',
+  received: '已到货',
+  canceled: '已取消',
+}
+
 const supplierOptions = computed(() => {
   const set = new Map<string, string>()
   for (const p of payables.value) if (p.supplierId) set.set(p.supplierId, p.supplierName)
@@ -272,7 +283,11 @@ async function submitReturn() {
               <td class="t-num py-2 pr-3 text-ink-3">{{ o.orderDate }}</td>
               <td class="t-num py-2 pr-3 text-right">{{ money(o.amount) }}</td>
               <td class="py-2 pr-3">
-                <GlassBadge :label="o.status" tone="accent" size="xs" />
+                <GlassBadge
+                  :label="ORDER_STATUS[o.status] ?? o.status"
+                  :tone="o.status === 'received' ? 'ok' : o.status === 'partial' ? 'warn' : 'accent'"
+                  size="xs"
+                />
               </td>
               <td class="py-2">
                 <GlassButton size="xs" variant="ghost" @click="openReturn(o)">退货</GlassButton>

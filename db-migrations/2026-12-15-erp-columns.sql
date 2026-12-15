@@ -35,9 +35,9 @@ CREATE TABLE IF NOT EXISTS supplierPayments (
   voucherId   TEXT,
   operator    TEXT,
   remark      TEXT,
+  deletedAt   TEXT,
   createdAt   TEXT,
-  updatedAt   TEXT,
-  version     INTEGER
+  updatedAt   TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_supplierPayments_supplierId ON supplierPayments(supplierId);
 CREATE INDEX IF NOT EXISTS idx_supplierPayments_orderId    ON supplierPayments(orderId);
