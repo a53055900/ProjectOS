@@ -282,6 +282,13 @@ export const TABLES: TableDef[] = [
     ],
   },
   {
+    name: 'materialBarcodes',
+    resource: 'material-barcodes',
+    tier: 'T3',
+    indexes: [['code'], ['materialId'], ['kind']],
+    cols: [t('materialId'), t('code'), t('kind'), r('qtyPerCode'), t('deviceId'), t('remark')],
+  },
+  {
     name: 'supplierPayments',
     resource: 'supplier-payments',
     tier: 'T3',

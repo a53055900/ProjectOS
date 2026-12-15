@@ -29,6 +29,7 @@ export const TABLE_RESOURCE: Record<string, string> = {
   stockTx: 'stock-tx',
   stockDocs: 'stock-docs',
   supplierPayments: 'supplier-payments',
+  materialBarcodes: 'material-barcodes',
   devices: 'devices',
   tools: 'tools',
   reports: 'reports',

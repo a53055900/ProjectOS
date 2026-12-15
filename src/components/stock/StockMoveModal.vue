@@ -17,6 +17,7 @@ import GlassBadge from '@/components/glass/GlassBadge.vue'
 import { db } from '@/database'
 import { cmpText } from '@/utils/sort'
 import { inventoryService, type MoveMode } from '@/services/inventoryService'
+import { barcodeService } from '@/services/barcodeService'
 import { useAppStore } from '@/stores/app'
 import { useToast } from '@/composables/useToast'
 import { money, n2 } from '@/utils'
@@ -163,29 +164,38 @@ function removeRow(i: number) {
 }
 
 /** 扫码/手输：按条码或编码精确命中；已存在就数量 +1 */
-function scanHit() {
+/**
+ * 扫码入行：匹配规则统一交给 barcodeService.resolve()
+ * （对照表 → 老条码 → 编码 → 设备机身码 → 编码后缀），
+ * 箱码会自动按「每码数量」带出件数，扫到机身码会提示是哪一台。
+ */
+async function scanHit() {
   const key = scan.value.trim()
   if (!key) return
-  const hit =
-    materials.value.find((m) => m.barcode && m.barcode === key) ||
-    materials.value.find((m) => m.code.toUpperCase() === key.toUpperCase()) ||
-    materials.value.find((m) => m.code.toUpperCase().endsWith(key.toUpperCase()))
+  const hit = await barcodeService.resolve(key)
   if (!hit) {
-    toast.warn(`没找到条码/编码「${key}」对应的物料`)
+    toast.warn(`没找到条码「${key}」`, '到 库存中心 → 物料档案 → 条码 里登记一下即可')
     scan.value = ''
     return
   }
-  const exist = rows.value.find((r) => r.materialId === hit.id)
+  const exist = rows.value.find((r) => r.materialId === hit.materialId)
   if (exist) {
-    exist.quantity = String((Number(exist.quantity) || 0) + 1)
+    exist.quantity = String((Number(exist.quantity) || 0) + hit.qty)
   } else {
     const empty = rows.value.find((r) => !r.materialId)
     const row = empty ?? blankRow()
-    row.materialId = hit.id
-    row.quantity = '1'
+    row.materialId = hit.materialId
+    row.quantity = String(hit.qty)
     if (!empty) rows.value.push(row)
   }
-  toast.ok(`已加入`, `${hit.name}（${hit.unit}）`)
+  const m = hit.material
+  const extra =
+    hit.kind === 'box'
+      ? `箱码 ×${hit.qty}${m.unit}`
+      : hit.deviceCode
+        ? `机身码 → ${hit.deviceCode}`
+        : `${m.unit}`
+  toast.ok(`已加入`, `${m.name}（${extra}）`)
   scan.value = ''
 }
 

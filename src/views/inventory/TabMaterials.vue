@@ -16,10 +16,20 @@ import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import { db, saveBlob, fetchBlob } from '@/database'
 import { materialService } from '@/services/materialService'
 import { applyMaterialImport, exportMaterialTemplate, exportMaterials, parseMaterialFile } from '@/services/materialIO'
+import { barcodeService } from '@/services/barcodeService'
 import { useToast } from '@/composables/useToast'
 import { money } from '@/utils'
 import { cmpText } from '@/utils/sort'
-import { MATERIAL_CATEGORIES, isMaterialEnabled, isTrackedMaterial, type Material } from '@/models'
+import {
+  BARCODE_KIND_OPTIONS,
+  MATERIAL_CATEGORIES,
+  barcodeKindLabel,
+  isMaterialEnabled,
+  isTrackedMaterial,
+  type Material,
+  type MaterialBarcode,
+  type MaterialBarcodeKind,
+} from '@/models'
 
 const toast = useToast()
 
@@ -49,6 +59,47 @@ const page = ref({
   imageId: '',
 })
 const imgUrl = ref('')
+
+/* ---------- 条码对照（一个物料多个码） ---------- */
+const codeTab = ref({ open: false, materialId: '', materialName: '', unit: '' })
+const codeList = ref<MaterialBarcode[]>([])
+const codeForm = ref({ code: '', kind: 'sku' as MaterialBarcodeKind, qtyPerCode: '' as number | string, remark: '' })
+
+async function openCodes(m: Material) {
+  codeTab.value = { open: true, materialId: m.id, materialName: m.name, unit: m.unit }
+  codeForm.value = { code: '', kind: 'sku', qtyPerCode: '', remark: '' }
+  await loadCodes()
+}
+
+async function loadCodes() {
+  codeList.value = await barcodeService.listByMaterial(codeTab.value.materialId)
+}
+
+async function addCode() {
+  if (!codeForm.value.code.trim()) {
+    toast.warn('先扫或输入一个条码')
+    return
+  }
+  try {
+    await barcodeService.add({
+      materialId: codeTab.value.materialId,
+      code: codeForm.value.code,
+      kind: codeForm.value.kind,
+      qtyPerCode: Number(codeForm.value.qtyPerCode) || 1,
+      remark: codeForm.value.remark || undefined,
+    })
+    toast.ok('条码已登记', codeForm.value.code.trim())
+    codeForm.value = { code: '', kind: 'sku', qtyPerCode: '', remark: '' }
+    await loadCodes()
+  } catch (e) {
+    toast.warn(e instanceof Error ? e.message : '登记失败')
+  }
+}
+
+async function removeCode(c: MaterialBarcode) {
+  await barcodeService.removeCode(c.id)
+  await loadCodes()
+}
 
 const cats = computed(() => {
   const set = new Set<string>(MATERIAL_CATEGORIES)
@@ -122,6 +173,19 @@ async function save() {
   if (!page.value.code.trim() || !page.value.name.trim()) {
     toast.warn('编码和名称必填')
     return
+  }
+  const barcode = page.value.barcode.trim()
+  if (barcode) {
+    const other = list.value.find((m) => m.id !== page.value.id && (m.barcode ?? '').trim() === barcode)
+    if (other) {
+      toast.warn(`条码「${barcode}」已被「${other.name}」占用`, '一个条码只能对应一个物料，否则扫出来会认错货')
+      return
+    }
+    const taken = await barcodeService.occupiedBy(barcode)
+    if (taken) {
+      toast.warn(`条码「${barcode}」已在条码对照里挂了「${taken.label}」`)
+      return
+    }
   }
   const dup = list.value.find((m) => m.code === page.value.code.trim() && m.id !== page.value.id)
   if (dup) {
@@ -279,6 +343,7 @@ watch(
               </td>
               <td class="py-2">
                 <div class="flex gap-1">
+                  <GlassButton size="xs" variant="ghost" @click="openCodes(m)">条码</GlassButton>
                   <GlassButton size="xs" variant="ghost" @click="openForm(m)">编辑</GlassButton>
                   <GlassButton size="xs" variant="ghost" @click="toggleEnabled(m)">
                     {{ isMaterialEnabled(m) ? '停用' : '启用' }}
@@ -366,6 +431,59 @@ watch(
           <GlassButton size="sm" variant="primary" @click="save">保存</GlassButton>
         </div>
       </template>
+    </GlassModal>
+
+    <GlassModal
+      :open="codeTab.open"
+      :title="`条码对照 · ${codeTab.materialName}`"
+      subtitle="一个物料可以挂多个码：商品码按件、箱码按整箱、机身码指向具体那一台"
+      width="620px"
+      @close="codeTab.open = false"
+    >
+      <div class="mb-3 rounded-[14px] border border-glass-line bg-nv-1/60 p-3">
+        <div class="grid gap-2 sm:grid-cols-[1.4fr_1fr_0.8fr]">
+          <GlassField label="条码">
+            <GlassInput v-model="codeForm.code" placeholder="扫码枪扫一下，或手输" @enter="addCode" />
+          </GlassField>
+          <GlassField label="类型">
+            <GlassInput
+              :model-value="codeForm.kind"
+              :options="BARCODE_KIND_OPTIONS.map((o) => ({ value: o.value, label: o.label }))"
+              @update:model-value="(v) => (codeForm.kind = String(v ?? 'sku') as MaterialBarcodeKind)"
+            />
+          </GlassField>
+          <GlassField label="每码件数">
+            <GlassInput
+              v-model="codeForm.qtyPerCode"
+              type="number"
+              :disabled="codeForm.kind !== 'box'"
+              :placeholder="codeForm.kind === 'box' ? '整箱数量' : '1'"
+            />
+          </GlassField>
+        </div>
+        <div class="mt-2 flex items-center justify-between gap-2">
+          <p class="text-[11.5px] text-ink-4">
+            {{ BARCODE_KIND_OPTIONS.find((o) => o.value === codeForm.kind)?.hint }}
+          </p>
+          <GlassButton size="sm" variant="primary" @click="addCode">登记条码</GlassButton>
+        </div>
+      </div>
+
+      <GlassEmpty v-if="!codeList.length" compact text="还没有登记条码" hint="只靠物料编码也能扫，但登记条码后可用厂家码 / 箱码" />
+      <ul v-else class="space-y-1.5">
+        <li
+          v-for="c in codeList"
+          :key="c.id"
+          class="flex items-center justify-between gap-2 rounded-[12px] border border-glass-line px-3 py-2 text-[12.5px]"
+        >
+          <span class="t-num min-w-0 truncate text-ink-1">{{ c.code }}</span>
+          <span class="flex shrink-0 items-center gap-2">
+            <GlassBadge :label="barcodeKindLabel(c.kind)" :tone="c.kind === 'box' ? 'violet' : c.kind === 'sn' ? 'teal' : 'accent'" size="xs" />
+            <span class="t-num text-ink-3">{{ c.kind === 'box' ? `×${c.qtyPerCode}` : '×1' }}</span>
+            <GlassButton size="xs" variant="ghost" @click="removeCode(c)">删除</GlassButton>
+          </span>
+        </li>
+      </ul>
     </GlassModal>
   </div>
 </template>

@@ -181,6 +181,15 @@ export const FIELD_LABELS: Record<TableName, Record<string, string>> = {
     voucher: '凭证号',
     remark: '备注',
   },
+  materialBarcodes: {
+    id: '编号',
+    materialId: '物料',
+    code: '条码',
+    kind: '码类型',
+    qtyPerCode: '每码数量',
+    deviceId: '设备',
+    remark: '备注',
+  },
   supplierPayments: {
     id: '编号',
     supplierId: '供应商',
@@ -526,6 +535,7 @@ export const TABLE_LABELS: Record<TableName, string> = {
   subcontractors: '分包商',
   laborEntries: '分包用工流水',
   supplierPayments: '供应商付款',
+  materialBarcodes: '物料条码',
   devices: '设备',
   tools: '工具',
   toolLoans: '工具借还',
