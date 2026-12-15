@@ -1,5 +1,6 @@
 import dayjs from 'dayjs'
 import * as XLSX from 'xlsx'
+import { getExportOrgName } from '@/utils/exporters'
 import { db } from '@/database'
 import { projectMetrics } from './project'
 import { money, n2, TODAY } from '@/utils'
@@ -176,7 +177,9 @@ export async function exportMonthlyReport(projectId: string, month?: string): Pr
   if (!r) throw new Error('项目不存在')
   const wb = XLSX.utils.book_new()
 
+  const company = getExportOrgName()
   const head = [
+    ...(company ? [[company], []] : []),
     ['项目名称', r.project.name],
     ['项目编号', r.project.code],
     ['报告月份', r.month],
@@ -352,6 +355,7 @@ export async function exportProjectArchive(projectId: string): Promise<string> {
   XLSX.utils.book_append_sheet(
     wb,
     XLSX.utils.aoa_to_sheet([
+      ...(getExportOrgName() ? [[getExportOrgName()], []] : []),
       ['项目名称', project?.name ?? ''],
       ['项目编号', project?.code ?? ''],
       ['导出日期', TODAY()],

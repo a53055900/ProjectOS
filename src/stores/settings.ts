@@ -6,6 +6,7 @@ import type { AppSettings } from '@/models'
 import type { Role } from '@/constants/permissions'
 import { getStoredServerSession } from '@/data/serverSession'
 import { sanitizeOrgName } from '@/utils/orgName'
+import { setExportOrgName } from '@/utils/exporters'
 import { LOGO_MAX_BYTES, dataUrlBytes, formatBytes, isImageDataUrl } from '@/utils/logo'
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -40,6 +41,7 @@ export const useSettingsStore = defineStore('settings', () => {
     const cached = row?.value
     if (!cached || typeof cached !== 'object') return undefined
     const value = cached as AppSettings
+    setExportOrgName(value.orgName)
     // 一次性品牌迁移：历史数据（本机 Dexie / 服务端 settings）里仍是旧公司名时升级为新名称。
     // 放在 load 里而不是只改默认值，是因为 init() 用「已存配置覆盖默认值」，
     // 老设备上那份旧配置会把新默认值盖掉。
@@ -106,7 +108,10 @@ export const useSettingsStore = defineStore('settings', () => {
     if (!hydratePromise) {
       hydratePromise = load()
         .then((loaded) => {
-          if (loaded) settings.value = { ...DEFAULT_SETTINGS, ...loaded }
+          if (loaded) {
+            settings.value = { ...DEFAULT_SETTINGS, ...loaded }
+            setExportOrgName(settings.value.orgName)
+          }
         })
         .catch(() => undefined)
     }
@@ -134,6 +139,7 @@ export const useSettingsStore = defineStore('settings', () => {
     if (next === null) throw new Error('公司名称需为 2–40 个字符')
     if (next === settings.value.orgName) return
     settings.value.orgName = next
+    setExportOrgName(next)
     identityEdited = true
     await persist()
   }

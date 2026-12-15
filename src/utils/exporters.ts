@@ -100,6 +100,40 @@ export interface FilterItem {
   value: string
 }
 
+/**
+ * 导出表格的「出具单位」（公司名）。
+ * xlsx 社区版不支持往单元格里嵌图片，所以纸面 logo 在表格里用公司名代替。
+ * 由 settings store 在配置加载/变更时写入，导出函数直接读，调用方不用逐个传参。
+ */
+let exportOrgName = ''
+export function setExportOrgName(name: string | undefined): void {
+  exportOrgName = name?.trim() ?? ''
+}
+export function getExportOrgName(): string {
+  return exportOrgName
+}
+
+/**
+ * 「筛选条件」sheet 的行内容。
+ * 抽成纯函数是为了能单测：xlsx 社区版不能嵌图，公司名只能以文字行出现在表头。
+ */
+export function buildMetaRows(input: {
+  title: string
+  generatedAt: string
+  keyword?: string
+  filters: FilterItem[]
+  remark?: string
+  orgName?: string
+}): Record<string, unknown>[] {
+  return [
+    { 报表名称: input.title, 生成时间: input.generatedAt },
+    ...(input.orgName ? [{ 报表名称: '出具单位', 生成时间: input.orgName }] : []),
+    ...(input.keyword ? [{ 报表名称: '搜索关键字', 生成时间: input.keyword }] : []),
+    ...input.filters.map((f) => ({ 报表名称: f.label, 生成时间: f.value })),
+    ...(input.remark ? [{ 报表名称: '备注', 生成时间: input.remark }] : []),
+  ]
+}
+
 export interface ReportMeta {
   /** 报表中文名：员工花名册 / 设备库存 等 */
   title: string
@@ -145,12 +179,14 @@ export async function exportReport<T extends Record<string, unknown>>(opts: Repo
   const wb = XLSX.utils.book_new()
   for (const key of order) {
     if (key === 'meta') {
-      const metaRows: Record<string, unknown>[] = [
-        { 报表名称: opts.meta.title, 生成时间: generatedAt },
-        ...(opts.meta.keyword ? [{ 报表名称: '搜索关键字', 生成时间: opts.meta.keyword }] : []),
-        ...opts.meta.filters.map((f) => ({ 报表名称: f.label, 生成时间: f.value })),
-        ...(opts.meta.remark ? [{ 报表名称: '备注', 生成时间: opts.meta.remark }] : []),
-      ]
+      const metaRows = buildMetaRows({
+        title: opts.meta.title,
+        generatedAt,
+        keyword: opts.meta.keyword,
+        filters: opts.meta.filters,
+        remark: opts.meta.remark,
+        orgName: exportOrgName,
+      })
       const ws = XLSX.utils.json_to_sheet(metaRows)
       ;(ws as WsWithCols)['!cols'] = [{ wch: 18 }, { wch: 36 }]
       XLSX.utils.book_append_sheet(wb, ws, '筛选条件')

@@ -375,7 +375,7 @@ function toCsv(rows: (string | number)[][], name: string) {
 function exportLoginAudit() {
   if (!audit.value.length) return err('没有可导出的登录记录')
   toCsv(
-    [['时间', '账号', 'IP', '结果'], ...audit.value.map((r) => [new Date(r.at).toLocaleString('zh-CN'), r.username, r.ip, r.ok ? '成功' : '失败'])],
+    [['出具单位', app.settings.orgName], ['时间', '账号', 'IP', '结果'], ...audit.value.map((r) => [new Date(r.at).toLocaleString('zh-CN'), r.username, r.ip, r.ok ? '成功' : '失败'])],
     `登录审计-${new Date().toISOString().slice(0, 10)}.csv`,
   )
   ok('登录审计已导出')
@@ -387,6 +387,7 @@ async function exportOpsLog() {
     if (!rows.length) return err('还没有操作日志')
     toCsv(
       [
+        ['出具单位', app.settings.orgName],
         ['时间', '对象', '对象ID', '动作', '操作人', '变更前', '变更后'],
         ...rows.map((r) => [
           new Date(r.at).toLocaleString('zh-CN'),
