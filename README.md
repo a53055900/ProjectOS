@@ -59,3 +59,7 @@ npm run build && npm start
 ## 说明
 
 仓库不含真实生产凭据与业务数据库（`*.db`、`.env`、构建产物均已忽略）；`server/test` 中的口令仅为测试用例。
+
+## 代码同步
+
+云主机开发目录已配置提交后自动推送：`main` 分支的每次 `git commit` 都会在后台推送到 `origin`，日志见 `.git/github-sync.log`。未提交的改动不会同步，改动完成后请正常提交。
