@@ -207,7 +207,10 @@ export async function apiPost<T>(path: string, body?: unknown, headersInit?: Rec
         done()
         throw err
       }
-      throw new Error('尚未收到入账确认。请保持本页和单据内容不变，联网后再次确认。若已刷新，请先查单据。')
+      // tsconfig lib 低于 ES2022，无法用 Error 的 options 参数传 cause，改为挂属性保留原始异常
+      const wrapped = new Error('尚未收到入账确认。请保持本页和单据内容不变，联网后再次确认。若已刷新，请先查单据。')
+      Object.assign(wrapped, { cause: err })
+      throw wrapped
     }
   }
   return request<T>(path, {

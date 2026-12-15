@@ -89,7 +89,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: '客户管理', to: '/customers', icon: Building2, perm: 'customer' },
       { label: '合同回款', to: '/contracts', icon: FileSignature, perm: 'contract' },
-      { label: '采购管理', to: '/purchases', icon: ShoppingCart, perm: 'purchase' },
+      { label: '采购管理', to: '/inventory?tab=purchases', icon: ShoppingCart, perm: 'purchase' },
       { label: '项目成本', to: '/costs', icon: Wallet, perm: 'cost' },
       { label: '结算台账', to: '/settlement', icon: Receipt, perm: 'settlement' },
       { label: '分包用工', to: '/labor', icon: HardHat, perm: 'settlement' },

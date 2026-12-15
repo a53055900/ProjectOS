@@ -15,17 +15,24 @@ import GlassField from '@/components/glass/GlassField.vue'
 import GlassModal from '@/components/glass/GlassModal.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import PurchaseOrderSheet from '@/components/purchase/PurchaseOrderSheet.vue'
+import PointDelivery from '@/components/PointDelivery.vue'
 import { db } from '@/database'
 import { supplierPaymentService, type SupplierPayableRow } from '@/services/supplierPaymentService'
 import { inventoryService } from '@/services/inventoryService'
+import { purchaseService } from '@/services/purchaseService'
+import { apiPost } from '@/data/remote'
+import { usePermission } from '@/composables/usePermission'
+import { useReportFilter } from '@/composables/useReportFilter'
 import { useAppStore } from '@/stores/app'
 import { useToast } from '@/composables/useToast'
-import { money, TODAY } from '@/utils'
+import { money, n2, TODAY } from '@/utils'
 import { cmpText } from '@/utils/sort'
+import { Download, Truck } from '@lucide/vue'
 import {
   SUPPLIER_PAY_METHODS,
   type Material,
   type PurchaseOrder,
+  type PurchaseOrderItem,
   type SupplierPayment,
   type SupplierPayMethod,
 } from '@/models'
@@ -37,6 +44,7 @@ const payables = ref<SupplierPayableRow[]>([])
 const payments = ref<SupplierPayment[]>([])
 const orders = ref<PurchaseOrder[]>([])
 const materials = ref<Material[]>([])
+const itemsMap = ref<Record<string, PurchaseOrderItem[]>>({})
 const busy = ref(false)
 const createOpen = ref(false)
 
@@ -100,8 +108,118 @@ async function load() {
   payments.value = await supplierPaymentService.listBySupplier()
   orders.value = await db.orders.toArray()
   materials.value = (await db.materials.toArray()).sort((a, b) => cmpText(a.name, b.name))
+  const all = await purchaseService.allItems()
+  itemsMap.value = Object.fromEntries(orders.value.map((o) => [o.id, all.filter((i) => i.orderId === o.id)]))
 }
 onMounted(load)
+
+/* ---------------- 旧「采购管理」并入后的能力：审批 / 到货入库 / 导出 ---------------- */
+const { canEdit } = usePermission()
+
+/** 单据进度：已到货数量 / 计划数量 */
+function progressOf(o: PurchaseOrder): number {
+  const items = itemsMap.value[o.id] ?? []
+  const plan = items.reduce((a, i) => a + i.quantity, 0)
+  const got = items.reduce((a, i) => a + i.receivedQty, 0)
+  return plan > 0 ? n2((got / plan) * 100) : 0
+}
+
+const canReceive = (o: PurchaseOrder) =>
+  canEdit('purchase') && canEdit('material') && progressOf(o) < 100 && !['draft', 'pending', 'canceled'].includes(o.status)
+
+async function approve(o: PurchaseOrder, action: 'approve' | 'reject' = 'approve') {
+  if (o.pointSource) {
+    try {
+      await apiPost('/orders/decision', { projectId: o.projectId, id: o.id, action })
+      toast.ok(action === 'approve' ? '采购已批准' : '采购已驳回')
+      await load()
+    } catch (e) {
+      toast.warn(e instanceof Error ? e.message : '采购审批失败，请刷新核对')
+    }
+    return
+  }
+  await purchaseService.update(o.id, { status: 'approved', approvedAt: TODAY() })
+  toast.ok('已批准')
+  await load()
+}
+
+const receiving = ref(false)
+async function receiveAll(o: PurchaseOrder) {
+  if (receiving.value) return
+  receiving.value = true
+  try {
+    const pending = (itemsMap.value[o.id] ?? [])
+      .map((it) => ({ ...it, quantity: it.quantity - it.receivedQty }))
+      .filter((it) => it.quantity > 0)
+    if (!pending.length) {
+      toast.info('这单没有待入库数量')
+      return
+    }
+    const lines: (PurchaseOrderItem & { serials?: string[] })[] = []
+    for (const row of pending) {
+      if (['台', '套'].includes(row.unit)) {
+        const input = window.prompt(`${row.name} · ${row.quantity}${row.unit}，请输入厂家 SN，以空格或逗号分隔。暂未取得可留空。`, '')
+        if (input === null) return
+        lines.push({ ...row, serials: input.trim() ? input.trim().split(/[\s,，、;；]+/) : undefined })
+      } else lines.push(row)
+    }
+    await purchaseService.receiveLines(o.id, lines)
+    toast.ok('到货已登记，入库单已生成')
+    await load()
+  } catch (e) {
+    toast.warn(e instanceof Error ? e.message : '入库失败，请核对采购明细')
+  } finally {
+    receiving.value = false
+  }
+}
+
+const exp = useReportFilter<PurchaseOrder>({
+  title: '采购单',
+  source: () => recentOrders.value,
+  keyword: (row, kw) => [row.code, row.supplierName].some((v) => (v ?? '').toLowerCase().includes(kw)),
+  predicates: [],
+})
+
+async function doExport() {
+  const list = recentOrders.value
+  if (!list.length) {
+    toast.warn('没有采购单可导出')
+    return
+  }
+  const filename = await exp.exportToExcel(
+    (o) => {
+      const items = itemsMap.value[o.id] ?? []
+      return {
+        采购单号: o.code,
+        供应商: o.supplierName || '',
+        采购日期: o.orderDate,
+        预计到货: o.expectDate || '',
+        金额: o.amount,
+        状态: ORDER_STATUS[o.status] ?? o.status,
+        商品种类: items.length,
+        已到货金额: n2(items.reduce((a, i) => a + i.receivedQty * i.unitPrice, 0)),
+        到货率: `${progressOf(o)}%`,
+        备注: o.remark || '',
+      }
+    },
+    {
+      summary: [
+        {
+          张数: list.length,
+          采购总额: n2(list.reduce((a, o) => a + o.amount, 0)),
+          已到货金额: n2(
+            list.reduce(
+              (a, o) => a + (itemsMap.value[o.id] ?? []).reduce((s, i) => s + i.receivedQty * i.unitPrice, 0),
+              0,
+            ),
+          ),
+        },
+      ],
+      remark: `导出人 ${app.settings.operatorName || '系统'}`,
+    },
+  )
+  toast.ok('已导出', filename)
+}
 
 function openPay(row?: SupplierPayableRow) {
   payForm.value = {
@@ -271,8 +389,17 @@ async function submitReturn() {
 
     <GlassCard padding="lg">
       <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 class="text-[14px] font-semibold text-ink-1">采购单</h3>
-        <GlassButton size="sm" variant="secondary" @click="createOpen = true">新建采购单</GlassButton>
+        <div>
+          <h3 class="text-[14px] font-semibold text-ink-1">采购单</h3>
+          <p class="mt-0.5 text-[12px] text-ink-4">申请 → 审批 → 到货入库 → 付款 → 退货，都在这一页走完</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <PointDelivery step="purchase" @saved="load" />
+          <GlassButton size="sm" variant="secondary" @click="doExport">
+            <Download class="h-3.5 w-3.5" />导出 Excel
+          </GlassButton>
+          <GlassButton size="sm" variant="secondary" @click="createOpen = true">新建采购单</GlassButton>
+        </div>
       </div>
       <GlassEmpty v-if="!recentOrders.length" text="没有采购单" />
       <div v-else class="overflow-x-auto">
@@ -301,7 +428,24 @@ async function submitReturn() {
                 />
               </td>
               <td class="py-2">
-                <GlassButton size="xs" variant="ghost" @click="openReturn(o)">退货</GlassButton>
+                <div class="flex flex-wrap gap-1">
+                  <GlassButton
+                    v-if="canEdit('purchase') && o.status === 'pending'"
+                    size="xs"
+                    variant="ghost"
+                    @click="approve(o)"
+                  >批准</GlassButton>
+                  <GlassButton
+                    v-if="canEdit('purchase') && o.status === 'pending'"
+                    size="xs"
+                    variant="ghost"
+                    @click="approve(o, 'reject')"
+                  >驳回</GlassButton>
+                  <GlassButton v-if="canReceive(o)" size="xs" variant="ghost" @click="receiveAll(o)">
+                    <Truck class="h-3.5 w-3.5" />到货入库
+                  </GlassButton>
+                  <GlassButton size="xs" variant="ghost" @click="openReturn(o)">退货</GlassButton>
+                </div>
               </td>
             </tr>
           </tbody>

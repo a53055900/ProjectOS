@@ -134,7 +134,7 @@ async function load() {
       title: '采购单',
       desc: '采购单 · 供应商 · 采购日期',
       icon: ShoppingCart,
-      to: '/purchases',
+      to: '/inventory?tab=purchases',
       count: filteredPurchases.length,
       highlight: money(totalPurchase, true),
       tone: 'teal',

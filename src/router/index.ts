@@ -207,11 +207,10 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/CustomersView.vue'),
         meta: { title: '客户管理', perm: 'customer' },
       },
+      // 旧入口收敛：采购管理 → 库存中心「采购与应付」页签（保留 orderId 等深链参数）
       {
         path: 'purchases',
-        name: 'purchases',
-        component: () => import('@/views/PurchasesView.vue'),
-        meta: { title: '采购管理', perm: 'purchase' },
+        redirect: (to) => ({ path: '/inventory', query: { ...to.query, tab: 'purchases' } }),
       },
       {
         path: 'risks',

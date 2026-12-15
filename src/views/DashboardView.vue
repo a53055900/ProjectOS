@@ -188,14 +188,13 @@ const fieldLinks = computed(() => [
 const modes = computed(() => [
   { id:'site',label:'施工现场',links:fieldLinks.value },
   { id:'stock',label:'采购仓库',links:[
-    {label:'采购管理',to:'/purchases',icon:Truck,show:canView('purchase')},
     {label:'采购入库',to:'/inventory?new=in',icon:PackagePlus,show:canEdit('material')},
     {label:'调拨到项目',to:'/inventory?new=transfer',icon:Truck,show:canEdit('material')},
     {label:'设备台账',to:'/inventory?tab=devices',icon:Cpu,show:canView('material') && canView('device')},
   ].filter(a=>a.show) },
   { id:'finance',label:'财务经营',links:[
     {label:'合同回款',to:'/contracts',icon:ClipboardList,show:canView('contract')},
-    {label:'采购应付',to:'/inventory?tab=purchases',icon:Truck,show:canView('purchase')&&canView('material')},
+    {label:'采购与应付',to:'/inventory?tab=purchases',icon:Truck,show:canView('purchase')&&canView('material')},
     {label:'项目成本',to:'/costs',icon:ListChecks,show:canView('cost')},
     {label:'结算台账',to:'/settlement',icon:FolderKanban,show:canView('settlement')},
   ].filter(a=>a.show) },
