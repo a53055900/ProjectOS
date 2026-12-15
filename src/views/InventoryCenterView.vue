@@ -5,7 +5,8 @@
  * 流程固定：采购入库 → 调拨到项目 → 项目领用（结转成本）→ 余料退回 → 项目仓归零。
  * 余额不是存出来的，是流水算出来的；因此这里只负责展示和对账，不直接改数字。
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
@@ -13,6 +14,11 @@ import GlassBadge from '@/components/glass/GlassBadge.vue'
 import GlassSegmented from '@/components/glass/GlassSegmented.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import StockMoveModal from '@/components/stock/StockMoveModal.vue'
+import TabMaterials from './inventory/TabMaterials.vue'
+import TabDevices from './inventory/TabDevices.vue'
+import TabPurchases from './inventory/TabPurchases.vue'
+import StockDocListPanel from '@/components/stock/StockDocListPanel.vue'
+import StockDocDetail from '@/components/stock/StockDocDetail.vue'
 import {
   inventoryService,
   type BalanceRow,
@@ -24,19 +30,39 @@ import { stockDocService } from '@/services/stockDocService'
 import { useAppStore } from '@/stores/app'
 import { useToast } from '@/composables/useToast'
 import { money } from '@/utils'
-import { WAREHOUSE_MAIN, projectIdOfWarehouse, projectWarehouse, type StockDoc } from '@/models'
+import { WAREHOUSE_MAIN, projectIdOfWarehouse, type StockDoc } from '@/models'
 
 const app = useAppStore()
 const toast = useToast()
+const route = useRoute()
+const router = useRouter()
 
-const tab = ref<'stock' | 'request' | 'docs' | 'summary' | 'aging'>('stock')
+/** 原「库存管理 / 物料档案」与「设备管理 / 设备台账」已并入本页，不再单独占菜单 */
+const tab = ref<'stock' | 'request' | 'docs' | 'summary' | 'aging' | 'materials' | 'devices' | 'purchases'>('stock')
 const TAB_OPTIONS = [
   { value: 'stock', label: '仓库与余额' },
   { value: 'request', label: '材料申请' },
   { value: 'docs', label: '单据流水' },
   { value: 'summary', label: '收发存汇总' },
   { value: 'aging', label: '库龄与台账' },
+  { value: 'materials', label: '物料档案' },
+  { value: 'devices', label: '设备台账' },
+  { value: 'purchases', label: '采购与应付' },
 ]
+/** 纯台账页签不需要「入库/调拨/领用」这些动作按钮，避免误操作 */
+const showMoveActions = computed(() => ['stock', 'request', 'docs'].includes(tab.value))
+
+/** 页签可深链：/inventory?tab=materials（旧 /materials、/devices 入口会 redirect 到这里） */
+const TAB_VALUES = new Set(TAB_OPTIONS.map((o) => o.value))
+function tabFromQuery() {
+  const q = String(route.query.tab ?? '')
+  if (TAB_VALUES.has(q)) tab.value = q as typeof tab.value
+}
+watch(() => route.query.tab, tabFromQuery, { immediate: true })
+watch(tab, (v) => {
+  if (route.query.tab === v) return
+  void router.replace({ path: route.path, query: { ...route.query, tab: v } })
+})
 
 const warehouses = ref<WarehouseInfo[]>([])
 const activeWh = ref<string>(WAREHOUSE_MAIN)
@@ -58,6 +84,34 @@ const modal = ref<{
   materialId: string
   maxQty: number
 }>({ open: false, mode: 'receive', projectId: '', requestId: '', materialId: '', maxQty: 0 })
+
+const docDetailOpen = ref(false)
+const docDetail = ref<StockDoc | null>(null)
+const projectNameOf = (id?: string) => app.projects.find((p) => p.id === id)?.name ?? ''
+
+function showDoc(doc: StockDoc) {
+  docDetail.value = doc
+  docDetailOpen.value = true
+}
+
+/** 作废不是删除：生成反向流水冲平库存，原单据留痕 */
+async function voidDoc(doc: StockDoc) {
+  try {
+    const updated = await stockDocService.voidDoc(doc.id, { operator: app.settings.operatorName || '系统' })
+    await reload()
+    toast.ok('已作废', `${doc.code} 已生成冲账流水，库存已回滚`)
+    if (docDetail.value?.id === doc.id) docDetail.value = updated
+  } catch (e) {
+    toast.error('作废失败', e instanceof Error ? e.message : '请稍后重试')
+  }
+}
+
+async function voidFromDetail() {
+  const doc = docDetail.value
+  if (!doc) return
+  docDetailOpen.value = false
+  await voidDoc(doc)
+}
 
 const activeInfo = computed(() => warehouses.value.find((w) => w.id === activeWh.value))
 const activeProjectId = computed(() => projectIdOfWarehouse(activeWh.value))
@@ -157,17 +211,6 @@ async function liquidateCurrent() {
   }
 }
 
-const docLabel: Record<string, string> = { in: '入库', out: '出库', transfer: '调拨', issue: '领用', return: '退库', request: '申请' }
-/** 单据动作名：退库与调拨共用 transfer 类型，看去向区分 */
-function docKindLabel(d: { kind: string; txType: string; toWhere?: string; code: string }): string {
-  if (d.kind === 'request') return '申请'
-  if (d.code.startsWith('PD-')) return '盘点'
-  if (d.txType === 'out' && d.toWhere === 'SCRAP') return '报废'
-  if (d.txType === 'transfer' && d.toWhere === WAREHOUSE_MAIN) return '退库'
-  if (d.txType === 'transfer' && (d.toWhere === 'REPAIR' || d.toWhere === 'DAMAGED')) return '退隔离'
-  return docLabel[d.txType] ?? d.txType
-}
-
 /** 隔离库存报废出账：第二步，仓库核对后核销 */
 async function scrapQuarantine(q: (typeof quarantine.value)[number]) {
   busy.value = true
@@ -207,37 +250,6 @@ async function backfillLedger(materialId?: string) {
   }
 }
 
-/** 单据去向：新单据直接读编码；改造前的老单据没有编码，按 kind 推导（入库进大库、领用/出库进消耗） */
-function docTo(d: { kind: string; txType: string; toWhere?: string }): string {
-  if (d.kind === 'request') return '待仓库实发'
-  if (d.toWhere) return whName(d.toWhere)
-  if (d.kind === 'in') return '中心大库'
-  if (d.txType === 'transfer') return '—'
-  return '项目消耗'
-}
-
-/** 单据来源仓：入库来自供应商，其余按 kind + 项目推导 */
-function docFrom(d: { kind: string; projectId?: string; toWhere?: string }): string {
-  if (d.kind === 'in') return '供应商'
-  const proj = d.projectId ? projectWarehouse(d.projectId) : ''
-  if (d.kind === 'transfer') {
-    // 退库/退隔离/报损都是「项目仓出」，其余（含按申请实发）才是「大库出」
-    const fromProject = d.toWhere === WAREHOUSE_MAIN || ['REPAIR', 'DAMAGED', 'SCRAP'].includes(d.toWhere ?? '')
-    return fromProject ? whName(proj) : '中心大库'
-  }
-  return whName(proj) || '中心大库'
-}
-function whName(id?: string): string {
-  if (!id) return '—'
-  if (id === WAREHOUSE_MAIN) return '中心大库'
-  if (id === 'SCRAP') return '报废'
-  if (id === 'CONSUME') return '项目消耗'
-  if (id === 'LOSS') return '盘亏'
-  if (id === 'REPAIR') return '待维修'
-  if (id === 'DAMAGED') return '已损坏'
-  const pid = projectIdOfWarehouse(id)
-  return app.projects.find((p) => p.id === pid)?.name ?? id
-}
 </script>
 
 <template>
@@ -286,13 +298,15 @@ function whName(id?: string): string {
 
     <div class="mb-3 flex flex-wrap items-center gap-2">
       <GlassSegmented v-model="tab" :options="TAB_OPTIONS" />
-      <span class="mx-1 h-4 w-px bg-nv-3" />
+      <span v-if="showMoveActions" class="mx-1 h-4 w-px bg-nv-3" />
+      <template v-if="showMoveActions">
       <GlassButton size="sm" variant="secondary" @click="open('request')">材料申请</GlassButton>
       <GlassButton size="sm" variant="secondary" @click="open('transfer')">调拨到项目</GlassButton>
       <GlassButton size="sm" variant="secondary" @click="open('issue')">项目领用</GlassButton>
       <GlassButton size="sm" variant="secondary" @click="open('return')">余料退回</GlassButton>
       <GlassButton size="sm" variant="ghost" @click="open('scrap')">报损</GlassButton>
       <GlassButton size="sm" variant="ghost" @click="open('stocktake')">盘点</GlassButton>
+      </template>
     </div>
 
     <!-- 仓库与余额 -->
@@ -436,37 +450,18 @@ function whName(id?: string): string {
       </GlassCard>
     </template>
 
-    <!-- 单据流水 -->
-    <GlassCard v-else-if="tab === 'docs'" title="库存单据" padding="lg">
-      <div class="overflow-x-auto">
-        <table class="w-full text-[13px]">
-          <thead>
-            <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
-              <th class="py-2 pr-3 font-medium">单号</th>
-              <th class="py-2 pr-3 font-medium">类型</th>
-              <th class="py-2 pr-3 font-medium">货从哪到哪</th>
-              <th class="py-2 pr-3 text-right font-medium">金额</th>
-              <th class="py-2 pr-3 font-medium">日期</th>
-              <th class="py-2 font-medium">经办</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="d in docs" :key="d.id" class="border-b border-glass-line/60">
-              <td class="t-num py-2 pr-3 text-ink-1">{{ d.code }}</td>
-              <td class="py-2 pr-3">
-                <GlassBadge :label="docKindLabel(d)" tone="accent" size="xs" />
-                <span v-if="d.voidedAt" class="ml-1 text-[11px] text-risk">已作废</span>
-              </td>
-              <td class="py-2 pr-3 text-ink-3">{{ docFrom(d) }} → {{ docTo(d) }}</td>
-              <td class="t-num py-2 pr-3 text-right text-ink-1">{{ money(d.amount) }}</td>
-              <td class="t-num py-2 pr-3 text-ink-3">{{ d.date }}</td>
-              <td class="py-2 text-ink-3">{{ d.operator }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p v-if="!docs.length" class="py-6 text-center text-[12px] text-ink-4">还没有单据，先点「采购入库」或「跑一遍演示链路」</p>
-    </GlassCard>
+    <!-- 单据流水（含搜索 / 类型筛选 / 详情 / 作废冲账） -->
+    <StockDocListPanel
+      v-else-if="tab === 'docs'"
+      :docs="docs"
+      :loading="busy"
+      :can-edit="true"
+      :project-name-of="projectNameOf"
+      @view="showDoc"
+      @create-in="open('receive')"
+      @create-out="open('issue')"
+      @void="voidDoc"
+    />
 
     <!-- 收发存汇总 -->
     <GlassCard v-else-if="tab === 'summary'" title="收发存汇总" padding="lg">
@@ -501,7 +496,7 @@ function whName(id?: string): string {
     </GlassCard>
 
     <!-- 库龄与台账 -->
-    <template v-else>
+    <template v-else-if="tab === 'aging'">
       <GlassCard title="库龄（大库）" padding="lg">
         <div v-if="aging.length" class="overflow-x-auto">
           <table class="w-full text-[13px]">
@@ -551,6 +546,17 @@ function whName(id?: string): string {
         </ul>
       </GlassCard>
     </template>
+
+    <!-- 物料档案（原「库存管理」入口） -->
+    <TabMaterials v-else-if="tab === 'materials'" />
+
+    <!-- 设备台账（原「设备管理」入口） -->
+    <TabDevices v-else-if="tab === 'devices'" />
+
+    <!-- 采购与应付 -->
+    <TabPurchases v-else-if="tab === 'purchases'" />
+
+    <StockDocDetail :open="docDetailOpen" :doc="docDetail" can-void @close="docDetailOpen = false" @void="voidFromDetail" />
 
     <StockMoveModal
       :open="modal.open"

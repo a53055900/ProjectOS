@@ -282,6 +282,16 @@ export const TABLES: TableDef[] = [
     ],
   },
   {
+    name: 'supplierPayments',
+    resource: 'supplier-payments',
+    tier: 'T3',
+    indexes: [['supplierId'], ['orderId'], ['projectId'], ['payDate']],
+    cols: [
+      t('supplierId'), t('supplierName'), t('orderId'), t('orderCode'), t('projectId'),
+      r('amount'), t('payDate'), t('method'), t('voucherId'), t('operator'), t('remark'),
+    ],
+  },
+  {
     name: 'devices',
     resource: 'devices',
     tier: 'T3',

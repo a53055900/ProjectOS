@@ -39,6 +39,7 @@ import type {
   WorkQuantity,
   WorkRecord,
   CheckIn,
+  SupplierPayment,
 } from '@/models'
 
 /**
@@ -116,6 +117,8 @@ export class AppDatabase extends Dexie {
   /* ---- v9 新增：分包用工台账 ---- */
   subcontractors!: Table<Subcontractor, string>
   laborEntries!: Table<LaborEntry, string>
+  /* ---- v10 新增：供应商付款记录 ---- */
+  supplierPayments!: Table<SupplierPayment, string>
 
   constructor(name = LEGACY_DATABASE_NAME) {
     super(name)
@@ -183,6 +186,10 @@ export class AppDatabase extends Dexie {
       subcontractors: 'id, name, kind, projectId, status, updatedAt',
       laborEntries: 'id, subcontractorId, projectId, type, date',
     })
+    // v10：供应商付款记录（采购应付款 —— 实际付款分开记）
+    this.version(10).stores({
+      supplierPayments: 'id, supplierId, orderId, projectId, payDate',
+    })
   }
 }
 
@@ -234,6 +241,8 @@ export const TABLE_NAMES = [
   /* v9 新增 */
   'subcontractors',
   'laborEntries',
+  /* v10 新增 */
+  'supplierPayments',
 ] as const
 
 export type TableName = (typeof TABLE_NAMES)[number]

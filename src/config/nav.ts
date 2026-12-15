@@ -7,7 +7,6 @@ import {
   Building2,
   ClipboardCheck,
   ClipboardList,
-  Cpu,
   FileSignature,
   HardHat,
   FolderKanban,
@@ -75,9 +74,8 @@ export const NAV_GROUPS: NavGroup[] = [
     title: '资源与交付',
     icon: Package,
     items: [
+      // 物料档案 / 设备台账 / 采购应付已并入库存中心页签，不再单独占菜单
       { label: '库存中心', to: '/inventory', icon: Boxes, perm: 'material' },
-      { label: '库存管理', to: '/materials', icon: Package, perm: 'material' },
-      { label: '设备管理', to: '/devices', icon: Cpu, perm: 'device' },
       { label: '工具管理', to: '/tools', icon: Wrench, perm: 'tool' },
       { label: '项目照片', to: '/photos', icon: ImageIcon, perm: 'photo' },
       { label: '项目资料', to: '/documents', icon: FolderOpen, perm: 'document' },

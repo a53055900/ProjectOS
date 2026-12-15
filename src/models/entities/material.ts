@@ -46,6 +46,8 @@ export const WAREHOUSE_SCRAP = 'SCRAP'
 export const WAREHOUSE_CONSUME = 'CONSUME'
 /** 盘亏出账点 */
 export const WAREHOUSE_LOSS = 'LOSS'
+/** 退回供应商（采购退货）：货离开公司账，总量减少 */
+export const WAREHOUSE_SUPPLIER = 'SUPPLIER'
 /** 隔离库存：退库时登记为待维修 / 已损坏，不得直接回到可用大库 */
 export const WAREHOUSE_REPAIR = 'REPAIR'
 export const WAREHOUSE_DAMAGED = 'DAMAGED'

@@ -24,6 +24,7 @@ import {
   WAREHOUSE_LOSS,
   WAREHOUSE_REPAIR,
   WAREHOUSE_DAMAGED,
+  WAREHOUSE_SUPPLIER,
   RETURN_CONDITION_OPTIONS,
   MATERIAL_CATEGORIES,
   isTrackedMaterial,
@@ -103,6 +104,7 @@ const KNOWN_POINTS = new Set([
   WAREHOUSE_LOSS,
   WAREHOUSE_REPAIR,
   WAREHOUSE_DAMAGED,
+  WAREHOUSE_SUPPLIER,
 ])
 
 /** 隔离库存（待维修 / 已损坏）：在账上不是「可用库存」，大库余额要扣掉 */
@@ -447,6 +449,39 @@ export const inventoryService = {
     // 损坏/待维修/报废仍属项目损耗，成本保留；只有正常可用回库才冲减
     if (condition === 'normal') await this.offsetIssueCost(projectId, doc)
     return doc
+  },
+
+  /**
+   * 采购退货：把货退给供应商，公司总库存减少（≠ 报废，是「物退回、钱冲抵」）。
+   *
+   * 与报损的区别：退货是正常商业行为，货还有价值，单价按原采购价；
+   * 报废是损失，计入项目成本。两者都减少总库存，但去向与账务含义不同。
+   */
+  async purchaseReturn(input: {
+    supplierId?: string
+    supplierName?: string
+    orderId?: string
+    orderCode?: string
+    projectId?: string
+    lines: MoveLineInput[]
+    operator?: string
+    remark?: string
+  }): Promise<StockDoc> {
+    const lines = await this.resolveLines(input.lines, WAREHOUSE_MAIN, true)
+    return stockDocService.create({
+      kind: 'out',
+      txType: 'out',
+      sourceType: 'manual',
+      toWhere: WAREHOUSE_SUPPLIER,
+      supplierId: input.supplierId,
+      supplierName: input.supplierName,
+      projectId: input.projectId,
+      date: TODAY(),
+      operator: input.operator ?? '库管',
+      purpose: '采购退货',
+      remark: input.remark ?? `退回供应商${input.supplierName ? ' · ' + input.supplierName : ''}`,
+      lines,
+    })
   },
 
   /**

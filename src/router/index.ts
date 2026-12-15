@@ -89,11 +89,10 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/EmployeeDetailView.vue'),
         meta: { title: '员工档案', perm: 'employee' },
       },
+      // 旧入口收敛：物料档案 → 库存中心「物料档案」页签（保留 query 以支持 ?txId= 深链）
       {
         path: 'materials',
-        name: 'materials',
-        component: () => import('@/views/MaterialsView.vue'),
-        meta: { title: '物资管理', perm: 'material' },
+        redirect: (to) => ({ path: '/inventory', query: { ...to.query, tab: 'materials' } }),
       },
       {
         path: 'inventory',
@@ -101,11 +100,10 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/InventoryCenterView.vue'),
         meta: { title: '库存中心', perm: 'material' },
       },
+      // 旧入口收敛：设备台账 → 库存中心「设备台账」页签（?new=1 仍会直接打开新增表单）
       {
         path: 'devices',
-        name: 'devices',
-        component: () => import('@/views/DevicesView.vue'),
-        meta: { title: '设备管理', perm: 'device' },
+        redirect: (to) => ({ path: '/inventory', query: { ...to.query, tab: 'devices' } }),
       },
       {
         path: 'tools',

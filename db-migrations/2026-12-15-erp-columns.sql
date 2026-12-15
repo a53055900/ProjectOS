@@ -21,6 +21,28 @@ ALTER TABLE stockDocs ADD COLUMN fromWhere TEXT;
 -- 4) 存量数据兜底：历史物料视为启用
 UPDATE materials SET enabled = 1 WHERE enabled IS NULL;
 
+-- 5) 供应商付款记录（采购退货/应付模块）：入库 ≠ 付款，付款单独记账
+CREATE TABLE IF NOT EXISTS supplierPayments (
+  id          TEXT PRIMARY KEY,
+  supplierId  TEXT,
+  supplierName TEXT NOT NULL,
+  orderId     TEXT,
+  orderCode   TEXT,
+  projectId   TEXT,
+  amount      REAL NOT NULL DEFAULT 0,
+  payDate     TEXT NOT NULL,
+  method      TEXT NOT NULL DEFAULT 'transfer',
+  voucherId   TEXT,
+  operator    TEXT,
+  remark      TEXT,
+  createdAt   TEXT,
+  updatedAt   TEXT,
+  version     INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_supplierPayments_supplierId ON supplierPayments(supplierId);
+CREATE INDEX IF NOT EXISTS idx_supplierPayments_orderId    ON supplierPayments(orderId);
+CREATE INDEX IF NOT EXISTS idx_supplierPayments_payDate    ON supplierPayments(payDate);
+
 COMMIT;
 
 -- 说明：

@@ -26,7 +26,7 @@ const props = withDefaults(
   { type: 'text', size: 'md', rows: 3 },
 )
 
-const emit = defineEmits<{ 'update:modelValue': [value: string | number | undefined]; blur: [] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string | number | undefined]; blur: []; enter: [] }>()
 
 function onBlur() {
   emit('blur')
@@ -125,6 +125,7 @@ function onChange(e: Event) {
         type === 'date' && !focused && 'text-transparent',
       ]"
       @input="onInput"
+      @keyup.enter="emit('enter')"
       @focus="focused = true"
       @blur="focused = false; onBlur()"
     />
