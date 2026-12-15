@@ -60,6 +60,14 @@ export const useSettingsStore = defineStore('settings', () => {
    */
   let lastPersisted = ''
 
+  /**
+   * 本会话是否亲手改过「公司名 / logo」。
+   * 这两个字段只在设置页改，其它页面（切项目、换主题、开关侧栏）也会 persist 整份配置；
+   * 如果这份快照是旧的（例如 GET 有 30 秒缓存、改之前就加载过），整份覆盖会把别人刚改的名字/logo 抹掉。
+   * 所以没亲手改过时，写入前先以服务端现有值为准。
+   */
+  let identityEdited = false
+
   async function persist() {
     // 员工端的界面筛选、当前项目等状态只属于本次会话；
     // 不向服务端 settings 写入，避免把员工误当成管理员修改系统配置。
@@ -69,7 +77,18 @@ export const useSettingsStore = defineStore('settings', () => {
       const snapshot = JSON.stringify(settings.value)
       if (snapshot === lastPersisted) return
       const existing = await repository.get('app')
-      const payload = { id: 'app', key: 'app', value: { ...settings.value } }
+      const value: AppSettings = { ...settings.value }
+      if (!identityEdited) {
+        // 没改过品牌信息：保留服务端最新值，避免旧快照把公司名/logo 覆盖成空
+        const serverValue = existing?.value as AppSettings | undefined
+        if (serverValue) {
+          if (serverValue.orgName) value.orgName = serverValue.orgName
+          if (serverValue.orgLogo) value.orgLogo = serverValue.orgLogo
+          else delete value.orgLogo
+        }
+      }
+      if (!value.orgLogo) delete value.orgLogo
+      const payload = { id: 'app', key: 'app', value }
       if (existing) await repository.update('app', payload as never)
       else await repository.create(payload as never)
       lastPersisted = snapshot
@@ -115,6 +134,7 @@ export const useSettingsStore = defineStore('settings', () => {
     if (next === null) throw new Error('公司名称需为 2–40 个字符')
     if (next === settings.value.orgName) return
     settings.value.orgName = next
+    identityEdited = true
     await persist()
   }
   async function setOrgLogo(logo?: string) {
@@ -122,6 +142,7 @@ export const useSettingsStore = defineStore('settings', () => {
     if (logo && !next) throw new Error(`Logo 需为图片且不超过 ${formatBytes(LOGO_MAX_BYTES)}`)
     if (next === settings.value.orgLogo) return
     settings.value.orgLogo = next
+    identityEdited = true
     await persist()
   }
   async function setOperatorName(name: string) {

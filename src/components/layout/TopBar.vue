@@ -67,7 +67,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 </script>
 
 <template>
-  <header class="relative z-20 flex h-16 shrink-0 items-center gap-2 border-b border-glass-line px-3 sm:px-4">
+  <header class="no-print relative z-20 flex h-16 shrink-0 items-center gap-2 border-b border-glass-line px-3 sm:px-4">
     <!-- 移动端菜单 -->
     <button
       type="button"

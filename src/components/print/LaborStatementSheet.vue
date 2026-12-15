@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import { rmbUpper } from '@/utils/rmb'
 import type { LaborEntry, Subcontractor } from '@/models'
 import { cmpText } from '@/utils/sort'
+import DocBrand from '@/components/print/DocBrand.vue'
 
 const props = defineProps<{
   sub: Subcontractor
@@ -71,8 +72,7 @@ const money = (n: number) => `¥${amt(n)}`
   <article class="doc-sheet">
     <header class="doc-head">
       <div>
-        <img v-if="orgLogo" :src="orgLogo" alt="公司 Logo" class="doc-logo" />
-        <p class="doc-org">{{ orgName }}</p>
+        <DocBrand :org-name="orgName" :org-logo="orgLogo" />
         <h1 class="doc-title">分包用工对账单</h1>
         <p class="doc-sub">按进度确认应付 · 按实付登记已付 · 差额即欠款</p>
       </div>
@@ -197,7 +197,6 @@ const money = (n: number) => `¥${amt(n)}`
 }
 
 .doc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.doc-logo { display: block; height: 34px; width: auto; max-width: 180px; object-fit: contain; margin-bottom: 6px; }
 .doc-org { font-size: 13px; letter-spacing: 0.08em; color: #333; }
 .doc-title { margin: 6px 0 4px; font-size: 26px; font-weight: 700; letter-spacing: 0.16em; }
 .doc-sub { font-size: 12px; color: #555; letter-spacing: 0.04em; }

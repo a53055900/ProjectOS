@@ -11,6 +11,7 @@ import { projectService } from '@/services/projectService'
 import { settlementService } from '@/services/settlementService'
 import { customerService } from '@/services/customerService'
 import { useSettingsStore } from '@/stores/settings'
+import DocBrand from '@/components/print/DocBrand.vue'
 import { useLookups } from '@/composables/useLookups'
 import { rmbUpper } from '@/utils/rmb'
 import type { Customer, Project, Settlement } from '@/models'
@@ -131,8 +132,7 @@ function back() {
     <article v-else class="doc-sheet">
       <header class="doc-head">
         <div>
-          <img v-if="settings.settings.orgLogo" :src="settings.settings.orgLogo" alt="公司 Logo" class="doc-logo" />
-          <p class="doc-org">{{ settings.settings.orgName }}</p>
+          <DocBrand />
           <h1 class="doc-title">工程结算书</h1>
           <p class="doc-sub">{{ scopeLabel }}</p>
         </div>
@@ -327,7 +327,6 @@ function back() {
 
 .doc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .fact-sub { display: block; font-style: normal; font-weight: 400; font-size: 10.5px; color: #666; margin-top: 2px; }
-.doc-logo { display: block; height: 34px; width: auto; max-width: 180px; object-fit: contain; margin-bottom: 6px; }
 .doc-org { font-size: 13px; letter-spacing: 0.08em; color: #333; }
 .doc-title { margin: 6px 0 4px; font-size: 26px; font-weight: 700; letter-spacing: 0.16em; }
 .doc-sub { font-size: 12px; color: #555; letter-spacing: 0.04em; }

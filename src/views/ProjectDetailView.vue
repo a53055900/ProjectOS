@@ -20,6 +20,7 @@ import { clamp, fmtDate, money } from '@/utils'
 import type { Project, ProjectStatus } from '@/models'
 import { ArrowLeft, Building2, CalendarClock, MapPin, UserRound } from '@lucide/vue'
 
+import DocBrand from '@/components/print/DocBrand.vue'
 import TabOverview from './project/TabOverview.vue'
 import TabProgress from './project/TabProgress.vue'
 import TabTasks from './project/TabTasks.vue'
@@ -65,7 +66,7 @@ const TABS = [
   { value: 'progress', label: '进度', comp: TabProgress },
   { value: 'task', label: '任务', comp: TabTasks },
   { value: 'member', label: '人员', comp: TabMembers },
-  { value: 'report', label: '日报', comp: TabReports },
+  { value: 'report', label: '报表', comp: TabReports },
   { value: 'material', label: '材料', comp: TabMaterials },
   { value: 'tool', label: '工具', comp: TabTools },
   { value: 'issue', label: '问题', comp: TabIssues },
@@ -146,10 +147,15 @@ watch(projectId, load)
     </div>
 
     <template v-else-if="project">
+      <!-- 打印/PDF 纸面抬头：屏幕上隐形，只出现在纸面上，保证任何单据都以公司 logo 开头 -->
+      <div class="print-only mb-2">
+        <DocBrand :subtitle="`${project.code} · ${project.name}`" />
+      </div>
+
       <!-- 返回 -->
       <button
         type="button"
-        class="focus-ring mb-3 inline-flex items-center gap-1.5 text-[12.5px] text-ink-3 transition-colors hover:text-ink-1"
+        class="focus-ring print-hidden mb-3 inline-flex items-center gap-1.5 text-[12.5px] text-ink-3 transition-colors hover:text-ink-1"
         @click="router.push('/projects')"
       >
         <ArrowLeft class="h-4 w-4" />项目管理
@@ -243,7 +249,7 @@ watch(projectId, load)
       </GlassCard>
 
       <!-- Tab 导航：吸顶，滚动时浮在内容之上 -->
-      <div class="ph-sticky -mx-1 mb-3 overflow-x-auto rounded-[14px] px-1 py-1.5 scroll-thin no-scrollbar" style="top: -1px">
+      <div class="ph-sticky print-hidden -mx-1 mb-3 overflow-x-auto rounded-[14px] px-1 py-1.5 scroll-thin no-scrollbar" style="top: -1px">
         <div class="flex flex-wrap items-center gap-2">
           <GlassSegmented v-model="tab" :options="PRIMARY_TABS.map((t) => ({ value: t.value, label: t.label }))" />
           <GlassButton size="sm" variant="ghost" @click="moreOpen = true">更多 ({{ MORE_TABS.length }})</GlassButton>
