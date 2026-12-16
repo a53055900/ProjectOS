@@ -140,6 +140,9 @@ async function doSave() {
         })
         await auditService.log({ entity: 'project', entityId: res.project.id, action: 'create', after: res.project.name })
         toast.ok('项目已创建', `含 ${res.tasks.length} 任务 · ${res.bomCount} 物料`)
+        // 建完必须刷新全局项目列表：侧栏「当前项目」和概览都读 app.projects，
+        // 只改 currentProjectId 而不重载，新项目在概览里会「消失」（历史 bug）。
+        await app.reloadProjects()
         await app.setCurrentProject(res.project.id)
         router.push(`/projects/${res.project.id}`)
         return
@@ -168,6 +171,7 @@ async function doSave() {
       } as Omit<Project, 'id' | 'createdAt' | 'updatedAt'>)
       await auditService.log({ entity: 'project', entityId: rec.id, action: 'create', after: rec.name })
       toast.ok('项目已创建', rec.name)
+      await app.reloadProjects()
       await app.setCurrentProject(rec.id)
       router.push(`/projects/${rec.id}`)
     } else {
