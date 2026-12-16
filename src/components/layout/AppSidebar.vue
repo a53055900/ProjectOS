@@ -163,7 +163,7 @@ function onNavClick() {
   if (!isSection.value) app.toggleMobileSidebar(false)
 }
 
-const isDemoCurrent = computed(() => isDemoId(app.settings.currentProjectId))
+const isDemoCurrent = computed(() => isDemoId(app.currentProject?.id))
 
 const projectOptions = computed(() => {
   const real = app.projects.filter((p) => !isDemoId(p.id)).map((p) => ({ value: p.id, label: p.name }))
@@ -207,7 +207,7 @@ function switchProject(id?: string | number) {
         <p class="mb-1.5 px-1 text-[12px] font-medium tracking-wide text-ink-4">当前项目</p>
         <GlassInput
           size="sm"
-          :model-value="app.settings.currentProjectId"
+          :model-value="app.currentProject?.id ?? ''"
           :options="projectOptions"
           @update:model-value="switchProject"
         />
