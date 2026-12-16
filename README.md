@@ -31,13 +31,13 @@
 
 ## 界面截览
 
-以下截图取自本地演示实例（脱敏示例数据，非生产业务数据），构建版本与本仓库 `main` 一致。
+以下截图取自本地演示实例（脱敏示例数据，非生产业务数据），由当前 `main` 分支构建产出，随版本更新同步替换。
 
-| 工作台概览 | 项目管理 |
+| 工作台概览（待我处理 / 经营预警） | 项目管理 |
 | --- | --- |
 | ![工作台概览](docs/screenshots/01-dashboard.jpg) | ![项目管理](docs/screenshots/02-projects.jpg) |
 
-| 项目详情（健康度/成本） | 施工任务 |
+| 项目详情（驾驶舱 / 健康度 / 成本） | 施工任务 |
 | --- | --- |
 | ![项目详情](docs/screenshots/03-project-detail.jpg) | ![施工任务](docs/screenshots/04-tasks.jpg) |
 
@@ -45,7 +45,23 @@
 | --- | --- |
 | ![进度甘特](docs/screenshots/05-schedule.jpg) | ![项目成本](docs/screenshots/06-costs.jpg) |
 
-其他页面见 `docs/screenshots/`：库存管理（07）、设备管理（08）、合同回款（09）、客户管理（10）、数据分析（11）、报表中心（12）。
+| 库存中心（物料档案 / 条码） | 设备台账 |
+| --- | --- |
+| ![库存中心](docs/screenshots/07-materials.jpg) | ![设备管理](docs/screenshots/08-devices.jpg) |
+
+| 合同与回款（应收账龄） | 客户管理 |
+| --- | --- |
+| ![合同与回款](docs/screenshots/09-contracts.jpg) | ![客户管理](docs/screenshots/10-customers.jpg) |
+
+| 数据分析（多维汇总） | 报表中心 |
+| --- | --- |
+| ![数据分析](docs/screenshots/11-analytics.jpg) | ![报表中心](docs/screenshots/12-reports.jpg) |
+
+| 系统设置（公司信息 / 单据统计抬头） | |
+| --- | --- |
+| ![系统设置](docs/screenshots/13-settings.jpg) | |
+
+全部原图见 `docs/screenshots/`。
 
 ## 本地运行
 
