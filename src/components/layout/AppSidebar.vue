@@ -62,9 +62,15 @@ const showSettings = computed(() => !SETTINGS_ITEM.perm || canView(SETTINGS_ITEM
 const isSection = computed(() => props.variant === 'section')
 /* 设置页不属于任何一级分组：进去后左栏要给一个「系统设置」的单组，否则整栏没有选中项 */
 const settingsActive = computed(() => isActive(SETTINGS_ITEM.to))
+/* 折叠态点分组图标：只为「看这一组」而展开，路由还没跳，所以先用一个临时分组兜住 */
+const groupOverride = ref<string | null>(null)
 const activeGroup = computed(() => {
   if (settingsActive.value) {
     return { title: '系统设置', icon: SETTINGS_ITEM.icon, items: [SETTINGS_ITEM] }
+  }
+  if (groupOverride.value) {
+    const picked = navGroups.value.find((g) => g.title === groupOverride.value)
+    if (picked) return picked
   }
   return navGroups.value.find((g) => g.items.some((it) => isActive(it.to))) ?? navGroups.value[0]
 })
@@ -104,6 +110,7 @@ function toggleGroup(title: string) {
   // 侧栏收成图标态时，点分组只会展开侧栏并定位到该组
   if (collapsed.value) {
     app.toggleSidebar()
+    groupOverride.value = title
     expandedGroups.value = [title]
     saveExpanded()
     return
@@ -133,10 +140,11 @@ function groupHasActive(items: { to: string }[]) {
   return items.some((it) => isActive(it.to))
 }
 
-/** 进入某个页面时，自动展开它所在的分组（但不收起别的组） */
+/** 进入某个页面时，自动展开它所在的分组（但不收起别的组），并解除折叠态的临时分组 */
 watch(
   () => route.path,
   () => {
+    groupOverride.value = null
     const hit = navGroups.value.find((g) => groupHasActive(g.items))
     if (hit && !isGroupOpen(hit.title)) {
       expandedGroups.value = [...expandedGroups.value, hit.title]
@@ -145,6 +153,15 @@ watch(
   },
   { immediate: true },
 )
+
+/**
+ * 抽屉（平板/手机）里点菜单后必须把抽屉关掉。
+ * 之前只靠点遮罩关闭：点了菜单路由确实变了，但抽屉还盖在上面，
+ * 用户看到的是「点了没反应」——库存中心、验收管理这类二级页尤其明显。
+ */
+function onNavClick() {
+  if (!isSection.value) app.toggleMobileSidebar(false)
+}
 
 const isDemoCurrent = computed(() => isDemoId(app.settings.currentProjectId))
 
@@ -285,6 +302,7 @@ function switchProject(id?: string | number) {
                 <RouterLink
                   :to="item.to"
                   class="nav-item group relative flex items-center gap-2.5 rounded-[11px] px-2.5 py-[7px] text-[12.5px]"
+                  @click="onNavClick"
                   :class="
                     isActive(item.to)
                       ? 'nav-item--on font-medium text-ink-1'
@@ -402,6 +420,7 @@ function switchProject(id?: string | number) {
             to="/profile"
             class="nav-item focus-ring mt-1 flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-[12.5px] text-ink-2 hover:bg-nv-3 hover:text-ink-1"
             :class="isActive('/profile') ? 'nav-item--on text-ink-1' : ''"
+            @click="onNavClick"
           >
             <UserRound class="h-4 w-4 shrink-0" />
             <span>个人信息 / 改密码</span>
@@ -421,6 +440,7 @@ function switchProject(id?: string | number) {
               v-if="showSettings"
               :to="SETTINGS_ITEM.to"
               class="nav-item flex min-w-0 flex-1 items-center gap-2.5 rounded-[13px] px-2.5 py-2 text-[13px]"
+              @click="onNavClick"
               :class="isActive(SETTINGS_ITEM.to) ? 'nav-item--on text-ink-1' : 'text-ink-2 hover:bg-nv-3 hover:text-ink-1'"
             >
               <component :is="SETTINGS_ITEM.icon" class="h-4.5 w-4.5 shrink-0" :stroke-width="1.9" />
