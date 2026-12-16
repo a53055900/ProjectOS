@@ -4,6 +4,16 @@ declare module '@lucide/vue' {
   type L = DefineComponent<any, any, any, any, any, any, any, any, any, any>
 
   export const AlertTriangle: L
+  export const BadgeCheck: L
+  export const Calculator: L
+  export const Ruler: L
+  export const XCircle: L
+  export const FileText: L
+  export const Send: L
+  export const Copy: L
+  export const Trash2: L
+  export const FileSignature: L
+  export const Plus: L
   export const Hash: L
   export const IdCard: L
   export const Archive: L

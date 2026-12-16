@@ -1,4 +1,4 @@
-import {
+import { FileText,
   AlertTriangle,
   BarChart3,
   Bell,
@@ -88,6 +88,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: Wallet,
     items: [
       { label: '客户管理', to: '/customers', icon: Building2, perm: 'customer' },
+      { label: '报价与计件', to: '/quotes', icon: FileText, perm: 'contract' },
       { label: '合同回款', to: '/contracts', icon: FileSignature, perm: 'contract' },
       { label: '采购管理', to: '/inventory?tab=purchases', icon: ShoppingCart, perm: 'purchase' },
       { label: '项目成本', to: '/costs', icon: Wallet, perm: 'cost' },

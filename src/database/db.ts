@@ -26,6 +26,9 @@ import type {
   ProjectDoc,
   PurchaseOrder,
   PurchaseOrderItem,
+  Quote,
+  QuoteItem,
+  RateItem,
   ProjectTemplate,
   Risk,
   ServiceTicket,
@@ -121,6 +124,10 @@ export class AppDatabase extends Dexie {
   /* ---- v10 新增：供应商付款记录 ---- */
   supplierPayments!: Table<SupplierPayment, string>
   materialBarcodes!: Table<MaterialBarcode, string>
+  /* ---- v12 新增：报价单 / 计件标准 ---- */
+  quotes!: Table<Quote, string>
+  quoteItems!: Table<QuoteItem, string>
+  rateItems!: Table<RateItem, string>
 
   constructor(name = LEGACY_DATABASE_NAME) {
     super(name)
@@ -196,6 +203,12 @@ export class AppDatabase extends Dexie {
     this.version(11).stores({
       materialBarcodes: 'id, materialId, code, kind',
     })
+    // v12：报价单（商业侧第一环）+ 计件标准（报价与结算共用的工量口径）
+    this.version(12).stores({
+      quotes: 'id, code, customerId, projectId, status, date',
+      quoteItems: 'id, quoteId, kind',
+      rateItems: 'id, category, name',
+    })
   }
 }
 
@@ -250,6 +263,10 @@ export const TABLE_NAMES = [
   /* v10 新增 */
   'supplierPayments',
   'materialBarcodes',
+  /* v12 新增 */
+  'quotes',
+  'quoteItems',
+  'rateItems',
 ] as const
 
 export type TableName = (typeof TABLE_NAMES)[number]

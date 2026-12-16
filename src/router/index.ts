@@ -196,6 +196,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '报表中心', perm: 'reportsCenter' },
       },
       {
+        path: 'quotes',
+        name: 'quotes',
+        component: () => import('@/views/QuotesView.vue'),
+        meta: { title: '报价与计件', perm: 'contract' },
+      },
+      {
         path: 'contracts',
         name: 'contracts',
         component: () => import('@/views/ContractsView.vue'),

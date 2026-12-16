@@ -175,6 +175,34 @@ export const TABLES: TableDef[] = [
     ],
   },
   {
+    name: 'quotes',
+    resource: 'quotes',
+    tier: 'T3',
+    indexes: [['code'], ['customerId'], ['projectId'], ['status'], ['date']],
+    cols: [
+      t('code'), t('customerId'), t('customerName'), t('projectName'), t('projectId'), t('ownerId'),
+      t('date'), t('validUntil'), t('status'), b('taxFree'), r('totalAmount'), r('costAmount'),
+      t('remark'), t('contractId'),
+    ],
+  },
+  {
+    name: 'quoteItems',
+    resource: 'quote-items',
+    tier: 'T3',
+    indexes: [['quoteId'], ['kind'], ['materialId']],
+    cols: [
+      t('quoteId'), t('kind'), t('materialId'), t('rateItemId'), t('name'), t('spec'), t('brand'),
+      t('unit'), r('qty'), r('price'), r('installFee'), r('cost'), r('discount'), r('taxRate'), t('remark'),
+    ],
+  },
+  {
+    name: 'rateItems',
+    resource: 'rate-items',
+    tier: 'T0',
+    indexes: [['category'], ['name']],
+    cols: [t('category'), t('name'), t('unit'), r('hours'), r('price'), b('builtin'), t('remark')],
+  },
+  {
     name: 'issues',
     resource: 'issues',
     tier: 'T3',

@@ -1,0 +1,572 @@
+<script setup lang="ts">
+/**
+ * 报价单 + 计件标准
+ *
+ * 为什么这两块放一页：报价的安装费本来就该按计件标准给，分开两个入口，
+ * 业务员报价时就得凭记忆填安装费——这是竞品那套里最实用的一条经验。
+ *
+ * 金额口径见 services/quoteService.ts，页面只负责展示，不自己算。
+ */
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import PageHeader from '@/components/common/PageHeader.vue'
+import GlassCard from '@/components/glass/GlassCard.vue'
+import GlassStat from '@/components/glass/GlassStat.vue'
+import GlassBadge from '@/components/glass/GlassBadge.vue'
+import GlassButton from '@/components/glass/GlassButton.vue'
+import GlassEmpty from '@/components/glass/GlassEmpty.vue'
+import GlassInput from '@/components/glass/GlassInput.vue'
+import GlassField from '@/components/glass/GlassField.vue'
+import GlassSheet from '@/components/glass/GlassSheet.vue'
+import GlassSwitch from '@/components/glass/GlassSwitch.vue'
+import { quoteService, rateService, calcLine, calcQuote, type QuoteTotals } from '@/services/quoteService'
+import { contractService } from '@/services/contractService'
+import { customerService } from '@/services/customerService'
+import { materialService } from '@/services/materialService'
+import { useLookups } from '@/composables/useLookups'
+import { useToast } from '@/composables/useToast'
+import { usePermission } from '@/composables/usePermission'
+import { TODAY, money, uid } from '@/utils'
+import { cmpText } from '@/utils/sort'
+import type { Quote, QuoteItem, QuoteStatus, RateItem } from '@/models'
+import {
+  BadgeCheck,
+  Calculator,
+  Copy,
+  FileSignature,
+  FileText,
+  Plus,
+  Ruler,
+  Send,
+  Trash2,
+  XCircle,
+} from '@lucide/vue'
+
+const router = useRouter()
+const toast = useToast()
+const { canEdit } = usePermission()
+const { empName, projOptions } = useLookups()
+
+const tab = ref<'quotes' | 'rates'>('quotes')
+const loading = ref(true)
+const quotes = ref<Quote[]>([])
+const itemsByQuote = ref<Record<string, QuoteItem[]>>({})
+const customers = ref<{ id: string; name: string }[]>([])
+const materials = ref<{ id: string; name: string; spec?: string; unit?: string; price?: number; brand?: string }[]>([])
+const rates = ref<RateItem[]>([])
+const summary = ref({ count: 0, amount: 0, won: 0, wonAmount: 0, winRate: 0 })
+const keyword = ref('')
+const statusFilter = ref<'all' | QuoteStatus>('all')
+
+/* ------------------------------ 加载 ------------------------------ */
+async function load() {
+  loading.value = true
+  await rateService.ensureSeed()
+  const [qs, items, cs, ms, rs, sum] = await Promise.all([
+    quoteService.list(),
+    quoteService.allItems(),
+    customerService.list(),
+    materialService.list(),
+    rateService.listSorted(),
+    quoteService.summary(),
+  ])
+  quotes.value = qs.sort((a, b) => cmpText(b.date, a.date))
+  const map: Record<string, QuoteItem[]> = {}
+  for (const it of items) (map[it.quoteId] ??= []).push(it)
+  itemsByQuote.value = map
+  customers.value = cs.map((c) => ({ id: c.id, name: c.name }))
+  materials.value = ms.map((m) => ({ id: m.id, name: m.name, spec: m.spec, unit: m.unit, price: m.unitPrice, brand: m.brand }))
+  rates.value = rs
+  summary.value = sum
+  loading.value = false
+}
+onMounted(load)
+
+const STATUS: { value: QuoteStatus; label: string; tone: 'idle' | 'accent' | 'ok' | 'risk' | 'warn' }[] = [
+  { value: 'draft', label: '草稿', tone: 'idle' },
+  { value: 'sent', label: '已发出', tone: 'accent' },
+  { value: 'accepted', label: '已成交', tone: 'ok' },
+  { value: 'rejected', label: '未成交', tone: 'risk' },
+  { value: 'expired', label: '已过期', tone: 'warn' },
+]
+const statusOf = (s: QuoteStatus) => STATUS.find((x) => x.value === s) ?? STATUS[0]!
+
+const shown = computed(() => {
+  const kw = keyword.value.trim().toLowerCase()
+  return quotes.value.filter((q) => {
+    if (statusFilter.value !== 'all' && q.status !== statusFilter.value) return false
+    if (!kw) return true
+    return [q.code, q.customerName, q.projectName].some((v) => (v ?? '').toLowerCase().includes(kw))
+  })
+})
+
+const totalsOf = (q: Quote) => calcQuote(itemsByQuote.value[q.id] ?? [], q.taxFree)
+
+/* ------------------------------ 编辑器 ------------------------------ */
+const editing = ref<Quote | null>(null)
+const sheetOpen = ref(false)
+const draftItems = ref<QuoteItem[]>([])
+const pickerOpen = ref(false)
+const pickerMode = ref<'rate' | 'material'>('rate')
+const contractOpen = ref(false)
+const contractProjectId = ref('')
+
+function blankItem(kind: QuoteItem['kind'] = 'device'): QuoteItem {
+  return {
+    id: uid('qti'),
+    quoteId: editing.value?.id ?? '',
+    kind,
+    name: '',
+    unit: kind === 'labor' ? '点' : '台',
+    qty: 1,
+    price: 0,
+    installFee: 0,
+    cost: 0,
+    discount: 1,
+    taxRate: 0.13,
+    createdAt: '',
+    updatedAt: '',
+  } as QuoteItem
+}
+
+async function openNew() {
+  const code = await quoteService.nextCode()
+  editing.value = {
+    id: '',
+    code,
+    customerName: '',
+    projectName: '',
+    date: TODAY(),
+    status: 'draft',
+    taxFree: false,
+    totalAmount: 0,
+    costAmount: 0,
+    createdAt: '',
+    updatedAt: '',
+  } as Quote
+  draftItems.value = [blankItem('device')]
+  sheetOpen.value = true
+}
+
+function openEdit(q: Quote) {
+  editing.value = { ...q }
+  draftItems.value = (itemsByQuote.value[q.id] ?? []).map((it) => ({ ...it }))
+  sheetOpen.value = true
+}
+
+const draftTotals = computed<QuoteTotals>(() => calcQuote(draftItems.value, editing.value?.taxFree ?? false))
+
+function addRow(kind: QuoteItem['kind']) {
+  draftItems.value.push(blankItem(kind))
+}
+function removeRow(idx: number) {
+  draftItems.value.splice(idx, 1)
+}
+
+function fromRate(r: RateItem) {
+  draftItems.value.push({
+    ...blankItem('labor'),
+    rateItemId: r.id,
+    name: r.name,
+    unit: r.unit,
+    qty: 1,
+    price: 0,
+    installFee: r.price,
+    cost: r.price * 0.7,
+    remark: `标准工时 ${r.hours}h`,
+  } as QuoteItem)
+  pickerOpen.value = false
+}
+
+function fromMaterial(m: { id: string; name: string; spec?: string; unit?: string; price?: number; brand?: string }) {
+  draftItems.value.push({
+    ...blankItem('device'),
+    materialId: m.id,
+    name: m.name,
+    spec: m.spec,
+    brand: m.brand,
+    unit: m.unit || '台',
+    price: m.price ?? 0,
+    cost: m.price ?? 0,
+  } as QuoteItem)
+  pickerOpen.value = false
+}
+
+async function saveQuote() {
+  if (!editing.value) return
+  if (!editing.value.customerName.trim() || !editing.value.projectName.trim()) {
+    toast.warn?.('客户和项目名称要填一下')
+    return
+  }
+  const rows = draftItems.value.filter((it) => it.name.trim())
+  await quoteService.save({ ...editing.value, id: editing.value.id || undefined }, rows)
+  toast.ok?.(editing.value.id ? '报价已更新' : `已保存 ${editing.value.code}`)
+  sheetOpen.value = false
+  await load()
+}
+
+async function duplicate(q: Quote) {
+  const copy = await quoteService.duplicate(q.id)
+  toast.ok?.(`已复制为 ${copy.code}`)
+  await load()
+  openEdit(copy)
+}
+
+async function removeQuote(q: Quote) {
+  if (!window.confirm(`删除报价 ${q.code}？明细会一起删。`)) return
+  await quoteService.remove(q.id)
+  toast.ok?.('已删除')
+  await load()
+}
+
+async function setStatus(q: Quote, s: QuoteStatus) {
+  await quoteService.setStatus(q.id, s)
+  toast.ok?.(`已标记为「${statusOf(s).label}」`)
+  await load()
+}
+
+/* ------------------------------ 转合同 ------------------------------ */
+function openContract() {
+  contractProjectId.value = ''
+  contractOpen.value = true
+}
+
+async function toContract() {
+  const q = editing.value
+  if (!q) return
+  if (!contractProjectId.value) {
+    toast.warn?.('先选一个项目，合同要挂在项目上')
+    return
+  }
+  const code = await contractService.nextCode()
+  const totals = draftTotals.value
+  const created = await contractService.create({
+    projectId: contractProjectId.value,
+    code,
+    name: q.projectName,
+    customerName: q.customerName,
+    amount: totals.total,
+    signDate: TODAY(),
+    status: 'draft',
+    attachmentIds: [],
+    remark: `由报价 ${q.code} 转入`,
+  })
+  await quoteService.save({ ...q, status: 'accepted', contractId: created.id }, draftItems.value.filter((it) => it.name.trim()))
+  toast.ok?.(`已生成合同 ${code}`)
+  contractOpen.value = false
+  sheetOpen.value = false
+  await load()
+  router.push('/contracts')
+}
+
+/* ------------------------------ 计件标准维护 ------------------------------ */
+async function saveRate(r: RateItem, patch: Partial<RateItem>) {
+  await rateService.update(r.id, { ...patch, builtin: r.builtin } as Partial<RateItem>)
+  await load()
+}
+
+const rateGroups = computed(() => {
+  const map = new Map<string, RateItem[]>()
+  for (const r of rates.value) {
+    const arr = map.get(r.category) ?? []
+    arr.push(r)
+    map.set(r.category, arr)
+  }
+  return [...map.entries()].map(([category, items]) => ({ category, items }))
+})
+
+const DISCOUNT_OPTS = [
+  { value: '1', label: '100%' },
+  { value: '0.95', label: '95%' },
+  { value: '0.9', label: '90%' },
+  { value: '0.85', label: '85%' },
+  { value: '0.8', label: '80%' },
+]
+const TAX_OPTS = [
+  { value: '0.13', label: '13%' },
+  { value: '0.09', label: '9%' },
+  { value: '0.06', label: '6%' },
+  { value: '0.03', label: '3%' },
+  { value: '0', label: '0%' },
+]
+</script>
+
+<template>
+  <div class="page-surface anim-in">
+    <PageHeader title="报价与计件" subtitle="先报价、再签合同；安装费按计件标准走" :icon="FileText" />
+
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+      <div class="flex w-fit items-center gap-1 rounded-full bg-nv-2/70 p-1">
+        <button
+          v-for="t in [{ id: 'quotes', label: '报价单' }, { id: 'rates', label: '计件标准' }]"
+          :key="t.id"
+          type="button"
+          class="rounded-full px-3.5 py-1.5 text-[12.5px] transition-all"
+          :class="tab === t.id ? 'tab-pill-active font-medium text-ink-1' : 'text-ink-3 hover:text-ink-1'"
+          @click="tab = t.id as 'quotes' | 'rates'"
+        >
+          {{ t.label }}
+        </button>
+      </div>
+      <GlassButton v-if="canEdit('contract')" tone="accent" size="sm" @click="openNew">
+        <Plus class="mr-1 h-4 w-4" />新建报价
+      </GlassButton>
+    </div>
+
+    <template v-if="tab === 'quotes'">
+      <div class="mb-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <GlassStat label="报价单" :value="summary.count" unit="份" tone="accent" :icon="FileText" />
+        <GlassStat label="报价总额" :value="money(summary.amount, true)" tone="teal" :icon="Calculator" />
+        <GlassStat label="已成交额" :value="money(summary.wonAmount, true)" tone="ok" :icon="BadgeCheck" hint="按已成交报价累计" />
+        <GlassStat label="成交率" :value="summary.winRate" unit="%" tone="violet" :icon="Ruler" hint="已成交 ÷ 已表态" />
+      </div>
+
+      <GlassCard padding="md">
+        <div class="mb-2 flex flex-wrap items-center gap-2">
+          <GlassInput v-model="keyword" type="search" placeholder="搜客户 / 项目 / 单号" size="sm" class="w-52" />
+          <div class="flex flex-wrap gap-1">
+            <button
+              v-for="s in [{ value: 'all', label: '全部' }, ...STATUS]"
+              :key="s.value"
+              type="button"
+              class="rounded-full px-2.5 py-1 text-[12px] transition-colors"
+              :class="statusFilter === s.value ? 'bg-accent/15 text-accent' : 'text-ink-3 hover:bg-nv-3'"
+              @click="statusFilter = s.value as 'all' | QuoteStatus"
+            >
+              {{ s.label }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="loading" class="py-8 text-center text-[12.5px] text-ink-3">加载中…</div>
+        <GlassEmpty v-else-if="!shown.length" compact text="还没有报价单，点右上角「新建报价」开始" />
+        <ul v-else class="grid gap-1.5">
+          <li v-for="q in shown" :key="q.id">
+            <div class="flex flex-wrap items-center gap-2 rounded-[12px] px-2 py-2 transition-colors hover:bg-nv-3">
+              <button type="button" class="min-w-0 flex-1 text-left" @click="openEdit(q)">
+                <span class="flex items-center gap-2">
+                  <span class="t-num text-[12px] text-ink-4">{{ q.code }}</span>
+                  <GlassBadge :label="statusOf(q.status).label" :tone="statusOf(q.status).tone" size="xs" :dot="false" />
+                  <span class="truncate text-[13px] font-medium text-ink-1">{{ q.customerName }} · {{ q.projectName }}</span>
+                </span>
+                <span class="mt-0.5 block text-[11.5px] text-ink-4">
+                  {{ q.date }} 报价 · {{ empName(q.ownerId) || '未填报价人' }} · 成本 {{ money(totalsOf(q).costTotal, true) }} · 毛利 {{ totalsOf(q).profitRate }}%
+                </span>
+              </button>
+              <span class="t-num shrink-0 text-[14px] font-semibold text-ink-1">{{ money(totalsOf(q).total, true) }}</span>
+              <div v-if="canEdit('contract')" class="flex shrink-0 items-center gap-1">
+                <button v-if="q.status === 'draft'" type="button" class="rounded-full px-2 py-1 text-[11.5px] text-accent hover:bg-accent/10" @click="setStatus(q, 'sent')">
+                  <Send class="mr-0.5 inline h-3 w-3" />发出
+                </button>
+                <button v-if="q.status === 'sent'" type="button" class="rounded-full px-2 py-1 text-[11.5px] text-ok hover:bg-ok/10" @click="setStatus(q, 'accepted')">
+                  <BadgeCheck class="mr-0.5 inline h-3 w-3" />成交
+                </button>
+                <button v-if="q.status === 'sent'" type="button" class="rounded-full px-2 py-1 text-[11.5px] text-risk hover:bg-risk/10" @click="setStatus(q, 'rejected')">
+                  <XCircle class="mr-0.5 inline h-3 w-3" />未成交
+                </button>
+                <button type="button" class="rounded-full p-1 text-ink-3 hover:bg-nv-4" title="复制" @click="duplicate(q)">
+                  <Copy class="h-3.5 w-3.5" />
+                </button>
+                <button type="button" class="rounded-full p-1 text-ink-3 hover:bg-risk/10 hover:text-risk" title="删除" @click="removeQuote(q)">
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </GlassCard>
+    </template>
+
+    <!-- 计件标准 -->
+    <template v-else>
+      <GlassCard padding="md" subtitle="行业参考标准，可改；报价时按点位带入安装费">
+        <div class="grid gap-4 lg:grid-cols-2">
+          <div v-for="g in rateGroups" :key="g.category">
+            <p class="mb-1.5 text-[12.5px] font-medium text-ink-2">{{ g.category }}</p>
+            <div class="grid gap-1">
+              <div v-for="r in g.items" :key="r.id" class="flex items-center gap-2 rounded-[10px] px-1.5 py-1 hover:bg-nv-3">
+                <span class="min-w-0 flex-1 truncate text-[12.5px] text-ink-1">{{ r.name }}</span>
+                <span class="shrink-0 text-[11.5px] text-ink-4">/{{ r.unit }}</span>
+                <GlassInput
+                  :model-value="r.hours"
+                  type="number"
+                  size="sm"
+                  class="w-16"
+                  suffix="h"
+                  @update:model-value="(v) => saveRate(r, { hours: Number(v) || 0 })"
+                />
+                <GlassInput
+                  :model-value="r.price"
+                  type="number"
+                  size="sm"
+                  class="w-20"
+                  suffix="元"
+                  @update:model-value="(v) => saveRate(r, { price: Number(v) || 0 })"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </GlassCard>
+    </template>
+
+    <!-- 报价编辑 -->
+    <GlassSheet :open="sheetOpen" :title="editing?.id ? `编辑 ${editing?.code}` : `新建报价 ${editing?.code ?? ''}`" size="full" @close="sheetOpen = false">
+      <div v-if="editing" class="grid gap-3">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <GlassField label="客户" required>
+            <GlassInput v-model="editing.customerName" placeholder="直接输入，或点下面的客户快速填入" />
+            <div v-if="customers.length" class="mt-1 flex flex-wrap gap-1">
+              <button
+                v-for="c in customers"
+                :key="c.id"
+                type="button"
+                class="rounded-full bg-nv-2 px-2 py-0.5 text-[11.5px] text-ink-3 hover:bg-nv-4 hover:text-ink-1"
+                @click="editing.customerName = c.name"
+              >
+                {{ c.name }}
+              </button>
+            </div>
+          </GlassField>
+          <GlassField label="项目名称" required>
+            <GlassInput v-model="editing.projectName" placeholder="如：XX 园区弱电工程" />
+          </GlassField>
+          <GlassField label="报价日期">
+            <GlassInput v-model="editing.date" type="date" />
+          </GlassField>
+          <GlassField label="有效期至">
+            <GlassInput v-model="editing.validUntil" type="date" />
+          </GlassField>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-nv-1 px-3 py-2">
+          <label class="flex items-center gap-2 text-[12.5px] text-ink-2">
+            <GlassSwitch v-model="editing.taxFree" />
+            不含税报价（整单税额为 0）
+          </label>
+          <div class="flex gap-1.5">
+            <GlassButton size="sm" @click="addRow('device')">+ 设备行</GlassButton>
+            <GlassButton size="sm" @click="(pickerMode = 'rate'), (pickerOpen = true)">+ 计件行</GlassButton>
+            <GlassButton size="sm" @click="(pickerMode = 'material'), (pickerOpen = true)">+ 从物料选</GlassButton>
+          </div>
+        </div>
+
+        <!-- 明细行 -->
+        <div class="overflow-x-auto">
+          <div class="min-w-[720px]">
+            <div class="grid grid-cols-[1.6fr_0.6fr_0.6fr_0.7fr_0.7fr_0.7fr_0.6fr_0.6fr_0.8fr_28px] gap-1 px-1 text-[11px] text-ink-4">
+              <span>名称</span><span>单位</span><span>数量</span><span>报价单价</span><span>安装费/件</span><span>成本单价</span><span>折扣</span><span>税率</span><span class="text-right">行合计</span><span />
+            </div>
+            <div v-for="(it, idx) in draftItems" :key="it.id" class="grid grid-cols-[1.6fr_0.6fr_0.6fr_0.7fr_0.7fr_0.7fr_0.6fr_0.6fr_0.8fr_28px] items-center gap-1 border-t border-glass-line-2/50 px-1 py-1">
+              <GlassInput v-model="it.name" size="sm" placeholder="名称" />
+              <GlassInput v-model="it.unit" size="sm" />
+              <GlassInput v-model="it.qty" type="number" size="sm" />
+              <GlassInput v-model="it.price" type="number" size="sm" />
+              <GlassInput v-model="it.installFee" type="number" size="sm" />
+              <GlassInput v-model="it.cost" type="number" size="sm" />
+              <GlassInput :model-value="String(it.discount ?? 1)" :options="DISCOUNT_OPTS" size="sm" @update:model-value="(v) => (it.discount = Number(v) || 1)" />
+              <GlassInput :model-value="String(it.taxRate ?? 0)" :options="TAX_OPTS" size="sm" @update:model-value="(v) => (it.taxRate = Number(v) || 0)" />
+              <span class="t-num text-right text-[12.5px] text-ink-1">{{ money(calcLine(it, editing.taxFree).total, true) }}</span>
+              <button type="button" class="rounded-full p-1 text-ink-4 hover:bg-risk/10 hover:text-risk" @click="removeRow(idx)">
+                <Trash2 class="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 合计 -->
+        <div class="grid gap-2 rounded-[14px] bg-nv-1 p-3 sm:grid-cols-3">
+          <div>
+            <p class="text-[11.5px] text-ink-4">设备合计</p>
+            <p class="t-num text-[14px] text-ink-1">{{ money(draftTotals.deviceTotal, true) }}</p>
+          </div>
+          <div>
+            <p class="text-[11.5px] text-ink-4">折扣金额</p>
+            <p class="t-num text-[14px] text-warn">{{ money(draftTotals.discountAmount, true) }}</p>
+          </div>
+          <div>
+            <p class="text-[11.5px] text-ink-4">税额合计</p>
+            <p class="t-num text-[14px] text-ink-1">{{ money(draftTotals.taxTotal, true) }}</p>
+          </div>
+          <div>
+            <p class="text-[11.5px] text-ink-4">报价总额</p>
+            <p class="t-num text-[18px] font-semibold text-accent">{{ money(draftTotals.total, true) }}</p>
+          </div>
+          <div>
+            <p class="text-[11.5px] text-ink-4">成本合计</p>
+            <p class="t-num text-[14px] text-ink-2">{{ money(draftTotals.costTotal, true) }}</p>
+          </div>
+          <div>
+            <p class="text-[11.5px] text-ink-4">毛利 / 利润率</p>
+            <p class="t-num text-[14px]" :class="draftTotals.profit >= 0 ? 'text-ok' : 'text-risk'">
+              {{ money(draftTotals.profit, true) }} · {{ draftTotals.profitRate }}%
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <GlassButton v-if="editing?.id && canEdit('contract')" size="sm" @click="openContract">
+            <FileSignature class="mr-1 h-4 w-4" />转合同
+          </GlassButton>
+          <div class="ml-auto flex gap-2">
+            <GlassButton size="sm" @click="sheetOpen = false">取消</GlassButton>
+            <GlassButton v-if="canEdit('contract')" tone="accent" size="sm" @click="saveQuote">保存</GlassButton>
+          </div>
+        </div>
+      </template>
+    </GlassSheet>
+
+    <!-- 选计件标准 / 选物料 -->
+    <GlassSheet :open="pickerOpen" :title="pickerMode === 'rate' ? '选计件标准' : '选物料'" size="half" @close="pickerOpen = false">
+      <div v-if="pickerMode === 'rate'" class="grid gap-3">
+        <div v-for="g in rateGroups" :key="g.category">
+          <p class="mb-1 text-[12px] font-medium text-ink-3">{{ g.category }}</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="r in g.items"
+              :key="r.id"
+              type="button"
+              class="rounded-full border border-glass-line-2 bg-nv-2 px-2.5 py-1 text-[12px] text-ink-2 hover:border-accent/40 hover:text-accent"
+              @click="fromRate(r)"
+            >
+              {{ r.name }} <span class="text-ink-4">¥{{ r.price }}/{{ r.unit }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div v-else class="grid gap-1">
+        <button
+          v-for="m in materials"
+          :key="m.id"
+          type="button"
+          class="flex items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-left hover:bg-nv-3"
+          @click="fromMaterial(m)"
+        >
+          <span class="min-w-0 flex-1 truncate text-[12.5px] text-ink-1">{{ m.name }} <span class="text-ink-4">{{ m.spec }}</span></span>
+          <span class="t-num shrink-0 text-[12px] text-ink-3">{{ money(m.price ?? 0, true) }}</span>
+        </button>
+        <GlassEmpty v-if="!materials.length" compact text="物料档案还是空的" />
+      </div>
+    </GlassSheet>
+
+    <!-- 转合同 -->
+    <GlassSheet :open="contractOpen" title="转成合同" size="auto" @close="contractOpen = false">
+      <div class="grid gap-3">
+        <p class="text-[12.5px] text-ink-3">
+          合同金额取当前报价总额 {{ money(draftTotals.total, true) }}，状态先落草稿，签订信息到合同页补。
+        </p>
+        <GlassField label="挂到哪个项目" required>
+          <GlassInput v-model="contractProjectId" :options="projOptions" />
+        </GlassField>
+      </div>
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <GlassButton size="sm" @click="contractOpen = false">取消</GlassButton>
+          <GlassButton tone="accent" size="sm" @click="toContract">生成合同</GlassButton>
+        </div>
+      </template>
+    </GlassSheet>
+  </div>
+</template>
