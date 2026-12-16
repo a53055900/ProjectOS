@@ -45,7 +45,7 @@ copy() {
   done
 }
 
-copy src server/src server/test server/patches public docs scripts
+copy src server/src server/test server/patches public docs scripts deploy container db-migrations
 for f in \
   server/boot.cjs server/package.json server/package-lock.json server/tsconfig.json server/tsconfig.check.json \
   server/vitest.config.ts \
