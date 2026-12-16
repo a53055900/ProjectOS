@@ -1028,8 +1028,18 @@ tbody tr:focus-visible {
   [data-stat-card] .t-num { font-size: 13px !important; line-height: 1.15 !important; }
   [data-stat-card] .stat-hint { font-size: 10.5px !important; }
 }
-/* 200% 缩放（视口 ≤300px）：页面标题区操作按钮两列排布，别再竖排占掉大半屏 */
-@media (max-width: 300px) {
+/* 窄屏（≤380px，含 320/360 小屏与 200% 缩放）：页面标题区操作按钮两列排布，别再竖排占掉大半屏 */
+@media (max-width: 380px) {
   .ph-sticky > div:last-child { width: 100%; }
   .ph-sticky > div:last-child > * { flex: 1 1 calc(50% - 0.25rem); min-width: 0; }
+}
+
+/* 横向滚动容器里的表格：给一个最小宽度并禁止单元格内换行，
+   否则窄屏（320/360）浏览器会把「设备编码」挤成一列一个字竖着排。 */
+.overflow-x-auto > table {
+  min-width: 560px;
+}
+.overflow-x-auto > table th,
+.overflow-x-auto > table td {
+  white-space: nowrap;
 }

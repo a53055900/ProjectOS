@@ -458,12 +458,12 @@ function fmtAt(ms: number) {
           </GlassButton>
         </div>
       </div>
-      <div class="mt-3 flex items-center gap-3 rounded-[14px] bg-nv-1 p-3">
+      <div class="mt-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-nv-1 p-3">
         <div class="grid h-14 w-28 shrink-0 place-items-center overflow-hidden rounded-[10px] border border-glass-line bg-white">
           <img v-if="app.settings.orgLogo" :src="app.settings.orgLogo" alt="公司 Logo" class="max-h-12 max-w-24 object-contain" />
           <span v-else class="text-[11.5px] text-ink-3">未上传 Logo</span>
         </div>
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 grow basis-[150px]">
           <p class="text-[13px] font-medium text-ink-1">单据表头 Logo</p>
           <p class="mt-0.5 text-[11.5px] leading-relaxed text-ink-3">
             建议 PNG 透明底，宽高比 3:1 以内；自动压缩到长边 {{ LOGO_MAX_SIDE }}px、{{ formatBytes(LOGO_MAX_BYTES) }} 以内

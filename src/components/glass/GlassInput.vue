@@ -99,8 +99,8 @@ function onChange(e: Event) {
       :value="modelValue"
       :disabled="disabled"
       :title="selectLabel"
-      class="focus-ring w-full min-w-0 appearance-none truncate rounded-[14px] border border-glass-line bg-nv-2 bg-[image:none] py-0 pl-3.5 pr-9 text-[13.5px] leading-[1.45] text-ink-1 transition-colors hover:border-glass-line-2 disabled:opacity-40"
-      :class="[size === 'sm' ? 'h-9' : 'h-10.5', $slots.icon && 'pl-9']"
+      class="focus-ring w-full min-w-0 appearance-none truncate rounded-[14px] border border-glass-line bg-nv-2 bg-[image:none] py-0 pl-3.5 text-[13.5px] leading-[1.45] text-ink-1 transition-colors hover:border-glass-line-2 disabled:opacity-40"
+      :class="[size === 'sm' ? 'h-9 pr-7 text-[13px]' : 'h-10.5 pr-9', $slots.icon && 'pl-9']"
       @change="onChange"
       @blur="onBlur"
     >
@@ -120,7 +120,7 @@ function onChange(e: Event) {
       :class="[
         size === 'sm' ? 'h-9' : 'h-10.5',
         $slots.icon && 'pl-9',
-        suffix && 'pr-12',
+        suffix && (size === 'sm' ? 'pr-8' : 'pr-12'),
         error ? 'border-risk/70 m-shake' : 'border-glass-line',
         floatOn && 'pt-4',
         type === 'date' && !focused && 'text-transparent',
@@ -152,13 +152,18 @@ function onChange(e: Event) {
       {{ placeholder }}
     </span>
 
-    <span v-if="suffix" class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-ink-3">
+    <span
+      v-if="suffix"
+      class="pointer-events-none absolute top-1/2 -translate-y-1/2 text-[12px] text-ink-3"
+      :class="size === 'sm' ? 'right-2.5' : 'right-3.5'"
+    >
       {{ suffix }}
     </span>
 
     <svg
       v-if="isSelect"
-      class="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
+      class="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3"
+      :class="size === 'sm' ? 'right-2' : 'right-3.5'"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

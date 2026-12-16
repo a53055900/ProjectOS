@@ -384,10 +384,15 @@ const TAX_OPTS = [
           <div v-for="g in rateGroups" :key="g.category">
             <p class="mb-1.5 text-[12.5px] font-medium text-ink-2">{{ g.category }}</p>
             <div class="grid gap-1">
-              <div v-for="r in g.items" :key="r.id" class="flex items-center gap-2 rounded-[10px] px-1.5 py-1 hover:bg-nv-3">
-                <span class="min-w-0 flex-1 truncate text-[12.5px] text-ink-1">{{ r.name }}</span>
-                <span class="shrink-0 text-[11.5px] text-ink-4">/{{ r.unit }}</span>
-                <div class="w-[68px] shrink-0">
+              <div
+                v-for="r in g.items"
+                :key="r.id"
+                class="grid grid-cols-2 items-center gap-x-2 gap-y-1.5 rounded-[10px] px-1.5 py-2 hover:bg-nv-3 sm:grid-cols-[minmax(0,1fr)_auto_84px_104px] sm:gap-y-1 sm:py-1"
+              >
+                <span class="col-span-2 min-w-0 truncate text-[12.5px] text-ink-1 sm:col-span-1">
+                  {{ r.name }}<span class="ml-1 text-[11.5px] text-ink-4">/{{ r.unit }}</span>
+                </span>
+                <div class="min-w-0">
                   <GlassInput
                     :model-value="r.hours"
                     type="number"
@@ -396,7 +401,7 @@ const TAX_OPTS = [
                     @update:model-value="(v) => saveRate(r, { hours: Number(v) || 0 })"
                   />
                 </div>
-                <div class="w-[88px] shrink-0">
+                <div class="min-w-0">
                   <GlassInput
                     :model-value="r.price"
                     type="number"
@@ -465,7 +470,7 @@ const TAX_OPTS = [
                 <Trash2 class="h-3.5 w-3.5" />
               </button>
             </div>
-            <div class="mt-1.5 grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+            <div class="mt-1.5 grid grid-cols-2 gap-1.5 min-[400px]:grid-cols-3 sm:grid-cols-4">
               <div>
                 <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">单位</p>
                 <GlassInput v-model="it.unit" size="sm" />

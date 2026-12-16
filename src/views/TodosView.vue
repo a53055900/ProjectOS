@@ -188,11 +188,11 @@ function go(t: TodoItem) {
     </section>
 
     <GlassCard padding="sm" class="mb-3">
-      <div class="flex items-center gap-2">
-        <div class="min-w-0 flex-1"><GlassSegmented v-model="filter" :options="tabs" size="sm" /></div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="min-w-0 flex-1 basis-[220px]"><GlassSegmented v-model="filter" :options="tabs" size="sm" /></div>
         <button
           type="button"
-          class="focus-ring inline-flex shrink-0 items-center gap-1 rounded-full bg-nv-2 px-2.5 py-1.5 text-[12px] text-ink-3 transition-colors hover:text-ink-1 sm:px-3"
+          class="focus-ring ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-nv-2 px-2.5 py-1.5 text-[12px] text-ink-3 transition-colors hover:text-ink-1 sm:px-3"
           :aria-label="mode === 'list' ? '切换到卡片模式' : '切换到列表模式'"
           @click="mode = mode === 'list' ? 'deck' : 'list'"
         >
