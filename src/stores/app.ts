@@ -32,16 +32,21 @@ export const useAppStore = defineStore('app', () => {
     }
     await projects.reloadProjects()
     const list = projects.projects
-    const cur = settings.settings.currentProjectId
-    const exists = list.some((p) => p.id === cur)
     const firstReal = list.find((p) => !isDemoId(p.id))?.id
-    if (!exists) {
+    /* 这里必须重新读一次本窗口的选择：startup 的 settings.load() / 列表请求都是网络等待，
+       期间用户可能已经「新建项目并切过去」，再拿上面那次快照赋值会把新项目顶回旧值
+       （线上现象：建完项目回工作台，当前项目还是演示项目）。 */
+    const pickedNow = settings.readSelection() ?? picked
+    const desired = pickedNow ?? settings.settings.currentProjectId
+    if (list.some((p) => p.id === desired)) {
+      settings.settings.currentProjectId = desired
+    } else {
       // 指向的项目已删 / 从来没选过：落到最近更新的真实项目
       settings.settings.currentProjectId = firstReal ?? list[0]?.id ?? ''
-    } else if (picked !== cur && isDemoId(cur) && firstReal) {
-      // 当前停在上一次的「演示项目」，而本窗口没有亲手选过它：
+    }
+    if (!pickedNow && isDemoId(settings.settings.currentProjectId) && firstReal) {
+      // 停在服务端存的「上一次演示项目」且本窗口没亲手选过：
       // 演示数据不计入统计，拿它当默认项目会让人误以为「新建的项目不见了」。
-      // 有真实项目时优先落到最新的真实项目。
       settings.settings.currentProjectId = firstReal
     }
     ui.ready = true
