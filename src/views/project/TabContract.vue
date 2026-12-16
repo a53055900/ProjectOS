@@ -148,8 +148,13 @@ const totalReceived = () => n2(payments.value.reduce((a, p) => a + p.received, 0
             <div class="flex items-center gap-2">
               <GlassBadge :label="labelOf(CONTRACT_STATUS, c.status)" size="xs" />
               <span class="t-num text-[14px] font-semibold text-ink-1">{{ money(c.amount, true) }}</span>
-              <button class="rounded-full p-1.5 text-ink-3 hover:bg-nv-3 hover:text-ink-1" @click="openPay(c)">
-                <Plus class="h-3.5 w-3.5" />
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-full bg-nv-2 px-2.5 py-1 text-[12px] text-ink-2 transition-colors hover:bg-nv-3 hover:text-ink-1"
+                :aria-label="`为 ${c.name} 加回款计划`"
+                @click="openPay(c)"
+              >
+                <Plus class="h-3.5 w-3.5" />回款计划
               </button>
               <button class="rounded-full p-1.5 text-ink-3 hover:bg-risk/10 hover:text-risk" @click="remove(c)">
                 <Trash2 class="h-3.5 w-3.5" />
@@ -161,7 +166,11 @@ const totalReceived = () => n2(payments.value.reduce((a, p) => a + p.received, 0
     </GlassCard>
 
     <GlassCard title="回款计划" padding="lg">
-      <GlassEmpty v-if="!payments.length" text="暂无回款计划" />
+      <GlassEmpty
+        v-if="!payments.length"
+        text="暂无回款计划"
+        hint="点上方合同右侧的「回款计划」按节点拆期；收款后在「合同与回款」页对每一期登记到账。"
+      />
       <ul v-else class="space-y-2">
         <li v-for="p in payments" :key="p.id" class="flex flex-wrap items-center gap-2 rounded-[16px] bg-nv-1 px-3.5 py-2.5">
           <GlassBadge :label="labelOf(PAYMENT_KIND, p.kind)" size="xs" :dot="false" />

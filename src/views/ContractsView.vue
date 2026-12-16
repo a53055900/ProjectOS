@@ -143,6 +143,58 @@ async function submitReceive() {
   }
 }
 
+/* ----------------------------- 排回款计划（合同 → 计划） -----------------------------
+   合同页原来只能对「已存在的回款计划」登记收款，新建计划得回项目详情里点。
+   这里补上：选中一份合同，直接按剩余未排金额排一期。 */
+const planOpen = ref(false)
+const planCtx = ref<Contract | null>(null)
+const planForm = ref({ kind: 'progress' as string, amount: '' as number | string, planDate: TODAY(), remark: '' })
+const planErr = ref('')
+const planSubmitting = ref(false)
+
+function plannedOf(contractId: string) {
+  return n2(ownPayments.value.filter((p) => p.contractId === contractId).reduce((a, p) => a + p.amount, 0))
+}
+
+function openPlan(c: Contract) {
+  planCtx.value = c
+  const rest = n2(c.amount - plannedOf(c.id))
+  planForm.value = { kind: 'progress', amount: rest > 0 ? rest : '', planDate: TODAY(), remark: '' }
+  planErr.value = ''
+  planOpen.value = true
+}
+
+async function submitPlan() {
+  const c = planCtx.value
+  if (!c || planSubmitting.value) return
+  const amt = n2(Number(planForm.value.amount) || 0)
+  if (amt <= 0) return (planErr.value = '应收金额要大于 0')
+  const planned = plannedOf(c.id)
+  if (planned + amt > n2(c.amount) + 0.001) {
+    return (planErr.value = `这份合同已排 ${money(planned)}，合同额 ${money(c.amount)}，本期最多还能排 ${money(Math.max(0, n2(c.amount - planned)))}`)
+  }
+  planSubmitting.value = true
+  planErr.value = ''
+  try {
+    await paymentService.create({
+      contractId: c.id,
+      projectId: c.projectId,
+      kind: planForm.value.kind as Payment['kind'],
+      amount: amt,
+      received: 0,
+      planDate: planForm.value.planDate || TODAY(),
+      remark: planForm.value.remark || undefined,
+    })
+    toast.ok('已排入回款计划', `${money(amt)} · 计划日 ${planForm.value.planDate}`)
+    planOpen.value = false
+    await load()
+  } catch (e) {
+    planErr.value = e instanceof Error ? e.message : '保存失败，请刷新后重试'
+  } finally {
+    planSubmitting.value = false
+  }
+}
+
 /* ----------------------------- 账龄分析 ----------------------------- */
 const AGING = [
   { key: 'none', label: '未逾期', tone: 'text-ink-2' },
@@ -365,11 +417,10 @@ async function doExport() {
         <GlassEmpty v-if="!shown.length" text="暂无合同" hint="可在项目详情「合同」页签中登记" />
         <!-- 手机：合同卡片，点整卡进项目合同页 -->
         <div v-if="shown.length" class="space-y-2 p-3 sm:hidden">
-          <button
+          <div
             v-for="c in cPaged"
             :key="c.id"
-            type="button"
-            class="block w-full rounded-[14px] border border-glass-line/70 bg-nv-1 p-3 text-left"
+            class="cursor-pointer rounded-[14px] border border-glass-line/70 bg-nv-1 p-3"
             @click="router.push(`/projects/${c.projectId}?tab=contract`)"
           >
             <div class="flex items-start justify-between gap-2">
@@ -385,11 +436,14 @@ async function doExport() {
               </p>
               <p class="t-num shrink-0 text-[15px] font-semibold text-ink-1">{{ money(c.amount) }}</p>
             </div>
-            <p class="t-num mt-1 text-[11.5px] text-ink-4">签订 {{ c.signDate }}</p>
-          </button>
+            <div class="mt-1 flex items-center justify-between gap-2">
+              <p class="t-num text-[11.5px] text-ink-4">签订 {{ c.signDate }}</p>
+              <GlassButton size="xs" variant="secondary" @click.stop="openPlan(c)">排回款</GlassButton>
+            </div>
+          </div>
         </div>
         <div v-if="shown.length" class="scroll-thin hidden overflow-x-auto sm:block">
-          <table class="w-full min-w-[760px] text-[12.5px]">
+          <table class="w-full min-w-[860px] text-[12.5px]">
             <thead>
               <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
                 <th class="px-4 py-2.5">合同</th>
@@ -398,6 +452,7 @@ async function doExport() {
                 <th class="px-4 py-2.5 text-right">金额</th>
                 <th class="px-4 py-2.5">签订</th>
                 <th class="px-4 py-2.5">状态</th>
+                <th class="px-4 py-2.5 text-right">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -421,6 +476,9 @@ async function doExport() {
                 <td class="t-num px-4 py-2.5 text-right font-medium text-ink-1">{{ money(c.amount) }}</td>
                 <td class="t-num px-4 py-2.5 text-ink-3">{{ c.signDate }}</td>
                 <td class="px-4 py-2.5"><GlassBadge :label="labelOf(CONTRACT_STATUS, c.status)" size="xs" /></td>
+                <td class="px-4 py-2.5 text-right">
+                  <GlassButton size="sm" variant="secondary" @click.stop="openPlan(c)">排回款</GlassButton>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -428,7 +486,11 @@ async function doExport() {
       </GlassCard>
 
       <GlassCard title="回款计划" padding="none" radius="xl">
-        <GlassEmpty v-if="!ownPayments.length" text="暂无回款计划" />
+        <GlassEmpty
+          v-if="!ownPayments.length"
+          text="暂无回款计划"
+          hint="回款计划从合同拆出来：在下面「合同台账」点某份合同的「排回款」，或在项目详情 → 合同页签里加。"
+        />
         <!-- 手机：回款计划卡片 -->
         <div v-if="ownPayments.length" class="space-y-2 p-3 sm:hidden">
           <div v-for="p in ownPayments" :key="p.id" class="rounded-[14px] border border-glass-line/70 bg-nv-1 p-3">
@@ -503,6 +565,50 @@ async function doExport() {
         />
       </GlassCard>
     </div>
+
+    <!-- 排回款计划 -->
+    <GlassSheet
+      :open="planOpen"
+      title="排回款计划"
+      :subtitle="planCtx ? `${planCtx.name} · 合同额 ${money(planCtx.amount)}` : ''"
+      @close="planOpen = false"
+    >
+      <div v-if="planCtx" class="space-y-3 px-5 pb-5">
+        <div class="grid grid-cols-3 gap-2 rounded-xl bg-nv-1 px-3 py-2.5 text-center">
+          <div>
+            <p class="text-[12px] text-ink-4">合同额</p>
+            <p class="t-num text-[13px] text-ink-1">{{ money(planCtx.amount) }}</p>
+          </div>
+          <div>
+            <p class="text-[12px] text-ink-4">已排计划</p>
+            <p class="t-num text-[13px] text-ink-2">{{ money(plannedOf(planCtx.id)) }}</p>
+          </div>
+          <div>
+            <p class="text-[12px] text-ink-4">还能排</p>
+            <p class="t-num text-[13px] text-warn">{{ money(Math.max(0, n2(planCtx.amount - plannedOf(planCtx.id)))) }}</p>
+          </div>
+        </div>
+        <GlassInput
+          :model-value="planForm.kind"
+          label="款项类型"
+          :options="PAYMENT_KIND.map((k) => ({ value: k.value, label: k.label }))"
+          @update:model-value="(v) => (planForm.kind = String(v ?? 'progress'))"
+        />
+        <GlassInput v-model="planForm.amount" type="number" label="本期应收" placeholder="按合同节点填金额" />
+        <GlassInput v-model="planForm.planDate" type="date" label="计划到账日" />
+        <GlassInput v-model="planForm.remark" label="备注" placeholder="选填，如 主体封顶后 30 天" />
+        <p v-if="planErr" class="text-[12px] text-risk">{{ planErr }}</p>
+        <div class="flex items-center gap-2 pt-1">
+          <GlassButton class="flex-1" variant="primary" :disabled="planSubmitting" @click="submitPlan">
+            {{ planSubmitting ? '保存中…' : '保存计划' }}
+          </GlassButton>
+          <GlassButton variant="ghost" @click="planOpen = false">取消</GlassButton>
+        </div>
+        <p class="text-[12px] text-ink-4">
+          回款计划按节点分期排；排好之后，在「回款计划」里点「登记回款」记录实际到账，可分批收。
+        </p>
+      </div>
+    </GlassSheet>
 
     <!-- 登记回款 -->
     <GlassSheet :open="payOpen" title="登记回款" :subtitle="paying ? `${projName(paying.projectId)} · 计划日 ${paying.planDate}` : ''" @close="payOpen = false">
