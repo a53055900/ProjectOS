@@ -387,22 +387,24 @@ const TAX_OPTS = [
               <div v-for="r in g.items" :key="r.id" class="flex items-center gap-2 rounded-[10px] px-1.5 py-1 hover:bg-nv-3">
                 <span class="min-w-0 flex-1 truncate text-[12.5px] text-ink-1">{{ r.name }}</span>
                 <span class="shrink-0 text-[11.5px] text-ink-4">/{{ r.unit }}</span>
-                <GlassInput
-                  :model-value="r.hours"
-                  type="number"
-                  size="sm"
-                  class="w-16"
-                  suffix="h"
-                  @update:model-value="(v) => saveRate(r, { hours: Number(v) || 0 })"
-                />
-                <GlassInput
-                  :model-value="r.price"
-                  type="number"
-                  size="sm"
-                  class="w-20"
-                  suffix="元"
-                  @update:model-value="(v) => saveRate(r, { price: Number(v) || 0 })"
-                />
+                <div class="w-[68px] shrink-0">
+                  <GlassInput
+                    :model-value="r.hours"
+                    type="number"
+                    size="sm"
+                    suffix="h"
+                    @update:model-value="(v) => saveRate(r, { hours: Number(v) || 0 })"
+                  />
+                </div>
+                <div class="w-[88px] shrink-0">
+                  <GlassInput
+                    :model-value="r.price"
+                    type="number"
+                    size="sm"
+                    suffix="元"
+                    @update:model-value="(v) => saveRate(r, { price: Number(v) || 0 })"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -451,27 +453,54 @@ const TAX_OPTS = [
           </div>
         </div>
 
-        <!-- 明细行 -->
-        <div class="overflow-x-auto">
-          <div class="min-w-[720px]">
-            <div class="grid grid-cols-[1.6fr_0.6fr_0.6fr_0.7fr_0.7fr_0.7fr_0.6fr_0.6fr_0.8fr_28px] gap-1 px-1 text-[11px] text-ink-4">
-              <span>名称</span><span>单位</span><span>数量</span><span>报价单价</span><span>安装费/件</span><span>成本单价</span><span>折扣</span><span>税率</span><span class="text-right">行合计</span><span />
-            </div>
-            <div v-for="(it, idx) in draftItems" :key="it.id" class="grid grid-cols-[1.6fr_0.6fr_0.6fr_0.7fr_0.7fr_0.7fr_0.6fr_0.6fr_0.8fr_28px] items-center gap-1 border-t border-glass-line-2/50 px-1 py-1">
-              <GlassInput v-model="it.name" size="sm" placeholder="名称" />
-              <GlassInput v-model="it.unit" size="sm" />
-              <GlassInput v-model="it.qty" type="number" size="sm" />
-              <GlassInput v-model="it.price" type="number" size="sm" />
-              <GlassInput v-model="it.installFee" type="number" size="sm" />
-              <GlassInput v-model="it.cost" type="number" size="sm" />
-              <GlassInput :model-value="String(it.discount ?? 1)" :options="DISCOUNT_OPTS" size="sm" @update:model-value="(v) => (it.discount = Number(v) || 1)" />
-              <GlassInput :model-value="String(it.taxRate ?? 0)" :options="TAX_OPTS" size="sm" @update:model-value="(v) => (it.taxRate = Number(v) || 0)" />
-              <span class="t-num text-right text-[12.5px] text-ink-1">{{ money(calcLine(it, editing.taxFree).total, true) }}</span>
-              <button type="button" class="rounded-full p-1 text-ink-4 hover:bg-risk/10 hover:text-risk" @click="removeRow(idx)">
+        <!-- 明细行：一张卡一行，抽屉窄也能填 -->
+        <div class="grid gap-2">
+          <div v-for="(it, idx) in draftItems" :key="it.id" class="rounded-[14px] border border-glass-line-2/60 bg-nv-1 p-2.5">
+            <div class="flex items-start gap-1.5">
+              <div class="min-w-0 flex-1">
+                <GlassInput v-model="it.name" size="sm" placeholder="名称（设备型号 / 施工点位）" />
+              </div>
+              <span class="t-num shrink-0 pt-2 text-[13px] font-medium text-ink-1">{{ money(calcLine(it, editing.taxFree).total, true) }}</span>
+              <button type="button" class="mt-1 shrink-0 rounded-full p-1 text-ink-4 hover:bg-risk/10 hover:text-risk" @click="removeRow(idx)">
                 <Trash2 class="h-3.5 w-3.5" />
               </button>
             </div>
+            <div class="mt-1.5 grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+              <div>
+                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">单位</p>
+                <GlassInput v-model="it.unit" size="sm" />
+              </div>
+              <div>
+                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">数量</p>
+                <GlassInput v-model="it.qty" type="number" size="sm" />
+              </div>
+              <div>
+                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">报价单价</p>
+                <GlassInput v-model="it.price" type="number" size="sm" />
+              </div>
+              <div>
+                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">安装费/件</p>
+                <GlassInput v-model="it.installFee" type="number" size="sm" />
+              </div>
+              <div>
+                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">成本单价</p>
+                <GlassInput v-model="it.cost" type="number" size="sm" />
+              </div>
+              <div>
+                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">折扣</p>
+                <GlassInput :model-value="String(it.discount ?? 1)" :options="DISCOUNT_OPTS" size="sm" @update:model-value="(v) => (it.discount = Number(v) || 1)" />
+              </div>
+              <div>
+                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">税率</p>
+                <GlassInput :model-value="String(it.taxRate ?? 0)" :options="TAX_OPTS" size="sm" @update:model-value="(v) => (it.taxRate = Number(v) || 0)" />
+              </div>
+              <div v-if="it.remark">
+                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">备注</p>
+                <p class="truncate pt-2 text-[11.5px] text-ink-3">{{ it.remark }}</p>
+              </div>
+            </div>
           </div>
+          <GlassEmpty v-if="!draftItems.length" compact text="还没有明细行，用上面的按钮加一行" />
         </div>
 
         <!-- 合计 -->
