@@ -212,7 +212,45 @@ const toneOf = (s: string) => (s === 'scrapped' ? 'risk' : s === 'stock' ? 'acce
 
     <GlassCard padding="lg">
       <GlassEmpty v-if="!filtered.length" text="还没有设备，入库按台物料会自动建档，也可以手动登记" />
-      <div v-else class="overflow-x-auto">
+      <!-- 手机：卡片流，一屏看全一条设备的编码/SN/项目/状态/价格，不用左右滑 -->
+      <div v-if="filtered.length" class="space-y-2 sm:hidden">
+        <div v-for="d in filtered" :key="d.id" class="rounded-[14px] border border-glass-line/70 bg-nv-1 p-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="truncate text-[13.5px] font-medium text-ink-1">{{ d.name }}</p>
+              <p class="t-num mt-0.5 truncate text-[11.5px] text-ink-4">
+                {{ d.code }}<span v-if="d.ip"> · {{ d.ip }}</span>
+              </p>
+            </div>
+            <GlassBadge :label="statusLabel(d.status)" :tone="toneOf(d.status)" size="xs" />
+          </div>
+          <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11.5px]">
+            <div class="min-w-0">
+              <dt class="text-ink-4">序列号</dt>
+              <dd class="truncate" :class="d.serial ? 'text-ink-2' : 'text-warn'">{{ d.serial || '缺厂商 SN' }}</dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-ink-4">所属项目</dt>
+              <dd class="truncate text-ink-2">{{ projectName(d.projectId) || '库存未分配' }}</dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-ink-4">价格</dt>
+              <dd class="t-num text-ink-2">{{ money(d.price ?? 0) }}</dd>
+            </div>
+            <div v-if="d.location" class="min-w-0">
+              <dt class="text-ink-4">位置</dt>
+              <dd class="truncate text-ink-2">{{ d.location }}</dd>
+            </div>
+          </dl>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <GlassButton size="xs" variant="ghost" @click="openForm(d)">编辑</GlassButton>
+            <GlassButton v-if="d.status !== 'accepted'" size="xs" variant="ghost" @click="setStatus(d, 'accepted')">验收</GlassButton>
+            <GlassButton v-if="d.status !== 'scrapped'" size="xs" variant="ghost" @click="setStatus(d, 'scrapped')">报废</GlassButton>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="filtered.length" class="hidden overflow-x-auto sm:block">
         <table class="w-full text-[13px]">
           <thead>
             <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">

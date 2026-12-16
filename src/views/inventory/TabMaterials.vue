@@ -306,7 +306,55 @@ watch(
 
     <GlassCard padding="lg">
       <GlassEmpty v-if="!filtered.length" text="没有匹配的物料，先新增或用模版批量导入" />
-      <div v-else class="overflow-x-auto">
+      <!-- 手机：物料卡片，结存与参考价右对齐，条码与规格往下折 -->
+      <div v-if="filtered.length" class="space-y-2 sm:hidden">
+        <div v-for="m in filtered" :key="m.id" class="rounded-[14px] border border-glass-line/70 bg-nv-1 p-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="truncate text-[13.5px] font-medium text-ink-1">
+                {{ m.name }}
+                <span v-if="!isMaterialEnabled(m)" class="text-[11px] text-ink-4">（已停用）</span>
+              </p>
+              <p class="t-num mt-0.5 truncate text-[11.5px] text-ink-4">{{ m.code }}</p>
+            </div>
+            <GlassBadge
+              :label="isTrackedMaterial(m) ? '按台（串号）' : '按数量'"
+              :tone="isTrackedMaterial(m) ? 'violet' : 'accent'"
+              size="xs"
+            />
+          </div>
+          <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11.5px]">
+            <div class="min-w-0">
+              <dt class="text-ink-4">结存</dt>
+              <dd class="t-num text-ink-1">{{ m.stock }} {{ m.unit }}</dd>
+            </div>
+            <div class="min-w-0 text-right">
+              <dt class="text-ink-4">参考价</dt>
+              <dd class="t-num text-ink-2">{{ money(m.refPrice ?? m.unitPrice) }}</dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-ink-4">分类</dt>
+              <dd class="truncate text-ink-2">{{ m.category || '—' }}</dd>
+            </div>
+            <div class="min-w-0">
+              <dt class="text-ink-4">规格</dt>
+              <dd class="truncate text-ink-2">{{ [m.brand, m.spec].filter(Boolean).join(' ') || '—' }}</dd>
+            </div>
+            <div v-if="m.barcode" class="col-span-2 min-w-0">
+              <dt class="text-ink-4">条码</dt>
+              <dd class="t-num truncate text-ink-2">{{ m.barcode }}</dd>
+            </div>
+          </dl>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <GlassButton size="xs" variant="ghost" @click="openCodes(m)">条码</GlassButton>
+            <GlassButton size="xs" variant="ghost" @click="openForm(m)">编辑</GlassButton>
+            <GlassButton size="xs" variant="ghost" @click="toggleEnabled(m)">
+              {{ isMaterialEnabled(m) ? '停用' : '启用' }}
+            </GlassButton>
+          </div>
+        </div>
+      </div>
+      <div v-if="filtered.length" class="hidden overflow-x-auto sm:block">
         <table class="w-full text-[13px]">
           <thead>
             <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">

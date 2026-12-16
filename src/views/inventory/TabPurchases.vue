@@ -328,7 +328,7 @@ async function submitReturn() {
 
 <template>
   <div class="space-y-3">
-    <div class="grid gap-2 sm:grid-cols-3">
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
       <GlassCard padding="lg">
         <p class="text-[12px] text-ink-4">采购总额（有效订单）</p>
         <p class="t-num mt-1 text-[20px] font-semibold text-ink-1">{{ money(totals.purchase) }}</p>
@@ -337,7 +337,7 @@ async function submitReturn() {
         <p class="text-[12px] text-ink-4">已付供应商</p>
         <p class="t-num mt-1 text-[20px] font-semibold text-ok">{{ money(totals.paid) }}</p>
       </GlassCard>
-      <GlassCard padding="lg">
+      <GlassCard padding="lg" class="col-span-2 sm:col-span-1">
         <p class="text-[12px] text-ink-4">未付（应付）</p>
         <p class="t-num mt-1 text-[20px] font-semibold text-risk">{{ money(totals.unpaid) }}</p>
       </GlassCard>
@@ -357,7 +357,33 @@ async function submitReturn() {
         </div>
       </template>
       <GlassEmpty v-if="!payables.length" text="还没有采购单，先在「采购管理」下单，到货后入库" />
-      <div v-else class="overflow-x-auto">
+      <!-- 手机：供应商卡片，未付金额打头 -->
+      <div v-if="payables.length" class="space-y-2 sm:hidden">
+        <div v-for="r in payables" :key="r.key" class="rounded-[14px] border border-glass-line/70 bg-nv-1 p-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="truncate text-[13.5px] font-medium text-ink-1">{{ r.supplierName }}</p>
+              <p class="mt-0.5 text-[11.5px] text-ink-4">未付 · 共 {{ r.orderCount }} 单</p>
+            </div>
+            <p class="t-num shrink-0 text-[15px] font-semibold" :class="r.unpaidAmount > 0 ? 'text-risk' : 'text-ink-3'">
+              {{ money(r.unpaidAmount) }}
+            </p>
+          </div>
+          <div class="mt-2 flex items-end justify-between gap-2 text-[11.5px]">
+            <div>
+              <p class="text-ink-4">采购额</p>
+              <p class="t-num text-ink-2">{{ money(r.purchaseAmount) }}</p>
+              <p v-if="r.creditAmount" class="t-num text-ink-4">抵款 {{ money(r.creditAmount) }}</p>
+            </div>
+            <div>
+              <p class="text-ink-4">已付</p>
+              <p class="t-num text-ok">{{ money(r.paidAmount) }}</p>
+            </div>
+            <GlassButton size="xs" variant="ghost" @click="openPay(r)">付款</GlassButton>
+          </div>
+        </div>
+      </div>
+      <div v-if="payables.length" class="hidden overflow-x-auto sm:block">
         <table class="w-full text-[13px]">
           <thead>
             <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
@@ -402,7 +428,35 @@ async function submitReturn() {
         </div>
       </div>
       <GlassEmpty v-if="!recentOrders.length" text="没有采购单" />
-      <div v-else class="overflow-x-auto">
+      <!-- 手机：采购单卡片 -->
+      <div v-if="recentOrders.length" class="space-y-2 sm:hidden">
+        <div v-for="o in recentOrders" :key="o.id" class="rounded-[14px] border border-glass-line/70 bg-nv-1 p-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="t-num truncate text-[13px] font-medium text-ink-1">{{ o.code }}</p>
+              <p class="mt-0.5 truncate text-[11.5px] text-ink-3">{{ o.supplierName }}</p>
+            </div>
+            <GlassBadge
+              :label="ORDER_STATUS[o.status] ?? o.status"
+              :tone="o.status === 'received' ? 'ok' : o.status === 'partial' ? 'warn' : 'accent'"
+              size="xs"
+            />
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <p class="t-num text-[11.5px] text-ink-4">{{ o.orderDate }}</p>
+            <p class="t-num text-[15px] font-semibold text-ink-1">{{ money(o.amount) }}</p>
+          </div>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <GlassButton v-if="canEdit('purchase') && o.status === 'pending'" size="xs" variant="ghost" @click="approve(o)">批准</GlassButton>
+            <GlassButton v-if="canEdit('purchase') && o.status === 'pending'" size="xs" variant="ghost" @click="approve(o, 'reject')">驳回</GlassButton>
+            <GlassButton v-if="canReceive(o)" size="xs" variant="ghost" @click="receiveAll(o)">
+              <Truck class="h-3.5 w-3.5" />到货入库
+            </GlassButton>
+            <GlassButton size="xs" variant="ghost" @click="openReturn(o)">退货</GlassButton>
+          </div>
+        </div>
+      </div>
+      <div v-if="recentOrders.length" class="hidden overflow-x-auto sm:block">
         <table class="w-full text-[13px]">
           <thead>
             <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
@@ -456,7 +510,23 @@ async function submitReturn() {
     <GlassCard padding="lg">
       <h3 class="mb-2 text-[14px] font-semibold text-ink-1">付款记录</h3>
       <GlassEmpty v-if="!payments.length" text="还没有付款记录（入库不等于付款，付款要单独登记）" />
-      <div v-else class="overflow-x-auto">
+      <!-- 手机：付款卡片 -->
+      <div v-if="payments.length" class="space-y-2 sm:hidden">
+        <div v-for="p in payments.slice(0, 50)" :key="p.id" class="rounded-[14px] border border-glass-line/70 bg-nv-1 p-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="truncate text-[13px] font-medium text-ink-1">{{ p.supplierName }}</p>
+              <p class="t-num mt-0.5 text-[11.5px] text-ink-4">{{ p.payDate }} · {{ p.orderCode || '未关联单' }}</p>
+            </div>
+            <p class="t-num shrink-0 text-[15px] font-semibold text-ok">{{ money(p.amount) }}</p>
+          </div>
+          <p class="mt-1.5 text-[11.5px] text-ink-4">
+            {{ SUPPLIER_PAY_METHODS.find((m) => m.value === p.method)?.label ?? p.method }}
+            <span v-if="p.remark"> · {{ p.remark }}</span>
+          </p>
+        </div>
+      </div>
+      <div v-if="payments.length" class="hidden overflow-x-auto sm:block">
         <table class="w-full text-[13px]">
           <thead>
             <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">

@@ -363,7 +363,32 @@ async function doExport() {
     <div v-else class="space-y-3">
       <GlassCard title="合同台账" padding="none" radius="xl">
         <GlassEmpty v-if="!shown.length" text="暂无合同" hint="可在项目详情「合同」页签中登记" />
-        <div v-else class="scroll-thin overflow-x-auto">
+        <!-- 手机：合同卡片，点整卡进项目合同页 -->
+        <div v-if="shown.length" class="space-y-2 p-3 sm:hidden">
+          <button
+            v-for="c in cPaged"
+            :key="c.id"
+            type="button"
+            class="block w-full rounded-[14px] border border-glass-line/70 bg-nv-1 p-3 text-left"
+            @click="router.push(`/projects/${c.projectId}?tab=contract`)"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate text-[13.5px] font-medium text-ink-1">{{ c.name }}</p>
+                <p class="t-num mt-0.5 truncate text-[11.5px] text-ink-4">{{ c.code }}</p>
+              </div>
+              <GlassBadge :label="labelOf(CONTRACT_STATUS, c.status)" size="xs" />
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <p class="min-w-0 truncate text-[11.5px] text-ink-3">
+                {{ c.customerName }} · {{ projName(c.projectId) }}
+              </p>
+              <p class="t-num shrink-0 text-[15px] font-semibold text-ink-1">{{ money(c.amount) }}</p>
+            </div>
+            <p class="t-num mt-1 text-[11.5px] text-ink-4">签订 {{ c.signDate }}</p>
+          </button>
+        </div>
+        <div v-if="shown.length" class="scroll-thin hidden overflow-x-auto sm:block">
           <table class="w-full min-w-[760px] text-[12.5px]">
             <thead>
               <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
@@ -404,7 +429,44 @@ async function doExport() {
 
       <GlassCard title="回款计划" padding="none" radius="xl">
         <GlassEmpty v-if="!ownPayments.length" text="暂无回款计划" />
-        <div v-else class="scroll-thin overflow-x-auto">
+        <!-- 手机：回款计划卡片 -->
+        <div v-if="ownPayments.length" class="space-y-2 p-3 sm:hidden">
+          <div v-for="p in ownPayments" :key="p.id" class="rounded-[14px] border border-glass-line/70 bg-nv-1 p-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate text-[13px] font-medium text-ink-1">{{ projName(p.projectId) }}</p>
+                <p class="t-num mt-0.5 text-[11.5px]" :class="p.received < p.amount && p.planDate < new Date().toISOString().slice(0, 10) ? 'text-risk' : 'text-ink-4'">
+                  计划 {{ p.planDate }}
+                </p>
+              </div>
+              <GlassBadge :label="labelOf(PAYMENT_KIND, p.kind)" size="xs" :dot="false" />
+            </div>
+            <div class="mt-2 grid grid-cols-2 gap-2 text-[11.5px]">
+              <div>
+                <p class="text-ink-4">应收</p>
+                <p class="t-num text-ink-1">{{ money(p.amount) }}</p>
+              </div>
+              <div>
+                <p class="text-ink-4">已收</p>
+                <p class="t-num" :class="p.received >= p.amount ? 'text-ok' : 'text-warn'">{{ money(p.received) }}</p>
+              </div>
+            </div>
+            <details v-if="p.receipts?.length" class="mt-1.5 text-[11.5px]">
+              <summary class="cursor-pointer text-accent">到账明细（{{ p.receipts.length }}）</summary>
+              <div v-for="r in p.receipts" :key="r.id" class="mt-0.5 text-ink-3">
+                {{ r.legacy ? '历史汇总 ' : '' }}{{ r.date || '待核对' }} {{ money(r.amount) }}
+              </div>
+            </details>
+            <GlassButton
+              v-if="canEdit('contract') && p.received < p.amount"
+              size="xs"
+              variant="secondary"
+              class="mt-2"
+              @click="openReceive(p)"
+            >登记回款</GlassButton>
+          </div>
+        </div>
+        <div v-if="ownPayments.length" class="scroll-thin hidden overflow-x-auto sm:block">
           <table class="w-full min-w-[720px] text-[12.5px]">
             <thead>
               <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
