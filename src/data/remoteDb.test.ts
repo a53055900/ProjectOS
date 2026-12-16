@@ -35,3 +35,25 @@ describe('remote adapter 表清单完整性', () => {
     expect(TABLE_NAMES.filter((n) => !db[n])).toEqual([])
   })
 })
+
+describe('remote 事务垫片', () => {
+  it('按 Dexie 签名 (mode, ...tables, fn) 执行回调，而不是把表句柄当回调', async () => {
+    // 线上事故：垫片写成 (mode, tables, fn)，模板建项目时 fn 是第三张表，
+    // 调用即抛 “n is not a function”，前端只看到「保存失败」。
+    const { createRemoteDatabase } = await import('./remoteDb')
+    const db = createRemoteDatabase()
+    const calls: string[] = []
+    const result = await db.transaction('rw', db.projects, db.tasks, db.bomItems, async () => {
+      calls.push('scope')
+      return 'done'
+    })
+    expect(result).toBe('done')
+    expect(calls).toEqual(['scope'])
+  })
+
+  it('没有回调时给出可读报错', async () => {
+    const { createRemoteDatabase } = await import('./remoteDb')
+    const db = createRemoteDatabase()
+    await expect(db.transaction('rw', db.projects)).rejects.toThrow(/回调函数/)
+  })
+})

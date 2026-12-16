@@ -41,6 +41,7 @@ async function load() {
     if (tplId) {
       await templateService.ensureBuiltins()
       const tpl = await templateService.get(tplId)
+      if (!tpl) toast.warn('模板不存在或已被删除，将按空白项目创建')
       if (tpl) {
         template.value = tpl
         tplStats.value = { tasks: tpl.tasks.length, bom: tpl.bom.length, phases: tpl.phases.length }
@@ -70,6 +71,7 @@ async function load() {
               end: end.toISOString().slice(0, 10),
               progress: 0,
               status: 'todo',
+              weight: p.weight,
             }
           }),
           tags: tpl.tags,
@@ -85,12 +87,11 @@ async function load() {
 }
 onMounted(load)
 useShortcuts({ onSave: () => fireSave() })
-// 监听 fireSave 事件防止重复保存
+// 防重复保存：Ctrl+S（fireSave）和两个「保存项目」按钮共用同一把锁，
+// 否则手快连点两次会生成两个同名项目。
 let saving = false
 function onRequestSave() {
-  if (saving) return
-  saving = true
-  save().finally(() => (saving = false))
+  void save()
 }
 onMounted(() => window.addEventListener('wb:request-save', onRequestSave))
 onBeforeUnmount(() => window.removeEventListener('wb:request-save', onRequestSave))
@@ -99,6 +100,16 @@ watch(id, load)
 const projectFormRef = ref<InstanceType<typeof ProjectForm> | null>(null)
 
 async function save() {
+  if (saving) return
+  saving = true
+  try {
+    await doSave()
+  } finally {
+    saving = false
+  }
+}
+
+async function doSave() {
   const v = form.value
   // 提交时点亮行内必填错误（与下方守卫互补，不重复拦截）
   projectFormRef.value?.validate()

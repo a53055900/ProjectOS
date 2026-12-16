@@ -235,6 +235,7 @@ export async function createProjectFromTemplate(
       end: end.slice(0, 10),
       progress: 0,
       status: 'todo',
+      weight: p.weight,
     }
   })
 

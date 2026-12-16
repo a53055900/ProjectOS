@@ -64,7 +64,18 @@ export const REMOTE_TABLE_NAMES = ['projects','employees','tasks','reports','mat
 export function createRemoteDatabase() {
   const table = (name: string) => new RemoteTable(name, name.slice(0, 3))
   const names = REMOTE_TABLE_NAMES
-  const db = { name: 'server', transaction: async (_mode: string, _tables: unknown[], fn: () => Promise<void>) => fn(), table } as Record<string, unknown>
+  // Dexie 的签名是 transaction(mode, ...tables, fn)：表数量不定，最后一个参数才是回调。
+  // 早期写成 (mode, tables, fn) 定参，导致 fn 拿到的是表句柄，调用时抛「fn is not a function」，
+  // 线上表现为模板建项目 / 盘点单 / 勘察转任务等所有走事务的写操作静默失败。
+  const db = {
+    name: 'server',
+    transaction: async (...args: unknown[]) => {
+      const scope = args[args.length - 1]
+      if (typeof scope !== 'function') throw new Error('transaction: 最后一个参数必须是回调函数')
+      return (scope as () => Promise<unknown>)()
+    },
+    table,
+  } as Record<string, unknown>
   for (const name of names) db[name] = table(name)
   return db as any
 }
