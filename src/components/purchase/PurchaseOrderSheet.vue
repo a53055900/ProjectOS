@@ -9,10 +9,11 @@ import GlassModal from '@/components/glass/GlassModal.vue'
 import GlassField from '@/components/glass/GlassField.vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
+import ScanCodeInput from '@/components/stock/ScanCodeInput.vue'
 import { purchaseService } from '@/services/purchaseService'
 import { materialService } from '@/services/materialService'
 import { bomService } from '@/services/bomService'
-import { barcodeService } from '@/services/barcodeService'
+import type { ScanHit } from '@/services/barcodeService'
 import { useLookups } from '@/composables/useLookups'
 import { useToast } from '@/composables/useToast'
 import { TODAY } from '@/utils'
@@ -28,8 +29,6 @@ const projectId = ref('')
 const expectDate = ref('')
 const supplierName = ref('')
 const rows = ref<Partial<PurchaseOrderItem>[]>([])
-const scan = ref('')
-const scanning = ref(false)
 const saving = ref(false)
 const materials = ref<Material[]>([])
 const bomMap = ref<Record<string, BomItem[]>>({})
@@ -46,7 +45,6 @@ async function reset() {
   expectDate.value = ''
   supplierName.value = ''
   rows.value = [blankRow()]
-  scan.value = ''
   materials.value = await materialService.list()
 }
 
@@ -88,41 +86,31 @@ function pickMaterial(i: number, materialId: string) {
   )
 }
 
-async function scanAdd() {
-  const key = scan.value.trim()
-  if (!key || scanning.value) return
-  scanning.value = true
-  try {
-    const hit = await barcodeService.resolve(key)
-    if (!hit) {
-      toast.warn(`没找到条码「${key}」`, '到 库存中心 → 物料档案 → 条码 里登记')
-      scan.value = ''
-      return
+function onScanHit(hit: ScanHit) {
+  const m = hit.material
+  const idx = rows.value.findIndex((r) => r.materialId === m.id)
+  if (idx >= 0) {
+    const row = rows.value[idx]!
+    patchRow(idx, 'quantity', Number(row.quantity ?? 0) + hit.qty)
+  } else {
+    const filled: Partial<PurchaseOrderItem> = {
+      materialId: m.id,
+      name: m.name,
+      spec: m.spec ?? '',
+      unit: m.unit || '台',
+      quantity: hit.qty,
+      unitPrice: m.refPrice ?? 0,
+      receivedQty: 0,
     }
-    const m = hit.material
-    const idx = rows.value.findIndex((r) => r.materialId === m.id)
-    if (idx >= 0) {
-      const row = rows.value[idx]!
-      patchRow(idx, 'quantity', Number(row.quantity ?? 0) + hit.qty)
-    } else {
-      const filled: Partial<PurchaseOrderItem> = {
-        materialId: m.id,
-        name: m.name,
-        spec: m.spec ?? '',
-        unit: m.unit || '台',
-        quantity: hit.qty,
-        unitPrice: m.refPrice ?? 0,
-        receivedQty: 0,
-      }
-      const emptyIdx = rows.value.findIndex((r) => !r.name?.trim() && !r.materialId)
-      if (emptyIdx >= 0) rows.value = rows.value.map((r, i) => (i === emptyIdx ? { ...r, ...filled } : r))
-      else rows.value = [...rows.value, filled]
-    }
-    toast.ok('已加入明细', `${m.name}${hit.qty !== 1 ? ` ×${hit.qty}` : ''}`)
-    scan.value = ''
-  } finally {
-    scanning.value = false
+    const emptyIdx = rows.value.findIndex((r) => !r.name?.trim() && !r.materialId)
+    if (emptyIdx >= 0) rows.value = rows.value.map((r, i) => (i === emptyIdx ? { ...r, ...filled } : r))
+    else rows.value = [...rows.value, filled]
   }
+  toast.ok('已加入明细', `${m.name}${hit.qty !== 1 ? ` ×${hit.qty}` : ''}`)
+}
+
+function onScanMiss(raw: string) {
+  toast.warn(`没找到「${raw}」`, '换个关键字再试，或到 库存中心 → 物料档案 → 条码 里登记')
 }
 
 async function save() {
@@ -184,12 +172,10 @@ async function save() {
       </div>
 
       <div class="mb-2">
-        <GlassInput
-          v-model="scan"
-          type="search"
-          size="sm"
-          placeholder="扫码枪扫条码 / 输物料编码后回车，自动加一行"
-          @enter="scanAdd"
+        <ScanCodeInput
+          placeholder="扫码枪扫条码 / 输物料编码，支持模糊查询，唯一命中自动补齐"
+          @hit="onScanHit"
+          @miss="onScanMiss"
         />
         <p class="mt-1 text-[11.5px] text-ink-4">
           扫箱码按整箱数量带入；同一物料重复扫数量自动累加；觉得多了直接在下面改数量

@@ -82,3 +82,54 @@ describe('扫码解析：一码一物', () => {
     expect(await barcodeService.resolve('NOT-EXIST')).toBeNull()
   })
 })
+describe('编码模糊查询：多个候选不猜，唯一候选自动补齐', () => {
+  beforeEach(async () => {
+    await db.materials.clear()
+    await db.materialBarcodes.clear()
+    await db.devices.clear()
+  })
+
+  it('输入 123 时把 1234 与 12345 都列出来，且前缀命中排在前面', async () => {
+    await makeMat('1234', '枪机 4mm')
+    await makeMat('12345', '枪机 6mm')
+    await makeMat('9000', '无关物料')
+    const list = await barcodeService.suggest('123')
+    expect(list.map((c) => c.code)).toEqual(['1234', '12345'])
+    expect(list.every((c) => c.score === 1)).toBe(true)
+  })
+
+  it('多个后缀候选时 resolve 返回 null，避免 123 随机命中 1234 或 12345', async () => {
+    await makeMat('1234', '枪机 4mm')
+    await makeMat('12345', '枪机 6mm')
+    expect(await barcodeService.resolve('123')).toBeNull()
+  })
+
+  it('只输入编码尾部（234）且唯一时 resolve 直接命中', async () => {
+    const m = await makeMat('1234', '枪机 4mm')
+    const hit = await barcodeService.resolve('234')
+    expect(hit?.materialId).toBe(m.id)
+  })
+
+  it('只输入前缀（123）时 resolve 不猜，交给 suggest 返回唯一候选由界面补齐', async () => {
+    const m = await makeMat('1234', '枪机 4mm')
+    expect(await barcodeService.resolve('123')).toBeNull()
+    const list = await barcodeService.suggest('123')
+    expect(list).toHaveLength(1)
+    expect(list[0]?.materialId).toBe(m.id)
+    expect((await barcodeService.resolve(list[0]!.code))?.materialId).toBe(m.id)
+  })
+
+  it('条码对照表里的码也参与模糊查询，箱码带出件数', async () => {
+    const m = await makeMat('CBL-9', '网线')
+    await barcodeService.add({ materialId: m.id, code: '123999', kind: 'box', qtyPerCode: 12 })
+    const list = await barcodeService.suggest('1239')
+    const box = list.find((c) => c.code === '123999')
+    expect(box?.qty).toBe(12)
+    expect(box?.kind).toBe('barcode')
+  })
+
+  it('停用物料不进候选（扫出来也用不了）', async () => {
+    await makeMat('1234', '已停用', { enabled: false })
+    expect(await barcodeService.suggest('123')).toHaveLength(0)
+  })
+})

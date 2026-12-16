@@ -14,10 +14,11 @@ import GlassField from '@/components/glass/GlassField.vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
 import GlassBadge from '@/components/glass/GlassBadge.vue'
+import ScanCodeInput from '@/components/stock/ScanCodeInput.vue'
 import { db } from '@/database'
 import { cmpText } from '@/utils/sort'
 import { inventoryService, type MoveMode } from '@/services/inventoryService'
-import { barcodeService } from '@/services/barcodeService'
+import type { ScanHit } from '@/services/barcodeService'
 import { useAppStore } from '@/stores/app'
 import { useToast } from '@/composables/useToast'
 import { money, n2 } from '@/utils'
@@ -83,7 +84,6 @@ const remark = ref('')
 const operator = ref('')
 const condition = ref<ReturnCondition>('normal')
 const busy = ref(false)
-const scan = ref('')
 const rows = ref<Row[]>([])
 
 /** 每行可用量：key = 行下标 */
@@ -143,7 +143,6 @@ watch(
     remark.value = ''
     condition.value = 'normal'
     operator.value = app.settings.operatorName || '库管'
-    scan.value = ''
     const first = blankRow()
     if (props.presetMaterialId) {
       first.materialId = props.presetMaterialId
@@ -165,21 +164,13 @@ function removeRow(i: number) {
   if (!rows.value.length) rows.value.push(blankRow())
 }
 
-/** 扫码/手输：按条码或编码精确命中；已存在就数量 +1 */
 /**
  * 扫码入行：匹配规则统一交给 barcodeService.resolve()
  * （对照表 → 老条码 → 编码 → 设备机身码 → 编码后缀），
  * 箱码会自动按「每码数量」带出件数，扫到机身码会提示是哪一台。
+ * 输入阶段由 ScanCodeInput 负责模糊查询与唯一自动补齐。
  */
-async function scanHit() {
-  const key = scan.value.trim()
-  if (!key) return
-  const hit = await barcodeService.resolve(key)
-  if (!hit) {
-    toast.warn(`没找到条码「${key}」`, '到 库存中心 → 物料档案 → 条码 里登记一下即可')
-    scan.value = ''
-    return
-  }
+function onScanHit(hit: ScanHit) {
   const exist = rows.value.find((r) => r.materialId === hit.materialId)
   if (exist) {
     exist.quantity = String((Number(exist.quantity) || 0) + hit.qty)
@@ -198,7 +189,10 @@ async function scanHit() {
         ? `机身码 → ${hit.deviceCode}`
         : `${m.unit}`
   toast.ok(`已加入`, `${m.name}（${extra}）`)
-  scan.value = ''
+}
+
+function onScanMiss(raw: string) {
+  toast.warn(`没找到「${raw}」`, '换个关键字试试，或到 库存中心 → 物料档案 → 条码 里登记')
 }
 
 async function submit() {
@@ -273,11 +267,9 @@ async function submit() {
         />
       </GlassField>
 
-      <!-- 扫码：现场用扫码枪或手输 -->
+      <!-- 扫码：现场用扫码枪或手输，支持模糊查询，唯一命中自动补齐 -->
       <GlassField label="扫码 / 输入编码（回车加入）">
-        <GlassInput v-model="scan" type="search" placeholder="扫条码或输入物料编码，例：CAM-001" @enter="scanHit">
-          <template #icon><span class="text-[11px] text-ink-4">⌨</span></template>
-        </GlassInput>
+        <ScanCodeInput placeholder="扫条码或输入编码，模糊查询，例：123" @hit="onScanHit" @miss="onScanMiss" />
       </GlassField>
 
       <div class="space-y-2">
