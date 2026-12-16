@@ -20,28 +20,29 @@ export const useAppStore = defineStore('app', () => {
     const loaded = await settings.load()
     settings.settings = loaded ? { ...DEFAULT_SETTINGS, ...loaded } : { ...DEFAULT_SETTINGS }
     const serverSession = getStoredServerSession()
-    let sessionPicked = false
+    let picked: string | null = null
     if (serverSession) {
       // 服务端身份是权限真源；员工不能通过本地角色切换器提升权限。
       settings.settings.currentRole = serverSession.role === 'worker' ? 'worker' : 'owner'
       if (serverSession.role === 'worker') settings.settings.operatorName = serverSession.username
       // 启动时只应用个人选择，多窗口加载不得回写公司的共享设置。
-      const before = settings.settings.currentProjectId
+      picked = settings.readSelection()
       settings.restoreSelection()
-      sessionPicked = settings.settings.currentProjectId !== before
+      if (picked) settings.settings.currentProjectId = picked
     }
     await projects.reloadProjects()
     const list = projects.projects
     const cur = settings.settings.currentProjectId
     const exists = list.some((p) => p.id === cur)
+    const firstReal = list.find((p) => !isDemoId(p.id))?.id
     if (!exists) {
       // 指向的项目已删 / 从来没选过：落到最近更新的真实项目
-      settings.settings.currentProjectId = (list.find((p) => !isDemoId(p.id)) ?? list[0])?.id ?? ''
-    } else if (!sessionPicked && isDemoId(cur) && list.some((p) => !isDemoId(p.id))) {
-      // 服务端存的是上一次的「演示项目」，而本窗口没有亲手选过项目：
-      // 演示数据不计入统计，直接拿它当工作台默认项目会让人误以为「新建的项目不见了」。
+      settings.settings.currentProjectId = firstReal ?? list[0]?.id ?? ''
+    } else if (picked !== cur && isDemoId(cur) && firstReal) {
+      // 当前停在上一次的「演示项目」，而本窗口没有亲手选过它：
+      // 演示数据不计入统计，拿它当默认项目会让人误以为「新建的项目不见了」。
       // 有真实项目时优先落到最新的真实项目。
-      settings.settings.currentProjectId = list.find((p) => !isDemoId(p.id))?.id ?? cur
+      settings.settings.currentProjectId = firstReal
     }
     ui.ready = true
   }

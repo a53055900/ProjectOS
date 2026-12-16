@@ -127,6 +127,10 @@ export const useSettingsStore = defineStore('settings', () => {
     const user = getStoredServerSession()
     return 'projectos.current.' + JSON.stringify([sessionStorage.getItem('projectos.server.workspace') || user?.workspaceId, user?.username])
   }
+  /** 本窗口上一次选中的项目（多窗口互不影响）。读不到返回 null。 */
+  function readSelection(): string | null {
+    try { return sessionStorage.getItem(selectionKey()) } catch { return null }
+  }
   function restoreSelection() {
     try {
       const id = sessionStorage.getItem(selectionKey())
@@ -173,5 +177,5 @@ export const useSettingsStore = defineStore('settings', () => {
     await persist()
   }
 
-  return { settings, load, hydrateOnce, persist, restoreSelection, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOrgLogo, setOperatorName }
+  return { settings, load, hydrateOnce, persist, restoreSelection, readSelection, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOrgLogo, setOperatorName }
 })
