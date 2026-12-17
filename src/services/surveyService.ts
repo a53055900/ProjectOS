@@ -1,6 +1,7 @@
 import { db } from '@/database'
 import { createRepository } from './base'
 import { pointService } from './pointService'
+import { bomKey } from './bomIO'
 import { dispatch } from '@/automation/engine'
 import { uid } from '@/utils'
 import { POINT_SYSTEM_LABEL, type BomItem, type ProjectPoint, type Risk, type Survey, type Task } from '@/models'
@@ -51,17 +52,32 @@ export const surveyService = {
 
     /* ---------- ① 材料预算 → BOM（按 名称+规格 幂等） ---------- */
     const existBom = await db.bomItems.where('projectId').equals(projectId).toArray()
-    const bomKey = (b: { name: string; spec?: string }) => `${(b.name || '').trim()}|${(b.spec || '').trim()}`
     const bomMap = new Map(existBom.map((b) => [bomKey(b), b]))
+    // 同名兜底：老数据里型号/规格都空的行，按名称认领，避免一键同步就多出一条重复清单
+    const byName = new Map<string, BomItem[]>()
+    for (const b of existBom) {
+      const k = (b.name || '').trim().toLowerCase()
+      byName.set(k, [...(byName.get(k) ?? []), b])
+    }
     const bomWrites: BomItem[] = []
     let bomCreated = 0
     let bomSkipped = 0
     for (const m of survey.materials ?? []) {
       if (!m.name?.trim()) continue
-      const hit = bomMap.get(bomKey(m))
+      const key = bomKey({ name: m.name, model: m.model, spec: m.spec })
+      const loose = (byName.get(m.name.trim().toLowerCase()) ?? []).find((b) => !b.model && !b.spec)
+      const hit = bomMap.get(key) ?? loose
       if (hit) {
-        // 只改计划侧，实际四率保持原样
-        bomWrites.push({ ...hit, planQty: m.qty, planPrice: m.estimatePrice, unit: m.unit || hit.unit, updatedAt: now })
+        // 只改计划侧，实际四率保持原样；型号/规格为空时顺手补齐，下次就能精确对上
+        bomWrites.push({
+          ...hit,
+          planQty: m.qty,
+          planPrice: m.estimatePrice,
+          unit: m.unit || hit.unit,
+          model: hit.model || m.model,
+          spec: hit.spec || m.spec,
+          updatedAt: now,
+        })
         bomSkipped += 1
         continue
       }
@@ -70,6 +86,7 @@ export const surveyService = {
         projectId,
         kind: 'material',
         name: m.name,
+        model: m.model,
         spec: m.spec,
         unit: m.unit || '个',
         planQty: m.qty,

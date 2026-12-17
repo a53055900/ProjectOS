@@ -8,6 +8,8 @@ export type SurveyStatus = 'draft' | 'submitted' | 'approved'
 /** 勘察初步材料清单（→ 项目 BOM 材料类） */
 export interface SurveyMaterial {
   name: string
+  /** 型号：与材料预算导入的「型号」列同义，保证一键同步时能对上同一条 */
+  model?: string
   spec?: string
   unit: string
   qty: number

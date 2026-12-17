@@ -512,10 +512,11 @@ function gotoPrep() {
 
           <div v-for="(m, i) in form.materials ?? []" :key="i" class="grid grid-cols-2 items-center gap-2 rounded-[14px] bg-nv-1 p-2.5 sm:grid-cols-12">
             <GlassInput v-model="m.name" size="sm" placeholder="材料名称" class="col-span-2 sm:col-span-4" />
-            <GlassInput v-model="m.spec" size="sm" placeholder="规格" class="col-span-2 sm:col-span-3" />
+            <GlassInput v-model="m.model" size="sm" placeholder="型号" class="col-span-2 sm:col-span-2" />
+            <GlassInput v-model="m.spec" size="sm" placeholder="规格" class="col-span-2 sm:col-span-2" />
             <GlassInput v-model="m.unit" size="sm" placeholder="单位" class="sm:col-span-1" />
             <GlassInput v-model="m.qty" size="sm" type="number" placeholder="数量" class="sm:col-span-1" />
-            <GlassInput v-model="m.estimatePrice" size="sm" type="number" placeholder="单价" class="sm:col-span-2" />
+            <GlassInput v-model="m.estimatePrice" size="sm" type="number" placeholder="单价" class="sm:col-span-1" />
             <div class="flex items-center justify-end gap-1 sm:col-span-1">
               <span class="t-num text-[11px] text-ink-4">{{ Math.round((m.qty || 0) * (m.estimatePrice || 0)) }}</span>
               <button class="rounded-full p-1 text-ink-3 hover:text-risk" @click="removeMat(i)"><Trash2 class="h-3.5 w-3.5" /></button>

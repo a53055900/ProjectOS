@@ -16,7 +16,7 @@ const mode = ref<'cost' | 'bom'>('cost')
       v-model="mode"
       :options="[
         { value: 'cost', label: '成本明细' },
-        { value: 'bom', label: '物料清单' },
+        { value: 'bom', label: '材料预算' },
       ]"
       class="mb-3"
     />

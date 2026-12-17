@@ -88,7 +88,7 @@ const TABS = [
 ]
 
 /** 主操作 Tab（顶部分段控件展示），其余进「更多」下拉 */
-const PRIMARY_TABS = TABS.filter((t) => ['dashboard', 'overview', 'task', 'report', 'cost-material', 'stock', 'progress'].includes(t.value))
+const PRIMARY_TABS = TABS.filter((t) => ['dashboard', 'overview', 'survey', 'task', 'report', 'cost-material', 'stock', 'progress'].includes(t.value))
 const MORE_TABS = TABS.filter((t) => !PRIMARY_TABS.includes(t))
 const moreOpen = ref(false)
 
