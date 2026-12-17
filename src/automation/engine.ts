@@ -25,6 +25,8 @@ export async function upsertAutoCost(input: {
   relatedId?: string
 }): Promise<ProjectCost | undefined> {
   if (!input.projectId || !Number.isFinite(input.amount)) return undefined
+  // 金额为 0 不建成本：服务端要求 amount > 0，硬推会被拒并留下一条只在本地存在的记录
+  if (n2(input.amount) <= 0) return undefined
   const id = `cost_${input.sourceType}_${input.sourceId}`
   const now = new Date().toISOString()
   const cur = await db.costs.get(id)

@@ -129,6 +129,7 @@ async function doSave() {
         const res = await createProjectFromTemplate(template.value.id, {
           name: v.name.trim(),
           code: v.code || '',
+          category: v.category,
           customer: v.customer || '',
           customerId,
           ownerId: v.ownerId,

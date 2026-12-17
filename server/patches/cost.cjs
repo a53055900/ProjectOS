@@ -12,9 +12,15 @@
  * 回滚：从 boot.cjs 补丁列表移除本文件即可，数据不动。
  */
 
-const CATEGORIES = new Set(['material', 'labor', 'machinery', 'transport', 'subcontract', 'other', 'tax', 'fee'])
+// 与前端 COST_CATEGORY 对齐：设备(device)/工具(tool)/交通(travel)/住宿(lodging) 曾漏配，
+// 导致「项目成本」里选这几类保存直接报「成本类别不合法」。
+const CATEGORIES = new Set([
+  'material', 'labor', 'device', 'tool', 'subcontract', 'travel', 'lodging',
+  'transport', 'other', 'machinery', 'tax', 'fee',
+])
 const CATEGORY_LABEL = {
   material: '材料费', labor: '人工费', machinery: '机械费', transport: '运输费',
+  device: '设备费', tool: '工具费', travel: '交通费', lodging: '住宿费',
   subcontract: '分包费', other: '其他费用', tax: '税金', fee: '管理费',
 }
 const STOCK_OUT_TYPES = new Set(['out', 'issue'])

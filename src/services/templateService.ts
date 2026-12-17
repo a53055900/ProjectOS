@@ -1,5 +1,5 @@
 import { db } from '@/database'
-import { addDays, uid } from '@/utils'
+import { addDays, makeCode, uid } from '@/utils'
 import type { Project, ProjectPhase, ProjectTemplate, Task } from '@/models'
 import { dispatch } from '@/automation/engine'
 
@@ -217,12 +217,19 @@ export const templateService = repo
 /** 从模板创建项目：写入项目 + 阶段 + 任务 + BOM，全部一次性事务 */
 export async function createProjectFromTemplate(
   tplId: string,
-  base: Pick<Project, 'name' | 'code' | 'customer' | 'customerId' | 'ownerId' | 'startDate' | 'endDate' | 'address' | 'contractAmount' | 'hourRate'>,
+  base: Pick<Project, 'name' | 'code' | 'customer' | 'customerId' | 'ownerId' | 'startDate' | 'endDate' | 'address' | 'contractAmount' | 'hourRate'> & {
+    /** 项目类型：模板建项目时用户选了「视频监控 / 网络工程」等，必须带进来，否则一律落成 other */
+    category?: Project['category']
+  },
 ): Promise<{ project: Project; tasks: Task[]; bomCount: number }> {
   const tpl = await db.templates.get(tplId)
   if (!tpl) throw new Error('模板不存在')
   const now = new Date().toISOString()
   const projectId = uid('prj')
+  // 编号留空时按 PRJ-年份-序号自动生成（与空白新建保持一致，避免出现没有编号的项目）
+  const autoCode = base.code && base.code.trim()
+    ? base.code.trim()
+    : makeCode('PRJ', (await db.projects.toArray()).length + 1)
 
   // 阶段：把模板的 day 偏移转成实际日期
   const phases: ProjectPhase[] = tpl.phases.map((p) => {
@@ -242,14 +249,14 @@ export async function createProjectFromTemplate(
   const project: Project = {
     id: projectId,
     name: base.name,
-    code: base.code || '',
+    code: autoCode,
     customer: base.customer || '',
     customerId: base.customerId,
     contractor: '',
     ownerId: base.ownerId,
     contactIds: [],
     memberIds: [base.ownerId],
-    category: 'other',
+    category: base.category || 'other',
     status: 'planning',
     progress: 0,
     progressMode: 'auto',
