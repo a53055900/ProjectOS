@@ -75,6 +75,7 @@ export type AutomationEvent =
   | { type: 'issue:removed'; issueId: string; projectId: string }
   | { type: 'change:approved'; changeId: string }
   | { type: 'delay:approved'; delayId: string }
+  | { type: 'delay:revoked'; delayId: string }
   | { type: 'acceptance:passed'; acceptanceId: string }
   | { type: 'project:recalc'; projectId: string }
   | { type: 'bom:recalc'; projectId: string }
@@ -125,6 +126,9 @@ export async function dispatch(event: AutomationEvent): Promise<void> {
       break
     case 'delay:approved':
       await rules.onDelayApproved(event.delayId)
+      break
+    case 'delay:revoked':
+      await rules.onDelayRevoked(event.delayId)
       break
     case 'acceptance:passed':
       await rules.onAcceptancePassed(event.acceptanceId)

@@ -18,7 +18,7 @@ export type DelayReason =
 export type DelayResponsible = 'client' | 'ours' | 'thirdparty'
 
 /** 延期审批状态 */
-export type DelayStatus = 'pending' | 'approved' | 'rejected'
+export type DelayStatus = 'pending' | 'approved' | 'rejected' | 'revoked'
 
 /** 项目延期台账：弱电项目最常见的索赔 / 追责依据 */
 export interface ProjectDelay extends BaseEntity {
@@ -46,5 +46,9 @@ export interface ProjectDelay extends BaseEntity {
   approvedAt?: string
   /** 审批意见 */
   approveNote?: string
+  /** 作废时间（已批准的延期被撤销时记录，项目日期回退） */
+  revokedAt?: string
+  /** 作废原因 */
+  revokeNote?: string
   attachmentIds: string[]
 }

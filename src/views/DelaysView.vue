@@ -40,6 +40,7 @@ const RESP: { value: DelayResponsible; label: string }[] = [
 const STATUS: { value: DelayStatus; label: string }[] = [
   { value: 'pending', label: '待审批' },
   { value: 'approved', label: '已批准' },
+  { value: 'revoked', label: '已作废' },
   { value: 'rejected', label: '已驳回' },
 ]
 const label = (arr: { value: string; label: string }[], v?: string) => arr.find((x) => x.value === v)?.label ?? v ?? '-'
@@ -87,7 +88,7 @@ function openProject(id: string) {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <GlassBadge :label="label(STATUS, d.status)" size="xs" :tone="d.status === 'approved' ? 'ok' : d.status === 'rejected' ? 'risk' : 'warn'" />
+              <GlassBadge :label="label(STATUS, d.status)" size="xs" :tone="d.status === 'approved' ? 'ok' : d.status === 'rejected' ? 'risk' : d.status === 'revoked' ? 'idle' : 'warn'" />
               <GlassBadge :label="label(REASON, d.reason)" size="xs" />
               <GlassBadge :label="`责任：${label(RESP, d.responsible)}`" size="xs" :dot="false" />
               <span class="text-[13.5px] font-medium text-ink-1">{{ projName[d.projectId] ?? d.projectId }}</span>

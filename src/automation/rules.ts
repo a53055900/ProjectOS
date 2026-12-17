@@ -28,7 +28,7 @@ let remoteRecalc: ((projectId: string) => Promise<number>) | null = null
 export function setRemoteRecalc(fn: (projectId: string) => Promise<number>): void {
   remoteRecalc = fn
 }
-import type { BomItem, Device, Project, Task } from '@/models'
+import type { BomItem, Device, Project, ProjectPhase, Task } from '@/models'
 
 /** 已到货 / 已安装 / 已调试 / 已验收 的状态集合 */
 const ARRIVED = ['arrived', 'stock', 'configured', 'installed', 'debugging', 'accepted', 'fault', 'scrapped']
@@ -207,29 +207,102 @@ export async function onChangeApproved(changeId: string): Promise<void> {
 
 /* ============================================================
    规则 4.5：延期审批通过 → 回写项目计划完成日（P2）
-   审批通过的延期单即事实，原计划完成日顺延至 expectEndDate；
-   同时留痕，便于后续追责 / 索赔。
+   审批通过的延期单即事实，但只允许「往后延」：
+   - 延期至早于当前计划结束日时，仅留痕、不动日期（避免把计划提前）
+   - 顺延同时平移各阶段结束日，并重算进度与延期标记
    ============================================================ */
+
+/** 两个日期相差的自然日（b - a），解析失败返回 0 */
+function dayGap(a: string, b: string): number {
+  const ta = new Date(`${a}T00:00:00`).getTime()
+  const tb = new Date(`${b}T00:00:00`).getTime()
+  if (!Number.isFinite(ta) || !Number.isFinite(tb)) return 0
+  return Math.round((tb - ta) / 86400000)
+}
+
+/** 项目计划整体平移：结束日晚于原结束日的阶段跟着挪，避免阶段比项目还晚 */
+function shiftPhases(phases: ProjectPhase[], anchor: string, delta: number): ProjectPhase[] {
+  if (!delta) return phases
+  return phases.map((ph) => {
+    // 结束日「等于原计划完成日」的阶段就是收尾段，必须一起挪（否则阶段比项目还早结束）
+    const end = ph.end && ph.end >= anchor ? addDays(ph.end, delta) : ph.end
+    const start = ph.start && ph.start > anchor ? addDays(ph.start, delta) : ph.start
+    return { ...ph, start, end }
+  })
+}
+
 export async function onDelayApproved(delayId: string): Promise<void> {
   const d = await db.delays.get(delayId)
   if (!d || d.status !== 'approved') return
   const p = await db.projects.get(d.projectId)
   if (!p) return
-  const before = `计划结束 ${p.endDate}`
+  const prevEnd = p.endDate || ''
+  const target = d.expectEndDate
+  if (!target) return
+
+  if (prevEnd && target <= prevEnd) {
+    await auditService.log({
+      entity: 'project',
+      entityId: p.id,
+      action: 'update',
+      before: `计划结束 ${prevEnd}`,
+      after: `延期单 ${d.id} 的日期 ${target} 不晚于当前计划，未改动项目日期（仅留痕）`,
+      operatorId: d.approver,
+      operatorName: d.approver || '延期审批',
+    })
+    return
+  }
+
+  const delta = prevEnd ? dayGap(prevEnd, target) : 0
+  const phases = shiftPhases(p.phases ?? [], prevEnd, delta)
   await db.projects.put({
     ...p,
-    endDate: d.expectEndDate,
+    endDate: target,
+    phases,
     updatedAt: new Date().toISOString(),
   })
   await auditService.log({
     entity: 'project',
     entityId: p.id,
     action: 'update',
-    before,
-    after: `延期审批通过 · 顺延至 ${d.expectEndDate}（${d.days} 天，责任：${d.responsible}）`,
+    before: `计划结束 ${prevEnd || '未设置'}`,
+    after: `延期审批通过 · 顺延至 ${target}（${d.days} 天，责任：${d.responsible}${delta ? `，阶段同步平移 ${delta} 天` : ''}）`,
     operatorId: d.approver,
     operatorName: d.approver || '延期审批',
   })
+  await recalcProjectProgress(p.id)
+}
+
+/* ============================================================
+   规则 4.5b：已批准的延期作废 → 项目计划回退
+   只有当「当前项目结束日仍是这张单顺延出来的」才回退，
+   否则说明后面还有更晚的已批准延期，不能被旧单拉回去。
+   ============================================================ */
+export async function onDelayRevoked(delayId: string): Promise<void> {
+  const d = await db.delays.get(delayId)
+  if (!d || d.status !== 'revoked') return
+  const p = await db.projects.get(d.projectId)
+  if (!p) return
+  const prevEnd = p.endDate || ''
+  if (prevEnd !== d.expectEndDate) return
+  const others = (await db.delays.where('projectId').equals(d.projectId).toArray())
+    .filter((x) => x.status === 'approved' && x.id !== d.id)
+  const latest = others.map((x) => x.expectEndDate).filter(Boolean).sort().pop()
+  const next = latest && latest > (d.planEndDate || '') ? latest : d.planEndDate
+  if (!next || next === prevEnd) return
+  const delta = dayGap(prevEnd, next)
+  const phases = shiftPhases(p.phases ?? [], prevEnd, delta)
+  await db.projects.put({ ...p, endDate: next, phases, updatedAt: new Date().toISOString() })
+  await auditService.log({
+    entity: 'project',
+    entityId: p.id,
+    action: 'update',
+    before: `计划结束 ${prevEnd}`,
+    after: `延期单作废，计划回退至 ${next}`,
+    operatorId: d.approver,
+    operatorName: d.approver || '延期审批',
+  })
+  await recalcProjectProgress(p.id)
 }
 
 /* ============================================================

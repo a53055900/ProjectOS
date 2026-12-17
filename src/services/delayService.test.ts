@@ -75,3 +75,61 @@ describe('delayService 审批回写（P1-2 回归）', () => {
     expect(s.approvedDays).toBe(14)
   })
 })
+
+describe('延期日期校验与作废回退（本轮修复）', () => {
+  beforeEach(async () => {
+    await db.projects.clear()
+    await db.delays.clear()
+  })
+
+  it('延期至早于/等于原计划：直接拒绝，不再静默算 0 天', async () => {
+    const p = await projectService.create(makeProject({ endDate: '2027-03-16' }))
+    await expect(delayService.create(makeDelay(p.id, { planEndDate: '2027-03-16', expectEndDate: '2026-12-30', days: 0 })))
+      .rejects.toThrow(/必须晚于/)
+    await expect(delayService.create(makeDelay(p.id, { planEndDate: '2027-03-16', expectEndDate: '2027-03-16', days: 0 })))
+      .rejects.toThrow(/必须晚于/)
+    expect(await db.delays.count()).toBe(0)
+  })
+
+  it('天数按自然日差重算，不以传进来的 days 为准', async () => {
+    const p = await projectService.create(makeProject({ endDate: '2027-03-16' }))
+    const d = await delayService.create(makeDelay(p.id, { planEndDate: '2027-03-16', expectEndDate: '2027-03-30', days: 0 }))
+    expect(d.days).toBe(14)
+  })
+
+  it('审批只往后延：更早的延期单不会把计划提前，仅留痕', async () => {
+    const p = await projectService.create(makeProject({ endDate: '2026-06-01' }))
+    // 先合法延到 2026-07-01
+    const later = await delayService.create(makeDelay(p.id, { planEndDate: '2026-06-01', expectEndDate: '2026-07-01' }))
+    await delayService.approve(later.id, '经理')
+    expect((await db.projects.get(p.id))?.endDate).toBe('2026-07-01')
+    // 再造一条「早于当前计划」的历史单，直接改成 approved 触发规则
+    const early = await delayService.create(makeDelay(p.id, { planEndDate: '2026-05-01', expectEndDate: '2026-06-10' }))
+    await delayService.approve(early.id, '经理')
+    expect((await db.projects.get(p.id))?.endDate).toBe('2026-07-01')
+  })
+
+  it('审批通过后阶段日期跟着平移', async () => {
+    const p = await projectService.create(makeProject({ endDate: '2026-06-01' }))
+    const before = (await db.projects.get(p.id))!.phases
+    const d = await delayService.create(makeDelay(p.id, { planEndDate: '2026-06-01', expectEndDate: '2026-06-21' }))
+    await delayService.approve(d.id, '经理')
+    const after = (await db.projects.get(p.id))!
+    expect(after.endDate).toBe('2026-06-21')
+    const lastBefore = [...before].sort((a, b) => (a.end > b.end ? -1 : 1))[0]
+    const lastAfter = [...after.phases].sort((a, b) => (a.end > b.end ? -1 : 1))[0]
+    expect(lastAfter.end > lastBefore.end).toBe(true)
+  })
+
+  it('作废已批准延期：项目日期回退到原计划', async () => {
+    const p = await projectService.create(makeProject({ endDate: '2026-06-01' }))
+    const d = await delayService.create(makeDelay(p.id, { planEndDate: '2026-06-01', expectEndDate: '2026-06-21' }))
+    await delayService.approve(d.id, '经理')
+    expect((await db.projects.get(p.id))?.endDate).toBe('2026-06-21')
+    await delayService.revoke(d.id, '日期填错')
+    expect((await db.projects.get(p.id))?.endDate).toBe('2026-06-01')
+    const d2 = await delayService.get(d.id)
+    expect(d2?.status).toBe('revoked')
+    expect(d2?.revokeNote).toBe('日期填错')
+  })
+})

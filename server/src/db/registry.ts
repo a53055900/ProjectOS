@@ -129,7 +129,7 @@ export const TABLES: TableDef[] = [
     cols: [
       t('projectId'), t('planEndDate'), t('expectEndDate'), i('days'), t('reason'), t('responsible'),
       t('description'), t('applicantId'), t('applicantName'), t('status'), t('approver'),
-      t('approvedAt'), t('approveNote'), j('attachmentIds'),
+      t('approvedAt'), t('approveNote'), t('revokedAt'), t('revokeNote'), j('attachmentIds'),
     ],
   },
   {
