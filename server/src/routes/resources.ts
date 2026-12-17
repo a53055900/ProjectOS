@@ -197,6 +197,24 @@ function validateBusinessRules(db: import('better-sqlite3').Database, resource: 
       if (duplicate) return { code: 'DUPLICATE_CODE', message: '员工工号已存在', status: 409 }
     }
   }
+  if (resource === 'projects' && String(entity.status ?? '') === 'archived') {
+    // 归档前必须把项目仓清空：货还挂在现场就归档，这套进销存账永远平不了
+    const wh = 'PROJ:' + String(entity.id)
+    const left = db
+      .prepare(
+        `SELECT COALESCE(SUM(CASE WHEN "toWhere" = ? THEN quantity ELSE 0 END), 0)
+              - COALESCE(SUM(CASE WHEN "fromWhere" = ? THEN quantity ELSE 0 END), 0) AS left
+           FROM stockTx WHERE projectId = ? AND "deletedAt" IS NULL`,
+      )
+      .get(wh, wh, String(entity.id)) as { left: number }
+    if (Number(left?.left ?? 0) > 0.0001) {
+      return {
+        code: 'PROJECT_STOCK_NOT_SETTLED',
+        message: `项目仓还有约 ${Number(left.left)} 的余料没清算，请先在项目仓退库或报损，再归档`,
+        status: 409,
+      }
+    }
+  }
   if (resource === 'reports') {
     const projectId = String(entity.projectId ?? '')
     if (!projectId || !db.prepare('SELECT id FROM projects WHERE id = ? AND deletedAt IS NULL').get(projectId)) return { code: 'REFERENCE_INVALID', message: '日报关联项目不存在', status: 400 }

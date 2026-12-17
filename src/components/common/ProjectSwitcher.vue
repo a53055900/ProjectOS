@@ -10,6 +10,8 @@ const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 
 const current = computed(() => app.currentProject)
+/** 列表里不放已归档项目：归档就该退出日常操作视野，需要时去项目管理 › 已归档取消归档 */
+const choices = computed(() => app.projects.filter((p) => p.status !== 'archived'))
 
 function onDocClick(e: MouseEvent) {
   if (root.value && !root.value.contains(e.target as Node)) open.value = false
@@ -55,7 +57,7 @@ function pick(id: string) {
         <p class="px-2.5 py-1.5 text-[12px] font-medium tracking-wider text-ink-4">切换当前项目</p>
         <div class="scroll-thin max-h-[46vh] overflow-y-auto">
           <button
-            v-for="p in app.projects"
+            v-for="p in choices"
             :key="p.id"
             type="button"
             class="flex w-full items-start gap-2.5 rounded-[14px] px-2.5 py-2 text-left transition-colors"

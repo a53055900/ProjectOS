@@ -36,6 +36,8 @@ const selectedId = ref<string>('')
 const scope = ref<'active' | 'archived' | 'trash'>('active')
 const trashed = ref<Project[]>([])
 const archivedList = computed(() => app.projects.filter((p) => p.status === 'archived'))
+/** 活动项目 = 未归档（不含回收站，回收站本来就不在 app.projects 里） */
+const activeProjects = computed(() => app.projects.filter((p) => p.status !== 'archived'))
 
 const STATUS_TABS = [{ value: 'all', label: '全部' }, ...PROJECT_STATUS.map((s) => ({ value: s.value, label: s.label }))]
 
@@ -46,7 +48,7 @@ const matched = computed(() => {
       ? archivedList.value
       : scope.value === 'trash'
         ? trashed.value
-        : app.projects.filter((p) => p.status !== 'archived')
+        : activeProjects.value
   let list = base.filter((p) => {
     const okStatus = status.value === 'all' || p.status === status.value
     const okKey =
@@ -73,7 +75,8 @@ const onlyDemo = computed(() => !filtered.value.length && demoHidden.value.lengt
 const selected = computed(
   () => matched.value.find((p) => p.id === selectedId.value) ?? filtered.value[0] ?? matched.value[0],
 )
-const delayed = computed(() => filtered.value.filter((p) => projectService.isDelayed(p)).length)
+// 延期数只统计活动项目：切到已归档/回收站时不该跟着变
+const delayed = computed(() => activeProjects.value.filter((p) => projectService.isDelayed(p)).length)
 
 const statusOf = (p: Project) =>
   PROJECT_STATUS.find((s: Option<ProjectStatus>) => s.value === p.status) ?? PROJECT_STATUS[0]!
@@ -92,6 +95,12 @@ async function restoreProject(p: Project) {
   toastOk('已恢复项目')
   await app.reloadProjects()
   await loadTrash()
+}
+
+async function unarchive(p: Project) {
+  await projectService.unarchiveProject(p.id)
+  toastOk('已取消归档', '项目已回到「活动项目」')
+  await app.reloadProjects()
 }
 
 function openProject(p: Project) {
@@ -120,7 +129,10 @@ function useTemplate(t: ProjectTemplate) {
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="项目管理" :subtitle="`共 ${app.projects.length} 个活动项目 · ${delayed} 个延期`">
+    <PageHeader
+      title="项目管理"
+      :subtitle="`共 ${activeProjects.length} 个活动项目 · ${delayed} 个延期${archivedList.length ? ` · ${archivedList.length} 个已归档` : ''}`"
+    >
       <template #actions>
         <GlassButton size="sm" variant="secondary" @click="tplSheetOpen = true">
           <FilePlus2 class="h-4 w-4" :stroke-width="2.4" />从模板新建
@@ -231,6 +243,13 @@ function useTemplate(t: ProjectTemplate) {
                 @click.stop="restoreProject(p)"
                 >恢复</GlassButton
               >
+              <GlassButton
+                v-else-if="scope === 'archived'"
+                size="xs"
+                tone="ok"
+                @click.stop="unarchive(p)"
+                >取消归档</GlassButton
+              >
             </div>
             <h3 class="t-display mt-2.5 line-clamp-2 text-[15px] font-semibold leading-snug text-ink-1">
               {{ p.name }}
@@ -269,6 +288,7 @@ function useTemplate(t: ProjectTemplate) {
                   <th class="px-4 py-3 text-left text-[12px] font-medium text-ink-3">状态</th>
                   <th class="px-4 py-3 text-left text-[12px] font-medium text-ink-3">进度</th>
                   <th class="px-4 py-3 text-right text-[12px] font-medium text-ink-3">合同金额</th>
+                  <th v-if="scope !== 'active'" class="px-4 py-3 text-right text-[12px] font-medium text-ink-3">操作</th>
                 </tr>
               </thead>
               <tbody>
@@ -288,6 +308,16 @@ function useTemplate(t: ProjectTemplate) {
                   <td class="px-4 py-3"><GlassBadge :label="statusOf(p).label" :tone="statusOf(p).tone" size="xs" /></td>
                   <td class="w-[130px] px-4 py-3"><GlassProgress :value="p.progress" size="thin" /></td>
                   <td class="t-num px-4 py-3 text-right font-medium text-ink-1">{{ moneyShort(p.contractAmount) }}</td>
+                  <td v-if="scope !== 'active'" class="px-4 py-3 text-right">
+                    <GlassButton
+                      v-if="scope === 'trash'"
+                      size="xs"
+                      tone="ok"
+                      @click.stop="restoreProject(p)"
+                      >恢复</GlassButton
+                    >
+                    <GlassButton v-else size="xs" tone="ok" @click.stop="unarchive(p)">取消归档</GlassButton>
+                  </td>
                 </tr>
               </tbody>
             </table>

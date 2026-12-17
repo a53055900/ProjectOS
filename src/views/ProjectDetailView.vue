@@ -131,14 +131,41 @@ async function recalcNow() {
 
 async function archiveProject() {
   if (!project.value) return
-  if (!confirm(`确认归档「${project.value.name}」？数据将保留可查，不计入活动统计。`)) return
+  if (!confirm(`确认归档「${project.value.name}」？数据保留可查，不再计入活动项目与经营统计，之后可随时取消归档。`)) return
   try {
-    await projectService.removeProject(project.value.id)
-    toast.ok('项目已归档')
-    router.push('/projects')
+    await projectService.archiveProject(project.value.id)
+    toast.ok('项目已归档', '可在「项目管理 › 已归档」里取消归档')
+    await app.reloadProjects()
+    await load()
   } catch (e) {
     // 项目仓还有余料时不允许归档：把原因和去处理的地方直接告诉用户
     toast.warn(e instanceof Error ? e.message : '归档失败')
+  }
+}
+
+async function unarchiveProject() {
+  if (!project.value) return
+  try {
+    await projectService.unarchiveProject(project.value.id)
+    toast.ok('已取消归档', '项目回到「在建」，状态可在编辑里调整')
+    await app.reloadProjects()
+    await load()
+  } catch (e) {
+    toast.warn(e instanceof Error ? e.message : '取消失败')
+  }
+}
+
+/** 彻底从列表移走（软删，可在回收站恢复）：和归档分开，避免「归档=删除」的混淆 */
+async function moveToTrash() {
+  if (!project.value) return
+  if (!confirm(`把「${project.value.name}」移到回收站？列表里将看不到它，可在「项目管理 › 回收站」恢复。`)) return
+  try {
+    await projectService.removeProject(project.value.id)
+    toast.ok('已移到回收站')
+    await app.reloadProjects()
+    router.push('/projects')
+  } catch (e) {
+    toast.warn(e instanceof Error ? e.message : '删除失败')
   }
 }
 
@@ -154,6 +181,17 @@ watch(projectId, load)
     </div>
 
     <template v-else-if="project">
+      <!-- 归档项目要一眼看出来：能查、能改，但不计入活动统计 -->
+      <GlassCard v-if="project.status === 'archived'" padding="sm" class="mb-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <GlassBadge label="已归档" tone="indigo" />
+          <p class="min-w-0 flex-1 text-[12.5px] text-ink-2">
+            此项目已归档，不计入活动项目与经营统计；数据、单据、照片都保留，可随时取消归档恢复使用。
+          </p>
+          <GlassButton size="sm" tone="ok" @click="unarchiveProject">取消归档</GlassButton>
+        </div>
+      </GlassCard>
+
       <!-- 打印/PDF 纸面抬头：屏幕上隐形，只出现在纸面上，保证任何单据都以公司 logo 开头 -->
       <div class="print-only mb-2">
         <DocBrand :subtitle="`${project.code} · ${project.name}`" />
@@ -250,7 +288,13 @@ watch(projectId, load)
             <GlassButton size="sm" variant="secondary" @click="router.push(`/projects/${project.id}/edit`)">
               编辑项目
             </GlassButton>
-            <GlassButton size="sm" tone="risk" @click="archiveProject">归档项目</GlassButton>
+            <GlassButton v-if="project.status === 'archived'" size="sm" tone="ok" @click="unarchiveProject">
+              取消归档
+            </GlassButton>
+            <template v-else>
+              <GlassButton size="sm" variant="ghost" @click="archiveProject">归档</GlassButton>
+              <GlassButton size="sm" tone="risk" @click="moveToTrash">删除</GlassButton>
+            </template>
           </div>
         </div>
       </GlassCard>
