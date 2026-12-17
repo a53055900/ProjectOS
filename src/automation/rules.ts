@@ -290,8 +290,15 @@ export async function onDelayRevoked(delayId: string): Promise<void> {
   const latest = others.map((x) => x.expectEndDate).filter(Boolean).sort().pop()
   const next = latest && latest > (d.planEndDate || '') ? latest : d.planEndDate
   if (!next || next === prevEnd) return
+  /**
+   * 阶段要不要跟着回退，取决于它是不是「跟着这张单顺延过」：
+   * 收尾阶段结束日 == 当前项目结束日 → 说明当时一起平移过，现在按同样差值退回去；
+   * 对不上（老数据、手工改过）→ 不动阶段，只改项目结束日，避免把阶段推得更乱。
+   */
+  const lastPhaseEnd = (p.phases ?? []).reduce((a, ph) => (ph.end > a ? ph.end : a), '')
   const delta = dayGap(prevEnd, next)
-  const phases = shiftPhases(p.phases ?? [], prevEnd, delta)
+  const aligned = Boolean(lastPhaseEnd) && dayGap(lastPhaseEnd, prevEnd) === 0
+  const phases = aligned ? shiftPhases(p.phases ?? [], prevEnd, delta) : (p.phases ?? [])
   await db.projects.put({ ...p, endDate: next, phases, updatedAt: new Date().toISOString() })
   await auditService.log({
     entity: 'project',

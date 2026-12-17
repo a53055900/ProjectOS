@@ -133,3 +133,25 @@ describe('延期日期校验与作废回退（本轮修复）', () => {
     expect(d2?.revokeNote).toBe('日期填错')
   })
 })
+
+describe('作废回退：阶段没跟着顺延过的老数据不被二次带偏', () => {
+  beforeEach(async () => {
+    await db.projects.clear()
+    await db.delays.clear()
+  })
+
+  it('阶段结束日与当前项目结束日对不上时，只回退项目日期、不动阶段', async () => {
+    const p = await projectService.create(makeProject({ endDate: '2026-06-01' }))
+    // 人为制造「历史坏数据」：项目结束日被改早，阶段还停在原计划
+    const cur = (await db.projects.get(p.id))!
+    await db.projects.put({ ...cur, endDate: '2026-05-01' })
+    const d = await delayService.create(makeDelay(p.id, { planEndDate: '2026-05-01', expectEndDate: '2026-05-20' }))
+    await delayService.approve(d.id, '经理')
+    // 这里阶段跟项目结束日对不上（阶段尾 2026-06-01），作废时不应平移阶段
+    const beforePhases = (await db.projects.get(p.id))!.phases.map((x) => `${x.start}~${x.end}`)
+    await delayService.revoke(d.id, '回退')
+    const after = (await db.projects.get(p.id))!
+    expect(after.endDate).toBe('2026-05-01')
+    expect(after.phases.map((x) => `${x.start}~${x.end}`)).toEqual(beforePhases)
+  })
+})
