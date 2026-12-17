@@ -122,8 +122,10 @@ export const TABLES: TableDef[] = [
     ],
   },
   {
-    name: 'points',
-    resource: 'points',
+    // 表名不用 points：生产库已有同名历史表（早期示例数据，列结构不同），
+    // CREATE TABLE IF NOT EXISTS 会跳过建表、随后建索引失败导致起不来。
+    name: 'projectPoints',
+    resource: 'project-points',
     tier: 'T3',
     indexes: [['projectId'], ['surveyId'], ['system'], ['status']],
     cols: [
