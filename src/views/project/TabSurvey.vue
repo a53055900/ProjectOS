@@ -265,12 +265,17 @@ async function setStatus(s: Survey, next: SurveyStatus) {
     toast.warn('点位数与材料都为空，确认前请先补全勘察内容')
     return
   }
-  if (next === 'draft' && s.generated) {
-    toast.warn('已生成过施工准备，回退会导致数据不一致；如需修改请直接编辑并重新同步')
-    return
-  }
+  if (next === 'draft' && !window.confirm('回退为草稿后可以继续修改；因为已经生成过施工准备，改完请点「重新同步」把改动同步到任务和材料预算。继续？')) return
   await surveyService.update(s.id!, { status: next })
-  toast.ok(next === 'approved' ? '勘察已确认（锁定编辑）' : next === 'submitted' ? '勘察已提交' : '已回退为草稿')
+  toast.ok(
+    next === 'approved'
+      ? '勘察已确认（锁定编辑）'
+      : next === 'submitted'
+        ? '勘察已提交'
+        : s.generated
+          ? '已回退为草稿，改完记得重新同步'
+          : '已回退为草稿',
+  )
   await load()
 }
 
@@ -375,7 +380,7 @@ function gotoPrep() {
               <GlassButton size="sm" variant="ghost" @click="openEdit(s)">{{ s.status === 'approved' ? '查看' : '编辑' }}</GlassButton>
               <GlassButton v-if="s.status === 'draft'" size="sm" variant="ghost" @click="setStatus(s, 'submitted')">提交</GlassButton>
               <GlassButton v-if="s.status === 'submitted'" size="sm" variant="ghost" @click="setStatus(s, 'approved')">确认</GlassButton>
-              <GlassButton v-if="s.status === 'approved' && !s.generated" size="sm" variant="ghost" @click="setStatus(s, 'draft')">回退</GlassButton>
+              <GlassButton v-if="s.status === 'approved'" size="sm" variant="ghost" @click="setStatus(s, 'draft')">回退</GlassButton>
               <GlassButton size="sm" :variant="s.generated ? 'secondary' : 'ghost'" @click="openPlan(s)">
                 <Sparkles class="h-3.5 w-3.5" />{{ s.generated ? '重新同步' : '生成准备' }}
               </GlassButton>
