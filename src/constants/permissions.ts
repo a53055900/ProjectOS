@@ -248,6 +248,11 @@ export const ACTION_ROLES: Record<PermAction, Role[]> = {
   'contract.receive': ['owner', 'finance'],
 }
 
+/** 纯函数：某个角色能否做某个动作（视图层与单测共用，不依赖 store） */
+export function canAction(role: Role, action: PermAction): boolean {
+  return (ACTION_ROLES[action] ?? []).includes(role)
+}
+
 export const ACTION_LABEL: Record<PermAction, string> = {
   'project.archive': '归档项目',
   'project.restore': '恢复项目',

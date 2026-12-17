@@ -6,9 +6,11 @@ import {
   accessOf,
   canEdit,
   canView,
+  canAction,
   normalizeRole,
   roleLabel,
   visibleModules,
+  type PermAction,
   type PermModule,
   type Role,
 } from '@/constants/permissions'
@@ -102,5 +104,25 @@ describe('派生工具', () => {
     const owner = visibleModules('owner')
     expect(owner).toContain('settings')
     expect(owner).toHaveLength(MODULES.length)
+  })
+})
+
+describe('动作级权限 canAction', () => {
+  it('归档：老板和项目经理可以做，财务/只读/施工员不行', () => {
+    expect(ROLES.filter((r) => canAction(r, 'project.archive'))).toEqual(['owner', 'manager'])
+  })
+
+  it('删除与恢复项目：只有老板', () => {
+    expect(ROLES.filter((r) => canAction(r, 'project.delete'))).toEqual(['owner'])
+    expect(ROLES.filter((r) => canAction(r, 'project.restore'))).toEqual(['owner'])
+  })
+
+  it('登记回款：老板和财务，项目经理只能看', () => {
+    expect(ROLES.filter((r) => canAction(r, 'contract.receive'))).toEqual(['owner', 'finance'])
+    expect(canAction('manager', 'contract.receive')).toBe(false)
+  })
+
+  it('未知动作一律拒绝（避免拼错字符串默认放行）', () => {
+    expect(canAction('owner', 'unknown.action' as PermAction)).toBe(false)
   })
 })

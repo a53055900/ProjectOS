@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import { useSettingsStore } from '@/stores/settings'
 import { getStoredServerSession } from '@/data/serverSession'
 import {
-  ACTION_ROLES,
+  canAction,
   accessOf,
   normalizeRole,
   roleLabel,
@@ -48,8 +48,9 @@ export function usePermission() {
    * 施工员账号（服务端 worker）一律不放行这些高危动作，除非以后显式开权限。
    */
   function can(action: PermAction): boolean {
+    // 施工员（服务端 worker）一律不放行这些高危动作
     if (role.value === 'worker') return false
-    return (ACTION_ROLES[action] ?? []).includes(role.value)
+    return canAction(role.value, action)
   }
   /** 取访问级别 */
   function access(module: PermModule) {
