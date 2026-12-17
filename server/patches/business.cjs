@@ -209,6 +209,18 @@ module.exports = async function business(app) {
     const resource = resMatch ? resMatch[1] : null
     const urlId = resMatch && resMatch[2] ? decodeURIComponent(resMatch[2]) : null
 
+    // 0. 动作级权限兜底：前端按角色隐藏的按钮，接口也要拦住（一线账号只能干活，不能改项目生死和收钱）
+    if (request.session && request.session.role === 'worker' && resource) {
+      let denied = null
+      if (resource === 'projects' && method === 'DELETE') denied = '删除项目'
+      else if (resource === 'projects' && method === 'POST' && /\/restore$/.test(pathname)) denied = '恢复项目'
+      else if (resource === 'projects' && method === 'PATCH' && body.status === 'archived') denied = '归档项目'
+      else if (resource === 'payments' && method === 'POST') denied = '登记回款'
+      if (denied) {
+        return send(reply, request, 'ROLE_FORBIDDEN', `一线账号没有「${denied}」的权限，请联系项目负责人操作`, 403)
+      }
+    }
+
     // 1. 项目状态枚举校验
     if ((method === 'POST' || method === 'PATCH') && resource === 'projects') {
       if (typeof body.status === 'string' && body.status && !STATUS_ALLOWED.has(body.status)) {
