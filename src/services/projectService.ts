@@ -6,6 +6,7 @@ import { dispatch } from '@/automation/engine'
 import { recalcProjectProgress, setManualProgress, clearManualProgress, computeAutoProgress } from '@/automation/rules'
 import { daysLeft, isOverdue, clamp, makeCode } from '@/utils'
 import type { Project, ProjectStatus } from '@/models'
+import { apiPost } from '@/data/remote'
 
 const repo = createRepository<Project>(db.projects, 'prj')
 
@@ -110,9 +111,17 @@ export const projectService = {
     }
   },
 
-  /** 恢复已归档项目 */
+  /**
+   * 从回收站恢复。
+   * 服务端模式下必须走显式 restore 接口：PATCH 里 deletedAt: undefined 会被 JSON.stringify 丢掉，
+   * 结果是「提示恢复成功、列表里还是没有」。本地模式（纯 IndexedDB）直接清字段。
+   */
   async restoreProject(id: string): Promise<void> {
-    await repo.update(id, { deletedAt: undefined } as Partial<Project>)
+    if (repo.source.mode === 'local') {
+      await db.projects.update(id, { deletedAt: undefined })
+      return
+    }
+    await apiPost(`/projects/${id}/restore`)
   },
 
   /** 下一个项目编号 PRJ-2026-00N */

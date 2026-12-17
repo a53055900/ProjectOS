@@ -460,6 +460,18 @@ export async function registerResourceRoutes(app: FastifyInstance) {
   )
 
   // ---------- 单条 ----------
+  // 从回收站恢复：PATCH 语义改不到 deletedAt（前端 patch 里 undefined 会被 JSON 丢掉），
+  // 所以单独给一个显式动作，避免「点了恢复、提示成功、列表里还是没回来」。
+  app.post('/api/v1/:resource/:id/restore', async (req: FastifyRequest<{ Params: { resource: string; id: string } }>, rep) => {
+    const db = req.workspace!.db
+    const def = TABLE_BY_RESOURCE.get(req.params.resource)
+    if (!def) return err(rep, 404, 'NOT_FOUND', `未知资源 ${req.params.resource}`)
+    const now = new Date().toISOString()
+    const r = db.prepare(`UPDATE ${quoted(def.name)} SET "deletedAt" = NULL, "updatedAt" = ? WHERE id = ?`).run(now, req.params.id)
+    if (!r.changes) return err(rep, 404, 'NOT_FOUND', '记录不存在')
+    return { success: true, restoredAt: now }
+  })
+
   app.get('/api/v1/:resource/:id', async (req: FastifyRequest<{ Params: { resource: string; id: string }; Querystring: { includeDeleted?: string } }>, rep) => {
     const db = req.workspace!.db
     const def = TABLE_BY_RESOURCE.get(req.params.resource)
