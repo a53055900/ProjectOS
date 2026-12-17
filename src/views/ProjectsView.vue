@@ -39,7 +39,11 @@ const archivedList = computed(() => app.projects.filter((p) => p.status === 'arc
 /** 活动项目 = 未归档（不含回收站，回收站本来就不在 app.projects 里） */
 const activeProjects = computed(() => app.projects.filter((p) => p.status !== 'archived'))
 
-const STATUS_TABS = [{ value: 'all', label: '全部' }, ...PROJECT_STATUS.map((s) => ({ value: s.value, label: s.label }))]
+// 归档已由上方「活动项目 / 已归档 / 回收站」表达，状态筛选里再放一个「已归档」只会点出空列表
+const STATUS_TABS = [
+  { value: 'all', label: '全部' },
+  ...PROJECT_STATUS.filter((s) => s.value !== 'archived').map((s) => ({ value: s.value, label: s.label })),
+]
 
 const matched = computed(() => {
   const k = keyword.value.trim().toLowerCase()
@@ -92,15 +96,18 @@ async function loadTrash() {
 
 async function restoreProject(p: Project) {
   await projectService.restoreProject(p.id)
-  toastOk('已恢复项目')
+  toastOk('已恢复项目', '已放回「活动项目」')
   await app.reloadProjects()
   await loadTrash()
+  // 恢复后停在回收站只会看到空页，直接切回活动项目
+  scope.value = 'active'
 }
 
 async function unarchive(p: Project) {
   await projectService.unarchiveProject(p.id)
   toastOk('已取消归档', '项目已回到「活动项目」')
   await app.reloadProjects()
+  scope.value = 'active'
 }
 
 function openProject(p: Project) {
