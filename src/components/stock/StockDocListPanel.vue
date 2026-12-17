@@ -208,6 +208,19 @@ function askVoid(d: StockDoc) {
             <span class="min-w-0 flex-1 truncate">{{ docTarget(row) }}</span>
             <span class="shrink-0">¥{{ row.amount.toLocaleString() }}</span>
           </p>
+          <!-- 手机上表格会折成卡片，桌面那一列操作跟着消失，这里补回可点的动作 -->
+          <div class="mt-2.5 flex items-center justify-end gap-1.5 border-t border-glass-line/60 pt-2">
+            <GlassButton size="xs" variant="ghost" @click.stop="emit('view', row)">查看</GlassButton>
+            <GlassButton
+              v-if="canEdit && !row.voidedAt"
+              size="xs"
+              :variant="pendingVoid === row.id ? 'danger' : 'ghost'"
+              class="whitespace-nowrap"
+              @click.stop="askVoid(row)"
+            >
+              {{ pendingVoid === row.id ? '确认作废' : '作废' }}
+            </GlassButton>
+          </div>
         </div>
       </template>
     </CrudTable>
