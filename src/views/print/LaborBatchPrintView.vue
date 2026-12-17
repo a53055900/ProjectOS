@@ -97,7 +97,7 @@ const printedText = computed(() => {
 })
 
 const docNoOf = (a: LaborAccount, i: number) =>
-  `FB-${projectCodes.value[a.sub.projectId] ?? 'P'}-${stamp.value}-${String(i + 1).padStart(2, '0')}`
+  `FB-${projectCodes.value[a.sub.projectId]?.trim() || a.sub.projectId?.slice(-6) || 'P'}-${stamp.value}-${String(i + 1).padStart(2, '0')}`
 
 const money = (n: number) => `¥${n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 

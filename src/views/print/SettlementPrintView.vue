@@ -80,7 +80,8 @@ const dateCn = (d?: string) => {
 const docNo = computed(() => {
   const d = printedAt.value
   const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`
-  return `JS-${project.value?.code ?? 'P'}-${stamp}`
+  // 项目编号可能为空（历史项目/手工建档），空时用项目 id 后 6 位兜底，避免打出「JS--日期」
+  return `JS-${project.value?.code?.trim() || project.value?.id?.slice(-6) || 'P'}-${stamp}`
 })
 
 const printedText = computed(() => {

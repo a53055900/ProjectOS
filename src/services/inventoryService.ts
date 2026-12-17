@@ -664,7 +664,7 @@ export const inventoryService = {
       const real = round(line.realQty)
       const diff = round(real - book)
       rows.push({ materialId: line.materialId, name: m.name, book, real, diff })
-      if (diff === 0) continue
+      // 全部行都交给服务端：本地账面可能滞后，实际差额由服务端按实时余额算
       detail.push({
         materialId: m.id,
         materialName: m.name,
@@ -680,7 +680,8 @@ export const inventoryService = {
     if (!detail.length) return { doc: null, rows }
     if(stockDocService.source.mode !== 'local') {
       const doc=await stockDocService.create({kind:'out',txType:'out',sourceType:'manual',purpose:'盘点调整',toWhere:wh,projectId,date:TODAY(),operator:input.operator ?? '盘点',remark:input.remark,lines:detail})
-      return {doc,rows}
+      // 服务端判定账实一致时返回空单号，约定为空即「无需调整」
+      return {doc: doc.code ? doc : null, rows}
     }
     const seq = (await stockDocService.nextCode('out')).slice(3)
     const doc = await stockDocService.createHeader({
@@ -697,6 +698,7 @@ export const inventoryService = {
       lines: detail,
     })
     for (const line of detail) {
+      if (!line.quantity) continue
       const up = line.realQty != null && line.bookQty != null && line.realQty > line.bookQty
       await materialService.addTx({
         materialId: line.materialId,

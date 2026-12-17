@@ -84,7 +84,8 @@ const stamp = computed(() => {
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`
 })
 
-const docNo = computed(() => `FB-${project.value?.code ?? 'P'}-${stamp.value}`)
+// 同上：项目编号为空时用项目 id 后 6 位兜底，避免「FB--日期」
+const docNo = computed(() => `FB-${project.value?.code?.trim() || project.value?.id?.slice(-6) || 'P'}-${stamp.value}`)
 
 const printedText = computed(() => {
   const d = printedAt.value

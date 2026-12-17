@@ -538,28 +538,37 @@ export function postDocument(
           }
         }
       }
+      let postedLines = 0;
       d.lines.forEach((l, i) => {
         if (d.purpose !== "盘点调整")
           return postLine(db, d, l, reverse, originals[i]);
-        const wh = d.toWhere!,
-          book = available(db, l.materialId, wh);
+        const wh = d.toWhere!;
         ensure(
-          l.bookQty === book &&
-            typeof l.realQty === "number" &&
+          typeof l.realQty === "number" &&
             l.realQty >= 0 &&
             round(l.realQty) === l.realQty,
-          "账面已变化或实盘数不正确，请刷新后复盘",
+          "实盘数不正确，请重新填写",
         );
+        // 账面以服务端实时余额为准：前端本地镜像可能滞后（刚做完调拨/退料就盘点），
+        // 用本地账面做乐观锁会把「账实一致」也判成冲突，盘点直接卡死。
+        const book = available(db, l.materialId, wh);
         const diff = round(l.realQty - book);
-        ensure(diff !== 0 && Math.abs(diff) === l.quantity, "请核对盘点差额");
+        if (diff === 0) return;
         const mat = read<Material>(db, "materials", l.materialId);
         l.unitPrice = mat.unitPrice || 0;
+        l.bookQty = book;
+        l.quantity = Math.abs(diff);
         const row: Draft =
           diff > 0
-            ? { ...d, txType: "in", fromWhere: "COUNT", toWhere: wh }
-            : { ...d, txType: "out", fromWhere: wh, toWhere: "LOSS" };
+            ? { ...d, kind: "in", txType: "in", fromWhere: "COUNT", toWhere: wh }
+            : { ...d, kind: "out", txType: "out", fromWhere: wh, toWhere: "LOSS" };
         postLine(db, row, l, false);
+        postedLines += 1;
       });
+      // 盘点全部账实一致：不落单、不冲账，直接告诉前端「无需调整」
+      if (d.purpose === "盘点调整" && !reverse && postedLines === 0) {
+        return { ...d, code: "", lines: [], amount: 0 } as Draft;
+      }
       if (reverse)
         db.prepare(
           "UPDATE stockDocs SET voidedAt=?,voidedBy=?,voidReason=?,updatedAt=? WHERE id=?",

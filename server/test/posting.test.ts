@@ -215,8 +215,13 @@ it("盘点按账面复核，旧盘点重提不覆盖新账", async () => {
   const r = await send(body);
   expect(r.statusCode, r.body).toBe(200);
   expect(r.json().code.startsWith("PD-")).toBe(true);
-  expect((await send(body)).statusCode).toBe(409);
+  // 同一实盘数重提：账面已等于实盘，判为账实一致，不重复出账也不报错
+  const again = await send(body);
+  expect(again.statusCode, again.body).toBe(200);
+  expect(again.json().code).toBe("");
+  expect(again.json().lines.length).toBe(0);
   expect(get("SELECT stock FROM materials")).toBe(12);
+  expect(get("SELECT COUNT(*) FROM stockDocs WHERE code LIKE 'PD-%'")).toBe(1);
 });
 it("核对实物：错仓拒绝，领用后不得撤调拨，逐级作废按原SN恢复", async () => {
   const inbound = await send({
