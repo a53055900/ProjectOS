@@ -170,14 +170,25 @@ export async function parseBomFile(file: File): Promise<BomImportRow[]> {
 }
 
 /** 与现有清单对比，给出新增 / 更新 / 一致 / 不合法 */
-/** 精确键找不到时按名称兜底：同名的老行若型号/规格都空，就认领它，顺便补齐型号规格 */
-function matchExisting(map: Map<string, BomItem>, byName: Map<string, BomItem[]>, r: { name: string; model?: string; spec?: string }): BomItem | undefined {
+/**
+ * 精确键找不到时按名称兜底，两种历史情况都要认领，否则一键同步就会多出一条重复清单：
+ *  ① 老行型号/规格都空 —— 直接认领并补齐；
+ *  ② 勘察把型号填进了「规格」字段 —— 行的 spec 等于老行的 model，视为同一条。
+ */
+export function matchBom(
+  map: Map<string, BomItem>,
+  byName: Map<string, BomItem[]>,
+  r: { name: string; model?: string; spec?: string },
+): BomItem | undefined {
   const hit = map.get(bomKey(r))
   if (hit) return hit
-  const loose = (byName.get((r.name || '').trim().toLowerCase()) ?? []).filter((b) => !b.model && !b.spec)
-  return loose.length === 1 ? loose[0] : undefined
+  const list = byName.get((r.name || '').trim().toLowerCase()) ?? []
+  const loose = list.filter((b) => !b.model && !b.spec)
+  if (loose.length === 1) return loose[0]
+  const alias = list.filter((b) => (b.model && b.model === r.spec) || (r.model && b.spec === r.model))
+  return alias.length === 1 ? alias[0] : undefined
 }
-const indexByName = (list: BomItem[]) => {
+export const indexByName = (list: BomItem[]) => {
   const m = new Map<string, BomItem[]>()
   for (const b of list) {
     const k = (b.name || '').trim().toLowerCase()
@@ -188,8 +199,8 @@ const indexByName = (list: BomItem[]) => {
 
 export async function diffBom(projectId: string, rows: BomImportRow[]): Promise<BomDiff> {
   const exist = await bomService.byProject(projectId)
-  const map = new Map(exist.map((b) => [bomKey(b), b]))
   const byName = indexByName(exist)
+  const map = new Map(exist.map((b) => [bomKey(b), b]))
   const seen = new Set<string>()
   const diffRows: BomDiffRow[] = rows.map((r) => {
     if (!r.name) return { ...r, action: 'invalid', reason: '缺少名称' }
@@ -197,7 +208,7 @@ export async function diffBom(projectId: string, rows: BomImportRow[]): Promise<
     const key = bomKey(r)
     if (seen.has(key)) return { ...r, action: 'invalid', reason: '文件内重复（同名同型号同规格）' }
     seen.add(key)
-    const hit = matchExisting(map, byName, r)
+    const hit = matchBom(map, byName, r)
     if (!hit) return { ...r, action: 'new' }
     const same = hit.planQty === r.planQty && Math.abs(hit.planPrice - r.planPrice) < 0.005
     return {
@@ -218,13 +229,13 @@ export async function diffBom(projectId: string, rows: BomImportRow[]): Promise<
 /** 落库：新增建档，已存在只改计划数量与单价（四率字段一律不动） */
 export async function applyBomImport(projectId: string, rows: BomImportRow[]): Promise<{ created: number; updated: number }> {
   const exist = await bomService.byProject(projectId)
-  const map = new Map(exist.map((b) => [bomKey(b), b]))
   const byName = indexByName(exist)
+  const map = new Map(exist.map((b) => [bomKey(b), b]))
   let created = 0
   let updated = 0
   for (const r of rows) {
     if (!r.name || r.planQty <= 0) continue
-    const hit = matchExisting(map, byName, r)
+    const hit = matchBom(map, byName, r)
     if (hit) {
       await bomService.update(hit.id, {
         planQty: r.planQty,
