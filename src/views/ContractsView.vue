@@ -104,13 +104,29 @@ async function syncCustomers() {
 
 /* ----------------------------- 登记回款（支持部分收款） ----------------------------- */
 const payOpen = ref(false)
+/** 顶部「登记回款」先让用户选哪笔：回款入口不该藏在列表底部 */
+const pickOpen = ref(false)
+const openPlans = computed(() => ownPayments.value.filter((p) => p.received < p.amount))
 const paying = ref<Payment | null>(null)
 const payForm = ref({ amount: 0, date: TODAY(), remark: '' })
 const payErr = ref('')
 /** 提交锁：双击/连点只发一次请求，这是客户端的第一道防重（服务端幂等是第二道） */
 const paySubmitting = ref(false)
 
+function startReceive() {
+  if (!ownPayments.value.length) {
+    toast.warn('还没有回款计划', '先在某份合同上点「排回款」排出节点，再来登记实际到账')
+    return
+  }
+  if (!openPlans.value.length) {
+    toast.info('没有待收的款项', '所有计划都已收齐，恭喜')
+    return
+  }
+  pickOpen.value = true
+}
+
 function openReceive(p: Payment) {
+  pickOpen.value = false
   paying.value = p
   payForm.value = { amount: n2(p.amount - p.received), date: TODAY(), remark: '' }
   payErr.value = ''
@@ -322,6 +338,9 @@ async function doExport() {
   <div class="page-surface anim-in">
     <PageHeader title="合同与回款" :subtitle="`合同台账 · 回款计划 · 应收跟踪 · 当前筛选 ${shown.length} 份`">
       <template #actions>
+        <GlassButton v-if="canEdit('contract')" size="sm" variant="primary" @click="startReceive">
+          <Wallet class="h-3.5 w-3.5" />登记回款
+        </GlassButton>
         <GlassButton v-if="canEdit('contract')" size="sm" variant="secondary" @click="doExport">
           <Download class="h-3.5 w-3.5" />导出 Excel
         </GlassButton>
@@ -607,6 +626,29 @@ async function doExport() {
         <p class="text-[12px] text-ink-4">
           回款计划按节点分期排；排好之后，在「回款计划」里点「登记回款」记录实际到账，可分批收。
         </p>
+      </div>
+    </GlassSheet>
+
+    <!-- 选择要登记的款项：从顶部入口进来，先挑一笔计划 -->
+    <GlassSheet :open="pickOpen" title="选择要登记的款项" subtitle="按计划日排序，点一行继续填实际到账" @close="pickOpen = false">
+      <div class="space-y-2 px-5 pb-5">
+        <button
+          v-for="p in openPlans"
+          :key="p.id"
+          type="button"
+          class="flex w-full items-center justify-between gap-3 rounded-xl border border-glass-line bg-nv-1 px-3 py-2.5 text-left transition hover:border-accent/40 hover:bg-nv-2"
+          @click="openReceive(p)"
+        >
+          <span class="min-w-0">
+            <span class="block truncate text-[13px] text-ink-1">{{ projName(p.projectId) }}</span>
+            <span class="mt-0.5 block text-[12px] text-ink-4">{{ labelOf(PAYMENT_KIND, p.kind) }} · 计划日 {{ p.planDate }}</span>
+          </span>
+          <span class="shrink-0 text-right">
+            <span class="t-num block text-[13px] text-ink-1">{{ money(n2(p.amount - p.received)) }}</span>
+            <span class="block text-[12px] text-ink-4">待收 / 应收 {{ money(p.amount) }}</span>
+          </span>
+        </button>
+        <p v-if="!openPlans.length" class="py-4 text-center text-[12px] text-ink-4">没有待收款项</p>
       </div>
     </GlassSheet>
 

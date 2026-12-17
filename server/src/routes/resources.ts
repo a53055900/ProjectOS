@@ -577,6 +577,7 @@ export async function registerResourceRoutes(app: FastifyInstance) {
       const now = new Date().toISOString()
       db.prepare(`UPDATE ${quoted(def.name)} SET "deletedAt" = ?, "updatedAt" = ? WHERE id = ?`)
         .run(now, now, req.params.id)
+      cascadeSoftDelete(db, def.name, req.params.id, now)
       return { success: true, deletedAt: now }
     },
   )
@@ -591,6 +592,46 @@ export async function registerResourceRoutes(app: FastifyInstance) {
     if (res.changes === 0) return err(rep, 404, 'NOT_FOUND', '记录不存在')
     return { success: true }
   })
+}
+
+/**
+ * 主表软删后，把挂在它下面的从表一起软删。
+ * 否则删掉合同后，回款计划还留在库里变成孤儿：统计口径虚高、回收站里也看不到。
+ * 目前只覆盖「主表一删、从表就没有意义」的关系，子表的子表会递归处理。
+ */
+const CASCADE_CHILDREN: Record<string, { table: string; column: string }[]> = {
+  contracts: [{ table: 'payments', column: 'contractId' }],
+  quotes: [{ table: 'quoteItems', column: 'quoteId' }],
+  projects: [
+    { table: 'payments', column: 'projectId' },
+    { table: 'contracts', column: 'projectId' },
+    { table: 'quotes', column: 'projectId' },
+  ],
+}
+
+function cascadeSoftDelete(
+  db: import('better-sqlite3').Database,
+  table: string,
+  id: string,
+  now: string,
+  depth = 0,
+): void {
+  const children = CASCADE_CHILDREN[table]
+  if (!children || depth > 3) return
+  for (const child of children) {
+    let rows: { id: string }[] = []
+    try {
+      rows = db
+        .prepare(`SELECT id FROM "${child.table}" WHERE "${child.column}" = ? AND "deletedAt" IS NULL`)
+        .all(id) as { id: string }[]
+    } catch {
+      continue // 表或列不存在（老库）时跳过，不影响主表删除
+    }
+    for (const row of rows) {
+      db.prepare(`UPDATE "${child.table}" SET "deletedAt" = ?, "updatedAt" = ? WHERE id = ?`).run(now, now, row.id)
+      cascadeSoftDelete(db, child.table, row.id, now, depth + 1)
+    }
+  }
 }
 
 function allColumns(def: { cols: { name: string }[]; timestamps?: boolean }): string[] {

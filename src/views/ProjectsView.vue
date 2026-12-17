@@ -32,14 +32,21 @@ const status = ref<ProjectStatus | 'all'>('all')
 const sortBy = ref<'progress' | 'amount' | 'endDate' | 'name'>('endDate')
 const viewMode = ref<'card' | 'list'>('card')
 const selectedId = ref<string>('')
-const scope = ref<'active' | 'archived'>('active')
-const archived = ref<Project[]>([])
+// 三个范围要分清：活动项目 / 已归档（status=archived，数据在册）/ 回收站（已删除，可恢复）
+const scope = ref<'active' | 'archived' | 'trash'>('active')
+const trashed = ref<Project[]>([])
+const archivedList = computed(() => app.projects.filter((p) => p.status === 'archived'))
 
 const STATUS_TABS = [{ value: 'all', label: '全部' }, ...PROJECT_STATUS.map((s) => ({ value: s.value, label: s.label }))]
 
 const matched = computed(() => {
   const k = keyword.value.trim().toLowerCase()
-  const base = scope.value === 'archived' ? archived.value : app.projects
+  const base =
+    scope.value === 'archived'
+      ? archivedList.value
+      : scope.value === 'trash'
+        ? trashed.value
+        : app.projects.filter((p) => p.status !== 'archived')
   let list = base.filter((p) => {
     const okStatus = status.value === 'all' || p.status === status.value
     const okKey =
@@ -73,18 +80,18 @@ const statusOf = (p: Project) =>
 
 onMounted(() => {
   selectedId.value = app.settings.currentProjectId
-  loadArchived()
+  loadTrash()
 })
 
-async function loadArchived() {
-  archived.value = await projectService.listArchived()
+async function loadTrash() {
+  trashed.value = await projectService.listArchived()
 }
 
 async function restoreProject(p: Project) {
   await projectService.restoreProject(p.id)
   toastOk('已恢复项目')
   await app.reloadProjects()
-  await loadArchived()
+  await loadTrash()
 }
 
 function openProject(p: Project) {
@@ -125,7 +132,15 @@ function useTemplate(t: ProjectTemplate) {
     </PageHeader>
 
     <div class="mb-3 flex items-center gap-2">
-      <GlassSegmented v-model="scope" :options="[{ value: 'active', label: '活动项目' }, { value: 'archived', label: `已归档 (${archived.length})` }]" size="sm" />
+      <GlassSegmented
+        v-model="scope"
+        :options="[
+          { value: 'active', label: '活动项目' },
+          { value: 'archived', label: `已归档 (${archivedList.length})` },
+          { value: 'trash', label: `回收站 (${trashed.length})` },
+        ]"
+        size="sm"
+      />
     </div>
 
     <!-- 筛选工具条 -->
@@ -210,7 +225,7 @@ function useTemplate(t: ProjectTemplate) {
                 >延期</span
               >
               <GlassButton
-                v-if="scope === 'archived'"
+                v-if="scope === 'trash'"
                 size="xs"
                 tone="ok"
                 @click.stop="restoreProject(p)"

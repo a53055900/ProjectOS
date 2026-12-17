@@ -102,6 +102,8 @@ function askVoid(d: StockDoc) {
   }
   if (pendingVoid.value !== d.id) {
     pendingVoid.value = d.id
+    // 第一次点击只是「上膛」，必须说清楚，否则会被当成按钮没反应
+    toast.warn('再点一次确认作废', `${d.code} 会生成反向流水冲平库存，原单留痕但不可再用`)
     return
   }
   pendingVoid.value = ''
