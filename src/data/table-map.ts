@@ -12,6 +12,7 @@ export const TABLE_RESOURCE: Record<string, string> = {
   projects: 'projects',
   tasks: 'tasks',
   surveys: 'surveys',
+  points: 'points',
   delays: 'delays',
   contracts: 'contracts',
   orders: 'orders',

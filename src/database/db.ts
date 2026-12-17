@@ -19,6 +19,7 @@ import type {
   Photo,
   ProjectDelay,
   ProgressLog,
+  ProjectPoint,
   Project,
   ProjectChange,
   Survey,
@@ -114,6 +115,7 @@ export class AppDatabase extends Dexie {
   templates!: Table<ProjectTemplate, string>
   /* ---- v4 新增：现场勘察 ---- */
   surveys!: Table<Survey, string>
+  points!: Table<ProjectPoint, string>
   /* ---- v5 新增：项目延期台账 ---- */
   delays!: Table<ProjectDelay, string>
   /* ---- v7 新增：现场签到 ---- */
@@ -208,6 +210,10 @@ export class AppDatabase extends Dexie {
       quotes: 'id, code, customerId, projectId, status, date',
       quoteItems: 'id, quoteId, kind',
       rateItems: 'id, category, name',
+    })
+    // v13：点位明细（勘察录入 → 任务 / 报价 / 验收共用）
+    this.version(13).stores({
+      points: 'id, projectId, surveyId, system, status',
     })
   }
 }

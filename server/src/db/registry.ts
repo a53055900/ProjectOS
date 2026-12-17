@@ -122,6 +122,17 @@ export const TABLES: TableDef[] = [
     ],
   },
   {
+    name: 'points',
+    resource: 'points',
+    tier: 'T3',
+    indexes: [['projectId'], ['surveyId'], ['system'], ['status']],
+    cols: [
+      t('projectId'), t('surveyId'), t('system'), t('code'), t('name'), t('location'),
+      r('quantity'), t('unit'), t('deviceSpec'), t('wireSpec'), r('cableLength'),
+      t('status'), t('remark'),
+    ],
+  },
+  {
     name: 'delays',
     resource: 'delays',
     tier: 'T3',
