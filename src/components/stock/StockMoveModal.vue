@@ -220,7 +220,11 @@ async function submit() {
         })),
       })
       const diffCount = r.rows.filter((x) => x.diff !== 0).length
-      toast.ok(r.doc ? `盘点单 ${r.doc.code} 已生成` : '账实一致，无需调整', diffCount ? `${diffCount} 个物料有差异` : '')
+      // 只有真出了盘点单才说差异数；服务端判一致时本地账面可能滞后，不能拿本地差额当结论
+      toast.ok(
+        r.doc ? `盘点单 ${r.doc.code} 已生成` : '账实一致，无需调整',
+        r.doc ? (diffCount ? `${diffCount} 个物料有差异` : '') : '本位账面与实盘一致，没有产生单据',
+      )
     } else {
       const lines = valid.map((x) => ({
         materialId: x.materialId,
