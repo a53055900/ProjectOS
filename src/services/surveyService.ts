@@ -143,7 +143,8 @@ export const surveyService = {
     for (const [system, row] of bySystem) {
       const label = POINT_SYSTEM_LABEL[system as ProjectPoint['system']] ?? system
       const days = Math.max(2, Math.min(15, Math.ceil(row.qty / 10)))
-      pushTask(`${label}点位施工（${row.qty} 个点位）`, days, `共 ${row.count} 条点位、${row.qty} 个，按点位明细施工`, offset, phaseOf('施工安装'))
+      // 任务名保持稳定（不带数量），数量写进描述：否则改一次点位数就会多出一条重复任务
+      pushTask(`${label}点位施工`, days, `共 ${row.count} 条点位、${row.qty} 个，按点位明细施工`, offset, phaseOf('施工安装'))
       offset += days
     }
 
