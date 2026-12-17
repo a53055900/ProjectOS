@@ -12,6 +12,7 @@ import GlassButton from '@/components/glass/GlassButton.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import GlassAvatar from '@/components/glass/GlassAvatar.vue'
 import { useAppStore } from '@/stores/app'
+import { usePermission } from '@/composables/usePermission'
 import { useLookups } from '@/composables/useLookups'
 import { useToast } from '@/composables/useToast'
 import { projectService } from '@/services/projectService'
@@ -23,6 +24,7 @@ import { ArrowUpDown, Building2, FilePlus2, MapPin, Plus, Search, SlidersHorizon
 import { cmpText } from '@/utils/sort'
 
 const app = useAppStore()
+const { can } = usePermission()
 const router = useRouter()
 const { ok: toastOk } = useToast()
 const { empName, empOf } = useLookups()
@@ -244,14 +246,14 @@ function useTemplate(t: ProjectTemplate) {
                 >延期</span
               >
               <GlassButton
-                v-if="scope === 'trash'"
+                v-if="scope === 'trash' && can('project.restore')"
                 size="xs"
                 tone="ok"
                 @click.stop="restoreProject(p)"
                 >恢复</GlassButton
               >
               <GlassButton
-                v-else-if="scope === 'archived'"
+                v-else-if="scope === 'archived' && can('project.archive')"
                 size="xs"
                 tone="ok"
                 @click.stop="unarchive(p)"
@@ -317,13 +319,19 @@ function useTemplate(t: ProjectTemplate) {
                   <td class="t-num px-4 py-3 text-right font-medium text-ink-1">{{ moneyShort(p.contractAmount) }}</td>
                   <td v-if="scope !== 'active'" class="px-4 py-3 text-right">
                     <GlassButton
-                      v-if="scope === 'trash'"
+                      v-if="scope === 'trash' && can('project.restore')"
                       size="xs"
                       tone="ok"
                       @click.stop="restoreProject(p)"
                       >恢复</GlassButton
                     >
-                    <GlassButton v-else size="xs" tone="ok" @click.stop="unarchive(p)">取消归档</GlassButton>
+                    <GlassButton
+                      v-else-if="scope === 'archived' && can('project.archive')"
+                      size="xs"
+                      tone="ok"
+                      @click.stop="unarchive(p)"
+                      >取消归档</GlassButton
+                    >
                   </td>
                 </tr>
               </tbody>

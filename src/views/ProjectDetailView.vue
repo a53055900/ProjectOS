@@ -47,9 +47,11 @@ import TabRisk from './project/TabRisk.vue'
 import TabSurvey from './project/TabSurvey.vue'
 import TabDelay from './project/TabDelay.vue'
 import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
+import { usePermission } from '@/composables/usePermission'
 
 const route = useRoute()
 const router = useRouter()
+const { can } = usePermission()
 const app = useAppStore()
 const { empName, empOf } = useLookups()
 const toast = useToast()
@@ -288,12 +290,17 @@ watch(projectId, load)
             <GlassButton size="sm" variant="secondary" @click="router.push(`/projects/${project.id}/edit`)">
               编辑项目
             </GlassButton>
-            <GlassButton v-if="project.status === 'archived'" size="sm" tone="ok" @click="unarchiveProject">
+            <GlassButton
+              v-if="project.status === 'archived' && can('project.archive')"
+              size="sm"
+              tone="ok"
+              @click="unarchiveProject"
+            >
               取消归档
             </GlassButton>
-            <template v-else>
-              <GlassButton size="sm" variant="ghost" @click="archiveProject">归档</GlassButton>
-              <GlassButton size="sm" tone="risk" @click="moveToTrash">删除</GlassButton>
+            <template v-else-if="project.status !== 'archived'">
+              <GlassButton v-if="can('project.archive')" size="sm" variant="ghost" @click="archiveProject">归档</GlassButton>
+              <GlassButton v-if="can('project.delete')" size="sm" tone="risk" @click="moveToTrash">删除</GlassButton>
             </template>
           </div>
         </div>

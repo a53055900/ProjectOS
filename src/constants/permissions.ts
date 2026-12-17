@@ -231,3 +231,26 @@ export function roleLabel(role: Role | undefined): string {
 export function visibleModules(role: Role): PermModule[] {
   return (Object.keys(ROLE_MATRIX[role] ?? {}) as PermModule[]).filter((m) => canView(role, m))
 }
+
+/**
+ * 动作级权限：模块级「可编辑」还不够细，有些动作风险高、影响别人，
+ * 必须在模块可编辑的基础上再收一层。没列出的动作按模块权限放行。
+ */
+export type PermAction = 'project.archive' | 'project.restore' | 'project.delete' | 'contract.receive'
+
+export const ACTION_ROLES: Record<PermAction, Role[]> = {
+  // 归档/取消归档：老板 + 项目经理（项目自己的事）
+  'project.archive': ['owner', 'manager'],
+  // 回收站恢复与彻底删除：只给老板，避免误删/误恢复
+  'project.restore': ['owner'],
+  'project.delete': ['owner'],
+  // 登记到账：老板 + 财务，项目经理只读合同
+  'contract.receive': ['owner', 'finance'],
+}
+
+export const ACTION_LABEL: Record<PermAction, string> = {
+  'project.archive': '归档项目',
+  'project.restore': '恢复项目',
+  'project.delete': '删除项目',
+  'contract.receive': '登记回款',
+}

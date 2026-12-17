@@ -34,7 +34,7 @@ const router = useRouter()
 const app = useAppStore()
 const { projName, projOptions } = useLookups()
 const toast = useToast()
-const { canEdit } = usePermission()
+const { canEdit, can } = usePermission()
 
 const contracts = ref<Contract[]>([])
 const payments = ref<Payment[]>([])
@@ -338,7 +338,7 @@ async function doExport() {
   <div class="page-surface anim-in">
     <PageHeader title="合同与回款" :subtitle="`合同台账 · 回款计划 · 应收跟踪 · 当前筛选 ${shown.length} 份`">
       <template #actions>
-        <GlassButton v-if="canEdit('contract')" size="sm" variant="primary" @click="startReceive">
+        <GlassButton v-if="can('contract.receive')" size="sm" variant="primary" @click="startReceive">
           <Wallet class="h-3.5 w-3.5" />登记回款
         </GlassButton>
         <GlassButton v-if="canEdit('contract')" size="sm" variant="secondary" @click="doExport">
@@ -569,7 +569,7 @@ async function doExport() {
                 <td class="t-num px-4 py-2.5 text-right text-ink-1">{{ money(p.amount) }}</td>
                 <td class="t-num px-4 py-2.5 text-right" :class="p.received >= p.amount ? 'text-ok' : 'text-warn'">{{ money(p.received) }}<details v-if="p.receipts?.length" class="text-xs"><summary class="cursor-pointer text-accent">到账明细</summary><div v-for="r in p.receipts" :key="r.id">{{ r.legacy ? '历史汇总 ' : '' }}{{ r.date || '待核对' }} {{ money(r.amount) }}</div></details></td>
                 <td class="px-4 py-2.5 text-right">
-                  <GlassButton v-if="canEdit('contract') && p.received < p.amount" size="sm" variant="secondary" @click.stop="openReceive(p)">登记回款</GlassButton>
+                  <GlassButton v-if="can('contract.receive') && p.received < p.amount" size="sm" variant="secondary" @click.stop="openReceive(p)">登记回款</GlassButton>
                 </td>
               </tr>
             </tbody>

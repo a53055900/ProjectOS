@@ -87,7 +87,11 @@ const padTop = computed(() => 14 - 6 * progress.value)
       </p>
       </div>
     </div>
-    <div v-if="$slots.actions" class="ph-actions flex min-w-0 max-w-full flex-wrap items-center justify-end gap-2">
+    <!-- 手机上操作按钮单独占一行：和标题挤在同一行会把「新建项目」压成两行 -->
+    <div
+      v-if="$slots.actions"
+      class="ph-actions flex w-full min-w-0 max-w-full flex-wrap items-center justify-end gap-2 [&_button]:whitespace-nowrap sm:w-auto"
+    >
       <slot name="actions" />
     </div>
   </div>
