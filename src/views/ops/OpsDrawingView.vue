@@ -783,13 +783,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <GlassBadge :label="`正在放置：${currentDef?.name ?? '点位'}`" tone="violet" size="xs" />
               <GlassButton size="xs" variant="ghost" @click="mode = 'idle'">退出放置</GlassButton>
             </template>
-            <template v-else>
-              <GlassBadge :label="`已点 ${draft.length} 点 · ${draftM.toFixed(2)} m`" tone="accent" size="xs" />
-              <GlassButton size="xs" variant="ghost" :disabled="!draft.length" @click="undoPoint"><Undo2 class="h-3.5 w-3.5" />撤一点</GlassButton>
-              <GlassButton size="xs" variant="primary" :disabled="draft.length < 2" @click="finishPath">完成这条</GlassButton>
+            <template v-else-if="mode === 'draw'">
+              <GlassBadge v-if="draft.length" :label="`已点 ${draft.length} 点 · ${draftM.toFixed(2)} m`" tone="accent" size="xs" />
+              <GlassButton v-if="draft.length" size="xs" variant="ghost" @click="undoPoint"><Undo2 class="h-3.5 w-3.5" />撤一点</GlassButton>
+              <GlassButton v-if="draft.length >= 2" size="xs" variant="primary" @click="finishPath">完成这条</GlassButton>
               <GlassButton size="xs" variant="ghost" @click="cancelDraw">取消</GlassButton>
             </template>
-            <span v-if="mode === 'draw'" class="text-[11.5px] text-ink-4">单击加点 · Ctrl/⌘+Z 撤点 · Esc 取消</span>
+            <span v-if="mode === 'draw'" class="hidden text-[11.5px] text-ink-4 lg:inline">单击加点 · Ctrl/⌘+Z 撤点 · Esc 取消</span>
+            <span v-else-if="mode !== 'place' && isNarrow" class="text-[11.5px] text-ink-4">点「画路由」开始量线</span>
           </div>
 
           <div
