@@ -64,7 +64,8 @@ fi
 # ---------- 4. 打源码包（每次必出）----------
 log "打源码包…"
 bash scripts/pack-source.sh
-SRC_PKG="$(ls -t dist-release/source/*.tar.gz | head -1)"
+# 用 sed 读完整输入：| head 会提前关管道，配合 pipefail 让 ls 吃 SIGPIPE，脚本直接 141 退出
+SRC_PKG="$(ls -t dist-release/source/*.tar.gz | sed -n '1p')"
 SRC_SUM="${SRC_PKG}.sha256"
 [[ -f "${SRC_SUM}" ]] || die "源码包缺少校验文件：${SRC_SUM}"
 log "源码包：$(basename "${SRC_PKG}")  $(du -h "${SRC_PKG}" | cut -f1)"
