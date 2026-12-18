@@ -79,6 +79,8 @@ const slices = computed(() => {
 .pf-slice img {
   display: block;
   height: 100%;
+  /* 全局 img{max-width:100%} 会把章压成条宽，位移后就只剩空白 */
+  max-width: none;
   object-fit: contain;
   object-position: left center;
   filter: contrast(1.06) saturate(1.05);
