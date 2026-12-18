@@ -83,6 +83,9 @@ const pageCount = computed(() => Math.max(1, active.value?.pageCount ?? 1))
 /** 当前页上的路由与点位：多页 PDF 各算各的，汇总不分页 */
 const pagePaths = computed(() => paths.value.filter((p) => (p.page ?? 1) === page.value))
 const pageSymbols = computed(() => symbols.value.filter((s2) => (s2.page ?? 1) === page.value))
+/** CAD 图宽高比，用来把画布收进一屏，避免超高图要滚很久 */
+const cadAspect = computed(() => (canvasW.value && canvasH.value ? (canvasW.value / canvasH.value).toFixed(4) : ''))
+
 const kindLabel = computed(() => {
   const k = active.value?.fileKind ?? 'image'
   return k === 'pdf' ? 'PDF' : k === 'dxf' ? 'CAD · DXF' : '图片'
@@ -778,7 +781,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <div
             ref="stageEl"
             data-testid="draw-stage"
-            class="relative w-full overflow-hidden rounded-xl border border-hairline bg-black/20"
+            :style="isCad && cadAspect ? { maxWidth: `calc((100vh - 280px) * ${cadAspect})` } : undefined"
+            class="relative mx-auto w-full overflow-hidden rounded-xl border border-hairline bg-black/20"
             :class="mode === 'draw' || mode === 'place' || calibMode ? 'cursor-crosshair' : ''"
             @click="onStageClick"
           >
@@ -1016,13 +1020,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
         </GlassCard>
 
-        <GlassCard padding="sm">
+        <GlassCard v-if="!isCad" padding="sm">
           <h3 class="mb-1.5 text-[13px] font-medium text-ink-1">比例尺怎么定</h3>
           <ul class="space-y-1 text-[12px] leading-relaxed text-ink-4">
             <li>· 图纸上有尺寸标注：量一下标注线占多少像素，填「px = m」。</li>
             <li>· 没有标注：在现场量一段已知距离（如 6 m 开间），用「两点标定」点两下即可。</li>
             <li>· A1 图幅 1:100 时，图纸上 1 cm ≈ 实际 1 m，换算成像素按导出分辨率算。</li>
             <li>· 标定后所有已画路由的长度会跟着重算。</li>
+          </ul>
+        </GlassCard>
+
+        <GlassCard v-else padding="sm">
+          <h3 class="mb-1.5 text-[13px] font-medium text-ink-1">CAD 图纸怎么看长度</h3>
+          <ul class="space-y-1 text-[12px] leading-relaxed text-ink-4">
+            <li>· DXF 里存的是真实坐标，画线长度直接换算，<span class="text-ink-2">不用标比例尺</span>。</li>
+            <li>· 当前按 1 {{ active?.unit ?? 'mm' }} = {{ active?.unitFactor ?? 0.001 }} m 换算；量出来明显不对就去「CAD 单位」改。</li>
+            <li>· 图层多的图，先在「图层」里关掉无关层，画线更准也更流畅。</li>
+            <li>· 建议在 CAD 里只导出平面图；超过 6 万个实体会自动截断。</li>
           </ul>
         </GlassCard>
       </aside>
