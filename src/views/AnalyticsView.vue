@@ -193,7 +193,8 @@ const costOption = ref<any>(null)
 /** 每张图自动生成的一句结论 —— 图只负责给形状，结论必须落在文字上 */
 const verdict = ref<Record<string, string>>({})
 
-const yuan = (v: number) => (v >= 10000 ? `¥${(v / 10000).toFixed(1)}万` : `¥${Math.round(v).toLocaleString()}`)
+/* 非有限数一律显示「—」：脏数据不该以 ¥NaN 的形式出现在结论句里 */
+const yuan = (v: number) => (!Number.isFinite(v) ? '—' : v >= 10000 ? `¥${(v / 10000).toFixed(1)}万` : `¥${Math.round(v).toLocaleString()}`)
 const pctOf = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0)
 
 function baseGrid(right = 56) {

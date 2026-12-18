@@ -139,7 +139,7 @@ export async function companyOverview(scope?: CompanyScope): Promise<CompanyOver
     device: {
       total: devices.length,
       fault: devices.filter((d) => d.status === 'fault').length,
-      value: n2(sum(devices.map((d) => d.price))),
+      value: n2(sum(devices.map((d) => Number(d.price) || 0))),
     },
     issue: {
       open: issues.filter((i) => i.status !== 'closed').length,

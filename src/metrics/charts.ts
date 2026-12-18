@@ -133,7 +133,8 @@ export function deviceStats(devices: Device[]): { total: number; byStatus: Recor
   return {
     total: devices.length,
     byStatus,
-    value: devices.reduce((a, d) => a + d.price, 0),
+    /* 历史设备没有填价格：undefined 参与加法会把整列资产算成 NaN */
+    value: devices.reduce((a, d) => a + (Number(d.price) || 0), 0),
     fault: devices.filter((d) => d.status === 'fault').length,
   }
 }

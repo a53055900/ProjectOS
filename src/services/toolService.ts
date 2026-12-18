@@ -62,7 +62,7 @@ export const toolService = {
     return {
       total: tools.length,
       borrowed: tools.filter((t) => t.status === 'borrowed').length,
-      value: tools.reduce((a, t) => a + t.price, 0),
+      value: tools.reduce((a, t) => a + (Number(t.price) || 0), 0),
       loanCount: loans.length,
       active: loans.filter((l) => !l.actualReturnAt).length,
     }
