@@ -8,6 +8,7 @@
  * 长度 = 折线像素长 × (实际米数 / 标定像素数)，箱数按损耗率和每箱米数向上取整。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useMediaQuery } from '@/composables/useResponsive'
 import PageHeader from '@/components/common/PageHeader.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
@@ -79,6 +80,10 @@ async function loadPaths() {
 }
 
 const isCad = computed(() => active.value?.fileKind === 'dxf')
+/** 窄屏（手机）下符号库默认收起，画布直接跟在图纸选择下面 */
+const isNarrow = useMediaQuery('(max-width: 1023px)')
+const symOpen = ref(false)
+
 const pageCount = computed(() => Math.max(1, active.value?.pageCount ?? 1))
 /** 当前页上的路由与点位：多页 PDF 各算各的，汇总不分页 */
 const pagePaths = computed(() => paths.value.filter((p) => (p.page ?? 1) === page.value))
@@ -688,8 +693,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     />
 
     <div v-else class="grid gap-3 lg:grid-cols-[1fr_320px]">
-      <div class="min-w-0 space-y-3">
-        <GlassCard padding="sm">
+      <div class="flex min-w-0 flex-col gap-3">
+        <GlassCard padding="sm" :class="isNarrow ? 'order-1' : ''">
           <div class="flex flex-wrap items-center gap-2">
             <GlassInput
               :model-value="activeId"
@@ -743,12 +748,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </GlassCard>
 
 
-        <GlassCard padding="sm">
+        <GlassCard padding="sm" :class="isNarrow ? 'order-3' : ''">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-1">
             <h3 class="text-[13px] font-medium text-ink-1">点位符号库</h3>
-            <span class="text-[11.5px] text-ink-4">选一个符号 → 点图面放置；图上点符号可选中</span>
+            <span class="hidden text-[11.5px] text-ink-4 lg:inline">选一个符号 → 点图面放置；图上点符号可选中</span>
+            <GlassButton v-if="isNarrow" size="xs" variant="ghost" @click="symOpen = !symOpen">
+              {{ symOpen ? '收起' : '选符号' }}
+            </GlassButton>
           </div>
-          <div class="space-y-1.5">
+          <div v-show="!isNarrow || symOpen" class="space-y-1.5">
             <div v-for="g in SYMBOL_GROUPS" :key="g.system" class="flex flex-wrap items-center gap-1.5">
               <span class="w-[52px] shrink-0 text-[11.5px]" :style="{ color: systemColor(g.system) }">{{ g.system }}</span>
               <button
@@ -766,7 +774,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             </div>
           </div>
         </GlassCard>
-        <GlassCard padding="sm">
+        <GlassCard padding="sm" :class="isNarrow ? 'order-2' : ''">
           <div class="mb-2 flex flex-wrap items-center gap-2">
             <GlassSegmented v-if="mode !== 'place'" v-model="kind" :options="KIND_META.map((k) => ({ value: k.value, label: k.label }))" size="sm" />
             <GlassButton v-if="mode !== 'draw'" size="xs" variant="primary" @click="startDraw"><Pencil class="h-3.5 w-3.5" />画路由</GlassButton>
