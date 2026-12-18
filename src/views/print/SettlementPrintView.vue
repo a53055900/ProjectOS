@@ -238,7 +238,7 @@ function back() {
           <p class="sign-role">施工单位（盖章）</p>
           <div class="sign-line" />
           <p class="sign-row">负责人：<span class="sign-blank" /> 日期：<span class="sign-blank short" /></p>
-          <SealStamp :src="sealSrc" :size="40" :offset-y="7" />
+          <SealStamp :src="sealSrc" :size="38" :offset-y="-1" />
         </div>
         <div class="sign-col">
           <p class="sign-role">建设单位（盖章）</p>

@@ -178,7 +178,7 @@ const money = (n: number) => `¥${amt(n)}`
         <p class="sign-role">单位（盖章）</p>
         <div class="sign-line" />
         <p class="sign-row">审核：<span class="sign-blank" /> 日期：<span class="sign-blank short" /></p>
-        <SealStamp :src="seal" :size="40" :offset-y="7" />
+        <SealStamp :src="seal" :size="38" :offset-y="-1" />
       </div>
     </section>
 
