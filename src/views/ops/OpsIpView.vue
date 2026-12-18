@@ -120,12 +120,12 @@ async function copyText(text: string, label = 'IP') {
 }
 
 /* ------------------------------ 自定义设备类型 ------------------------------ */
-const typeOpen = ref(false)
+const typeAdding = ref(false)
 const newTypeName = ref('')
 
-function openTypeSheet() {
+function startAddType() {
   newTypeName.value = ''
-  typeOpen.value = true
+  typeAdding.value = true
 }
 
 /** 保存新类型并直接选进当前表单；重名（含预设）不重复写入，只做选中 */
@@ -135,7 +135,7 @@ async function saveNewType() {
   const exist = deviceTypeOptions.value.find((o) => o.value.toLowerCase() === name.toLowerCase())
   const added = await settings.addDeviceType(name)
   form.value = { ...form.value, deviceType: exist?.value ?? name }
-  typeOpen.value = false
+  typeAdding.value = false
   if (added) toast.ok('设备类型已添加', `以后登记 IP 都能直接选「${name}」`)
   else toast.ok('这个类型已经有了', `已为你选中「${exist?.value ?? name}」`)
 }
@@ -154,6 +154,7 @@ function openNew() {
     status: 'used',
     ip: '',
     deviceName: '',
+    deviceType: '其他',
     subnet: '',
     applyDate: TODAY(),
   }
@@ -450,10 +451,21 @@ const subnetUsage = computed(() =>
         <GlassInput v-model="form.deviceName" label="设备名称" placeholder="一层大厅球机" />
         <div>
           <GlassInput v-model="form.deviceType" label="设备类型" :options="deviceTypeOptions" />
+          <div v-if="typeAdding" class="mt-1.5 flex items-center gap-1.5">
+            <input
+              v-model="newTypeName"
+              class="focus-ring h-8 min-w-0 flex-1 rounded-[10px] border border-glass-line bg-nv-2 px-2.5 text-[12.5px] text-ink-1 placeholder:text-ink-4"
+              placeholder="新类型名称，如：电子围栏"
+              @keyup.enter="saveNewType"
+            />
+            <GlassButton size="xs" variant="primary" @click="saveNewType">添加</GlassButton>
+            <GlassButton size="xs" variant="ghost" @click="typeAdding = false">取消</GlassButton>
+          </div>
           <button
+            v-else
             type="button"
             class="focus-ring mt-1 inline-flex items-center gap-1 text-[12px] text-accent hover:underline"
-            @click="openTypeSheet"
+            @click="startAddType"
           >
             <Plus class="h-3.5 w-3.5" />没有想要的类型？新建一个
           </button>
@@ -476,15 +488,6 @@ const subnetUsage = computed(() =>
       <template #footer>
         <GlassButton variant="ghost" @click="open = false">取消</GlassButton>
         <GlassButton variant="primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存' }}</GlassButton>
-      </template>
-    </GlassSheet>
-
-    <GlassSheet :open="typeOpen" title="新建设备类型" subtitle="建好后会出现在设备类型下拉里，电脑和手机同步" @close="typeOpen = false">
-      <GlassInput v-model="newTypeName" label="类型名称" placeholder="如：电子围栏 / 广播功放 / 人脸闸机" />
-      <p class="mt-2 text-[12px] text-ink-4">只增加可选项，不影响已有记录；预设的 {{ PRESET_DEVICE_TYPES.length }} 个类型始终保留。</p>
-      <template #footer>
-        <GlassButton variant="ghost" @click="typeOpen = false">取消</GlassButton>
-        <GlassButton variant="primary" @click="saveNewType">保存并使用</GlassButton>
       </template>
     </GlassSheet>
 
