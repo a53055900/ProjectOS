@@ -21,6 +21,7 @@ import { useToast } from '@/composables/useToast'
 import { drawingPathService, drawingService, drawingSymbolService, polylineLengthPx, pxToMeters } from '@/services/opsService'
 import { saveBlob, resolveUrl } from '@/database/blob'
 import { compressImage } from '@/utils/imageCompress'
+import { detectKind, openPdf, parseDxf, renderPdfPage, type DxfDrawing, type PdfDoc } from '@/utils/drawingParsers'
 import { bomService } from '@/services/bomService'
 import type { OpsDrawing, OpsDrawingPath, OpsDrawingSymbol, PathKind, PathPoint } from '@/models'
 import { SYMBOL_GROUPS, SYMBOL_LIB, symbolDef, systemColor } from '@/constants/opsSymbols'
@@ -38,6 +39,19 @@ const symbols = ref<OpsDrawingSymbol[]>([])
 const selectedSymbolId = ref('')
 const imageUrl = ref('')
 const loading = ref(false)
+const previewLoading = ref(false)
+/** 当前页的画布坐标尺寸：图片/PDF 是渲染像素，DXF 是图纸单位 */
+const canvasW = ref(0)
+const canvasH = ref(0)
+/** PDF 当前页 */
+const page = ref(1)
+/** 运行时缓存：同一份 PDF 只解析一次，切页不再读盘 */
+const pdfCache = new Map<string, PdfDoc>()
+/** DXF 解析结果（线 + 文字 + 图层） */
+const dxf = ref<DxfDrawing | null>(null)
+const hiddenLayers = ref<string[]>([])
+const layerOpen = ref(false)
+const unitOpen = ref(false)
 
 const active = computed(() => drawings.value.find((d) => d.id === activeId.value))
 
@@ -55,7 +69,7 @@ async function loadDrawings() {
     loading.value = false
   }
   await loadPaths()
-  await loadImage()
+  await loadPreview()
 }
 
 async function loadPaths() {
@@ -64,12 +78,71 @@ async function loadPaths() {
   selectedSymbolId.value = ''
 }
 
-async function loadImage() {
-  if (!active.value?.fileId) {
-    imageUrl.value = ''
-    return
+const isCad = computed(() => active.value?.fileKind === 'dxf')
+const pageCount = computed(() => Math.max(1, active.value?.pageCount ?? 1))
+/** 当前页上的路由与点位：多页 PDF 各算各的，汇总不分页 */
+const pagePaths = computed(() => paths.value.filter((p) => (p.page ?? 1) === page.value))
+const pageSymbols = computed(() => symbols.value.filter((s2) => (s2.page ?? 1) === page.value))
+const kindLabel = computed(() => {
+  const k = active.value?.fileKind ?? 'image'
+  return k === 'pdf' ? 'PDF' : k === 'dxf' ? 'CAD · DXF' : '图片'
+})
+const visibleShapes = computed(() => (dxf.value?.shapes ?? []).filter((sh) => !hiddenLayers.value.includes(sh.layer)))
+const visibleTexts = computed(() => (dxf.value?.texts ?? []).filter((tx) => !hiddenLayers.value.includes(tx.layer)))
+
+async function fileBytes(fileId: string): Promise<ArrayBuffer> {
+  const url = await resolveUrl(fileId)
+  if (!url) throw new Error('文件读取失败，请重新上传')
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`文件读取失败（${res.status}）`)
+  return res.arrayBuffer()
+}
+
+async function loadPreview() {
+  const d = active.value
+  imageUrl.value = ''
+  dxf.value = null
+  canvasW.value = 0
+  canvasH.value = 0
+  if (!d?.fileId) return
+  previewLoading.value = true
+  try {
+    const kind = d.fileKind ?? 'image'
+    if (kind === 'image') {
+      imageUrl.value = (await resolveUrl(d.fileId)) ?? ''
+      canvasW.value = d.width
+      canvasH.value = d.height
+    } else if (kind === 'pdf') {
+      let doc = pdfCache.get(d.id)
+      if (!doc) {
+        doc = await openPdf(await fileBytes(d.fileId))
+        pdfCache.set(d.id, doc)
+      }
+      page.value = Math.min(Math.max(1, page.value), doc.numPages)
+      const img = await renderPdfPage(doc, page.value)
+      imageUrl.value = img.dataUrl
+      canvasW.value = img.width
+      canvasH.value = img.height
+    } else {
+      const parsed = await parseDxf(new TextDecoder('utf-8').decode(await fileBytes(d.fileId)))
+      dxf.value = parsed
+      canvasW.value = d.width || parsed.width
+      canvasH.value = d.height || parsed.height
+      hiddenLayers.value = []
+    }
+  } catch (e) {
+    toast.warn('图纸打开失败', e instanceof Error ? e.message : '文件可能已损坏')
+  } finally {
+    previewLoading.value = false
   }
-  imageUrl.value = (await resolveUrl(active.value.fileId)) ?? ''
+}
+
+async function switchPage(p: number) {
+  if (!active.value || p === page.value) return
+  page.value = p
+  selectedSymbolId.value = ''
+  draft.value = []
+  await loadPreview()
 }
 
 onMounted(loadDrawings)
@@ -81,36 +154,106 @@ async function onUpload(e: Event) {
   ;(e.target as HTMLInputElement).value = ''
   if (!file) return
   if (!projectId.value) return toast.warn('请先在右上角选择项目')
-  if (!file.type.startsWith('image/')) return toast.warn('目前只支持图片格式', 'PDF 请先导出成 PNG/JPG 再上传')
+  const kind = detectKind(file.name)
+  if (kind === 'dwg') {
+    return toast.warn(
+      'DWG 需要先转一下',
+      '浏览器读不了 DWG 二进制。在 CAD 里「另存为 → DXF」或「打印 → PDF」再上传，出图和算量都不受影响',
+    )
+  }
+  if (kind === 'unknown') return toast.warn('不支持这种格式', '支持 PDF、DXF、DWG（转存）、PNG/JPG/WEBP/GIF/BMP')
+
   uploading.value = true
   try {
-    const { file: shrunk } = await compressImage(file, { maxBytes: 900 * 1024, maxSide: 3000 })
-    const dims = await readSize(shrunk)
-    const fileId = await saveBlob(shrunk, file.name)
+    if (kind === 'image') {
+      const { file: shrunk } = await compressImage(file, { maxBytes: 900 * 1024, maxSide: 3000 })
+      const dims = await readSize(shrunk)
+      const fileId = await saveBlob(shrunk, file.name)
+      const rec = await drawingService.create({
+        projectId: projectId.value,
+        name: file.name.replace(/\.[^.]+$/, ''),
+        fileId,
+        fileName: file.name,
+        fileKind: 'image',
+        pageCount: 1,
+        width: dims.width,
+        height: dims.height,
+        scalePx: 100,
+        scaleM: 5,
+        wastePercent: 10,
+        boxMeters: 305,
+        note: '',
+      } as Omit<OpsDrawing, 'id' | 'createdAt' | 'updatedAt'>)
+      toast.ok('图纸已上传', '下一步：标定比例尺，再画路由')
+      await afterCreate(rec.id)
+      return
+    }
+
+    if (kind === 'pdf') {
+      const bytes = await file.arrayBuffer()
+      const doc = await openPdf(bytes)
+      const first = await renderPdfPage(doc, 1)
+      const fileId = await saveBlob(new File([bytes], file.name, { type: 'application/pdf' }), file.name)
+      const rec = await drawingService.create({
+        projectId: projectId.value,
+        name: file.name.replace(/\.[^.]+$/, ''),
+        fileId,
+        fileName: file.name,
+        fileKind: 'pdf',
+        pageCount: doc.numPages,
+        width: first.width,
+        height: first.height,
+        scalePx: 100,
+        scaleM: 5,
+        wastePercent: 10,
+        boxMeters: 305,
+        note: '',
+      } as Omit<OpsDrawing, 'id' | 'createdAt' | 'updatedAt'>)
+      toast.ok('PDF 已上传', `共 ${doc.numPages} 页，翻页可分别量线；别忘了标定比例尺`)
+      await afterCreate(rec.id)
+      return
+    }
+
+    // DXF：按真实图纸单位读图，不需要标比例尺
+    if (file.size > 40 * 1024 * 1024) throw new Error('DXF 超过 40MB，建议在 CAD 里只保留平面图再导出')
+    const text = await file.text()
+    const parsed = await parseDxf(text)
+    const fileId = await saveBlob(new File([text], file.name, { type: 'application/dxf' }), file.name)
     const rec = await drawingService.create({
       projectId: projectId.value,
       name: file.name.replace(/\.[^.]+$/, ''),
       fileId,
       fileName: file.name,
-      width: dims.width,
-      height: dims.height,
-      /** 默认比例 100 px = 5 m，上传后可按图框尺寸改 */
-      scalePx: 100,
-      scaleM: 5,
+      fileKind: 'dxf',
+      pageCount: 1,
+      unit: parsed.unit,
+      unitFactor: parsed.unitFactor ?? (parsed.unit === 'mm' ? 0.001 : 1),
+      width: parsed.width,
+      height: parsed.height,
+      scalePx: 0,
+      scaleM: 0,
       wastePercent: 10,
       boxMeters: 305,
-      note: '',
+      note: parsed.unitFactor ? '' : 'CAD 文件未声明单位，按 mm 处理，可在「CAD 单位」里改',
     } as Omit<OpsDrawing, 'id' | 'createdAt' | 'updatedAt'>)
-    toast.ok('图纸已上传', '下一步：标定比例尺，再画路由')
-    await loadDrawings()
-    activeId.value = rec.id
-    await loadPaths()
-    await loadImage()
+    toast.ok(
+      'CAD 图纸已读入',
+      `${parsed.layers.length} 个图层 · ${parsed.shapes.length} 条线 · 按 ${parsed.unit} 实际尺寸算，不用标比例尺`,
+    )
+    await afterCreate(rec.id)
   } catch (err) {
     toast.warn('上传失败', err instanceof Error ? err.message : '')
   } finally {
     uploading.value = false
   }
+}
+
+async function afterCreate(id: string) {
+  await loadDrawings()
+  activeId.value = id
+  page.value = 1
+  await loadPaths()
+  await loadPreview()
 }
 
 function readSize(file: File): Promise<{ width: number; height: number }> {
@@ -158,6 +301,49 @@ async function saveScale() {
   }
 }
 
+/* ------------------------------ CAD 单位与图层 ------------------------------ */
+const UNIT_FACTOR: Record<'mm' | 'cm' | 'm' | 'in', number> = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254 }
+const unitForm = ref<'mm' | 'cm' | 'm' | 'in'>('mm')
+
+function openUnit() {
+  if (!active.value) return
+  unitForm.value = active.value.unit ?? 'mm'
+  unitOpen.value = true
+}
+
+const unitSaving = ref(false)
+async function saveUnit() {
+  if (!active.value || unitSaving.value) return
+  unitSaving.value = true
+  try {
+    const u = unitForm.value
+    const factor = UNIT_FACTOR[u]
+    await drawingService.update(active.value.id, { unit: u, unitFactor: factor })
+    // 单位变了，已画的路由长度要跟着重算，否则汇总还是旧数
+    const rows = await drawingPathService.byDrawing(active.value.id)
+    for (const r of rows) {
+      const meters = Math.round((r.lengthPx || 0) * factor * 100) / 100
+      if (Math.abs((r.lengthM || 0) - meters) > 0.001) await drawingPathService.update(r.id, { lengthM: meters })
+    }
+    toast.ok('CAD 单位已更新', `1 图纸单位 = ${factor} m，已画路由长度已重算`)
+    unitOpen.value = false
+    await loadDrawings()
+  } catch (e) {
+    toast.warn('单位保存失败', e instanceof Error ? e.message : '')
+  } finally {
+    unitSaving.value = false
+  }
+}
+
+function toggleLayer(name: string) {
+  hiddenLayers.value = hiddenLayers.value.includes(name)
+    ? hiddenLayers.value.filter((x) => x !== name)
+    : [...hiddenLayers.value, name]
+}
+function toggleAllLayers(show: boolean) {
+  hiddenLayers.value = show || !dxf.value ? [] : dxf.value.layers.slice()
+}
+
 /* 两点标定：在图上点两下，再输入这两点之间的实际米数 */
 const calibMode = ref(false)
 const calibPoints = ref<PathPoint[]>([])
@@ -166,6 +352,7 @@ const calibForm = ref({ m: 0, px: 0 })
 
 function startCalib() {
   if (!active.value) return
+  if (active.value.fileKind === 'dxf') return toast.warn('CAD 图纸不用标定', '线条本来就是按图纸单位画的，长度直接按实际尺寸换算')
   calibMode.value = true
   calibPoints.value = []
   toast.info('请在图上点选两个已知距离的点', '点完两点后输入实际米数')
@@ -174,8 +361,11 @@ function startCalib() {
 function onStageClick(e: MouseEvent) {
   if (!active.value || !stageEl.value) return
   const rect = stageEl.value.getBoundingClientRect()
-  const x = Math.round(((e.clientX - rect.left) / rect.width) * active.value.width)
-  const y = Math.round(((e.clientY - rect.top) / rect.height) * active.value.height)
+  const w = canvasW.value || active.value.width
+  const h = canvasH.value || active.value.height
+  if (!w || !h) return
+  const x = Math.round(((e.clientX - rect.left) / rect.width) * w)
+  const y = Math.round(((e.clientY - rect.top) / rect.height) * h)
 
   if (calibMode.value) {
     calibPoints.value = [...calibPoints.value, { x, y }].slice(0, 2)
@@ -236,16 +426,27 @@ function cancelDraw() {
   mode.value = 'idle'
 }
 
-const draftPx = computed(() => polylineLengthPx(draft.value))
-const draftM = computed(() => (active.value ? pxToMeters(draftPx.value, active.value) : 0))
+/** 画布坐标长度 → 实际米数：CAD 按图纸单位直算，图片/PDF 走比例尺 */
+function metersOf(points: PathPoint[]): { units: number; meters: number } {
+  const units = polylineLengthPx(points)
+  const d = active.value
+  if (!d) return { units, meters: 0 }
+  if (d.fileKind === 'dxf') {
+    const factor = d.unitFactor || 0.001
+    return { units, meters: Math.round(units * factor * 100) / 100 }
+  }
+  return { units, meters: pxToMeters(units, d) }
+}
+
+const draftM = computed(() => (active.value ? metersOf(draft.value).meters : 0))
 
 async function finishPath() {
   if (!active.value) return
   if (draft.value.length < 2) return toast.warn('至少点两个点才能成线')
-  const lengthPx = polylineLengthPx(draft.value)
-  const lengthM = pxToMeters(lengthPx, active.value)
+  const { units: lengthPx, meters: lengthM } = metersOf(draft.value)
   await drawingPathService.create({
     drawingId: active.value.id,
+    page: page.value,
     kind: kind.value,
     name: `${kind.value}-${paths.value.filter((p) => p.kind === kind.value).length + 1}`,
     points: [...draft.value],
@@ -264,10 +465,16 @@ const placeCode = ref(SYMBOL_LIB[0]!.code)
 const currentDef = computed(() => symbolDef(placeCode.value))
 const symbolSummary = computed(() => drawingSymbolService.summary(symbols.value))
 const symbolTotal = computed(() => symbols.value.length)
-/** 图上圆点半径：按图纸宽度自适应，小图不至于糊成一片，大图也不至于看不见 */
+/**
+ * 图上圆点半径：按图纸「短边」自适应。
+ * 图片是像素、CAD 是毫米，量纲差几十倍，所以用短边比例而不是固定像素，
+ * 这样 1440px 的截图和 8000mm 的平面图上，点位看起来一样大。
+ */
 const symbolR = computed(() => {
-  const w = active.value?.width ?? 1200
-  return Math.min(42, Math.max(14, Math.round(w / 55)))
+  const w = canvasW.value || active.value?.width || 1200
+  const h = canvasH.value || active.value?.height || 800
+  const base = Math.min(w, h)
+  return Math.max(8, Math.min(160, Math.round(base / 42)))
 })
 const symbolFont = computed(() => Math.round(symbolR.value * 0.95))
 /** 编号标签底衬宽度：中英文混排按字符数估，够用即可 */
@@ -290,6 +497,7 @@ async function addSymbol(x: number, y: number) {
   const idx = drawingSymbolService.nextIndex(symbols.value, def.code)
   const rec = await drawingSymbolService.create({
     drawingId: active.value.id,
+    page: page.value,
     system: def.system,
     code: def.code,
     name: `${def.name}-${idx}`,
@@ -334,6 +542,7 @@ async function removePath(p: OpsDrawingPath) {
 }
 
 async function removeDrawing() {
+  if (active.value) pdfCache.delete(active.value.id)
   if (!active.value) return
   if (!confirm(`删除图纸「${active.value.name}」及其全部路由记录？`)) return
   await drawingService.removeWithPaths(active.value.id)
@@ -346,9 +555,12 @@ async function switchDrawing(id: string) {
   activeId.value = id
   mode.value = 'idle'
   draft.value = []
+  page.value = 1
+  hiddenLayers.value = []
+  dxf.value = null
   selectedSymbolId.value = ''
   await loadPaths()
-  await loadImage()
+  await loadPreview()
 }
 
 /* ------------------------------ 汇总与写入 BOM ------------------------------ */
@@ -450,7 +662,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <template #actions>
         <label class="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-white/12">
           <Upload class="h-3.5 w-3.5" />{{ uploading ? '上传中…' : '上传图纸' }}
-          <input type="file" accept="image/*" class="hidden" :disabled="uploading" @change="onUpload" />
+          <input type="file" accept="image/*,.pdf,.dxf,.dwg" class="hidden" :disabled="uploading" @change="onUpload" />
         </label>
       </template>
     </PageHeader>
@@ -463,7 +675,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <GlassEmpty
       v-else-if="!loading && !drawings.length"
       text="这个项目还没有图纸"
-      hint="点右上角「上传图纸」导入平面图（JPG / PNG），再标定比例尺"
+      hint="支持图片（PNG/JPG/WEBP）、PDF（多页可翻页）、CAD（DXF，按实际尺寸免标定）；DWG 请在 CAD 里另存为 DXF 或打印成 PDF"
     />
 
     <div v-else class="grid gap-3 lg:grid-cols-[1fr_320px]">
@@ -477,15 +689,47 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               class="min-w-[160px] flex-1"
               @update:model-value="(v) => switchDrawing(String(v))"
             />
-            <GlassButton size="xs" variant="secondary" @click="openScale"><Ruler class="h-3.5 w-3.5" />比例尺</GlassButton>
-            <GlassButton size="xs" variant="ghost" @click="startCalib">两点标定</GlassButton>
+            <template v-if="isCad">
+              <GlassButton size="xs" variant="secondary" @click="openUnit"><Ruler class="h-3.5 w-3.5" />CAD 单位</GlassButton>
+              <GlassButton size="xs" variant="ghost" @click="layerOpen = true">图层 {{ dxf?.layers.length ?? 0 }}</GlassButton>
+            </template>
+            <template v-else>
+              <GlassButton size="xs" variant="secondary" @click="openScale"><Ruler class="h-3.5 w-3.5" />比例尺</GlassButton>
+              <GlassButton size="xs" variant="ghost" @click="startCalib">两点标定</GlassButton>
+            </template>
             <GlassButton size="xs" variant="ghost" @click="removeDrawing"><Trash2 class="h-3.5 w-3.5" />删图纸</GlassButton>
           </div>
           <div class="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-ink-4">
-            <GlassBadge v-if="active" :label="`图上 ${active.scalePx}px = ${active.scaleM}m`" tone="accent" size="xs" />
+            <GlassBadge v-if="active" :label="kindLabel" tone="idle" size="xs" />
+            <GlassBadge
+              v-if="active && !isCad"
+              :label="`图上 ${active.scalePx}px = ${active.scaleM}m`"
+              tone="accent"
+              size="xs"
+            />
+            <GlassBadge
+              v-if="active && isCad"
+              :label="`按实际尺寸 · ${active.unit ?? 'mm'}（1 ${active.unit ?? 'mm'} = ${active.unitFactor || 0.001} m）`"
+              tone="accent"
+              size="xs"
+            />
             <GlassBadge v-if="active" :label="`损耗 ${active.wastePercent}% · ${active.boxMeters}m/箱`" tone="violet" size="xs" />
-            <span v-if="active" class="t-num">{{ active.width }} × {{ active.height }} px</span>
+            <span v-if="active && !isCad" class="t-num">{{ active.width }} × {{ active.height }} px</span>
+            <span v-if="active && isCad && dxf" class="t-num">{{ dxf.shapes.length }} 条线 · {{ dxf.layers.length }} 图层</span>
             <span v-if="calibMode" class="text-accent">标定模式：点选两个已知点（Esc 取消）</span>
+            <span v-if="active?.note" class="text-warn">{{ active.note }}</span>
+          </div>
+
+          <!-- PDF 翻页：一套图纸几十页时按页量，汇总仍算全册 -->
+          <div v-if="pageCount > 1" class="mt-2 flex flex-wrap items-center gap-2">
+            <GlassInput
+              :model-value="String(page)"
+              :options="Array.from({ length: pageCount }, (_, i) => ({ value: String(i + 1), label: `第 ${i + 1} 页` }))"
+              size="sm"
+              class="w-[132px]"
+              @update:model-value="(v) => switchPage(Number(v))"
+            />
+            <span class="text-[11.5px] text-ink-4">共 {{ pageCount }} 页 · 每页单独画线贴点位，汇总不分页</span>
           </div>
         </GlassCard>
 
@@ -538,16 +782,49 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             @click="onStageClick"
           >
             <img v-if="imageUrl" :src="imageUrl" alt="图纸" class="block w-full select-none" draggable="false" />
-            <div v-else class="grid h-[320px] place-items-center text-[12.5px] text-ink-4">图纸加载中…</div>
+            <!-- CAD：直接画矢量线，缩放不糊；白底更像图纸 -->
+            <svg
+              v-else-if="dxf"
+              class="block w-full bg-white"
+              :viewBox="`0 0 ${canvasW} ${canvasH}`"
+              :style="{ aspectRatio: `${canvasW} / ${canvasH}` }"
+              preserveAspectRatio="xMidYMid meet"
+            >
+              <path
+                v-for="(sh, i) in visibleShapes"
+                :key="i"
+                :d="sh.d"
+                fill="none"
+                :stroke="sh.color"
+                :stroke-width="Math.max(canvasW / 1400, 0.6)"
+                stroke-linejoin="round"
+                vector-effect="non-scaling-stroke"
+              />
+              <text
+                v-for="(tx, i) in visibleTexts"
+                :key="`t${i}`"
+                :x="tx.x"
+                :y="tx.y"
+                :font-size="tx.size"
+                :fill="tx.color"
+                style="user-select: none"
+              >
+                {{ tx.text }}
+              </text>
+            </svg>
+            <div v-else-if="previewLoading" class="grid h-[320px] place-items-center text-[12.5px] text-ink-4">图纸加载中…</div>
+            <div v-else-if="active" class="grid h-[320px] place-items-center text-[12.5px] text-ink-4">
+              这张图纸没有可显示的图面
+            </div>
 
             <svg
-              v-if="active && imageUrl"
+              v-if="active && (imageUrl || dxf)"
               class="pointer-events-none absolute inset-0 h-full w-full"
-              :viewBox="`0 0 ${active.width} ${active.height}`"
+              :viewBox="`0 0 ${canvasW} ${canvasH}`"
               preserveAspectRatio="none"
             >
               <polyline
-                v-for="p in paths"
+                v-for="p in pagePaths"
                 :key="p.id"
                 :points="p.points.map((pt) => `${pt.x},${pt.y}`).join(' ')"
                 fill="none"
@@ -571,7 +848,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <circle v-for="(pt, i) in calibPoints" :key="`c${i}`" :cx="pt.x" :cy="pt.y" r="5" fill="#FFD60A" />
               <!-- 设备点位：圆点 + 两字标记（随旋转），编号标签始终水平并带底衬，压在图上也能看清 -->
               <g
-                v-for="s2 in symbols"
+                v-for="s2 in pageSymbols"
                 :key="s2.id"
                 class="pointer-events-auto cursor-pointer"
                 :transform="`translate(${s2.x} ${s2.y})`"
@@ -632,8 +909,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <GlassButton size="xs" variant="ghost" @click="selectedSymbolId = ''">取消选中</GlassButton>
           </div>
           <p class="mt-2 text-[11.5px] leading-relaxed text-ink-4">
-            长度按图纸像素与比例尺换算，斜线自动按直线距离累计；绕过障碍请多点几下，别拉一条长斜线糊过去。
-            点位按符号类型统计数量，写预算时按「台 / 个 / 只」出量，不用再手点。
+            <template v-if="isCad">
+              CAD 图按图纸真实单位换算（不用标比例尺），斜线自动按直线距离累计，拐弯处多点几下即可。
+              点位按符号类型统计数量，写预算时按「台 / 个 / 只」出量。
+            </template>
+            <template v-else>
+              长度按图纸像素与比例尺换算，斜线自动按直线距离累计；绕过障碍请多点几下，别拉一条长斜线糊过去。
+              点位按符号类型统计数量，写预算时按「台 / 个 / 只」出量，不用再手点。
+            </template>
           </p>
         </GlassCard>
       </div>
@@ -642,17 +925,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <GlassCard padding="sm">
           <div class="mb-2 flex items-center justify-between">
             <h3 class="text-[13px] font-medium text-ink-1">路由清单</h3>
-            <span class="t-num text-[12px] text-ink-4">{{ paths.length }} 段</span>
+            <span class="t-num text-[12px] text-ink-4">
+              {{ pagePaths.length }} 段{{ pageCount > 1 ? ` / 全册 ${paths.length} 段` : '' }}
+            </span>
           </div>
-          <GlassEmpty v-if="!paths.length" compact text="还没画路由" hint="点「画路由」在图上点选" />
+          <GlassEmpty v-if="!pagePaths.length" compact text="本页还没画路由" hint="点「画路由」在图上点选" />
           <div v-else class="max-h-[300px] space-y-1.5 overflow-auto pr-1">
-            <div v-for="p in paths" :key="p.id" class="flex items-center justify-between gap-2 rounded-xl border border-hairline px-2 py-1.5">
+            <div v-for="p in pagePaths" :key="p.id" class="flex items-center justify-between gap-2 rounded-xl border border-hairline px-2 py-1.5">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
                   <span class="h-2 w-2 rounded-full" :style="{ background: p.color }" />
                   <span class="truncate text-[12.5px] text-ink-1">{{ p.name }}</span>
+                  <span v-if="pageCount > 1" class="rounded bg-white/8 px-1 text-[10px] text-ink-4">P{{ p.page ?? 1 }}</span>
                 </div>
-                <span class="t-num text-[11.5px] text-ink-4">{{ p.lengthM.toFixed(2) }} m · {{ p.lengthPx.toFixed(0) }} px</span>
+                <span class="t-num text-[11.5px] text-ink-4">
+                  {{ p.lengthM.toFixed(2) }} m{{ isCad ? '' : ` · ${p.lengthPx.toFixed(0)} px` }}
+                </span>
               </div>
               <button type="button" class="focus-ring grid h-6 w-6 place-items-center rounded-md text-ink-4 hover:bg-risk/12 hover:text-risk" title="删除" @click="removePath(p)">
                 <Trash2 class="h-3.5 w-3.5" />
@@ -667,10 +955,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <h3 class="text-[13px] font-medium text-ink-1">点位清单</h3>
             <span class="t-num text-[12px] text-ink-4">{{ symbolTotal }} 个</span>
           </div>
-          <GlassEmpty v-if="!symbols.length" compact text="还没贴点位" hint="在上面选一个符号，再点图纸上的位置" />
+          <GlassEmpty v-if="!pageSymbols.length" compact text="本页还没贴点位" hint="在上面选一个符号，再点图纸上的位置" />
           <div v-else class="max-h-[240px] space-y-1.5 overflow-auto pr-1">
             <div
-              v-for="s2 in symbols"
+              v-for="s2 in pageSymbols"
               :key="s2.id"
               class="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] border px-2 py-1"
               :class="selectedSymbolId === s2.id ? 'border-accent/50 bg-accent/8' : 'border-hairline'"
@@ -748,6 +1036,50 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <template #footer>
         <GlassButton variant="ghost" @click="scaleOpen = false">取消</GlassButton>
         <GlassButton variant="primary" :disabled="scaleSaving" @click="saveScale">{{ scaleSaving ? '保存中…' : '保存' }}</GlassButton>
+      </template>
+    </GlassSheet>
+
+    <GlassSheet :open="unitOpen" title="CAD 图纸单位" subtitle="图纸里的 1 个单位实际是多大，决定长度换算" @close="unitOpen = false">
+      <div class="grid grid-cols-4 gap-2">
+        <button
+          v-for="u in (['mm', 'cm', 'm', 'in'] as const)"
+          :key="u"
+          type="button"
+          class="focus-ring rounded-xl border px-2 py-2 text-[13px]"
+          :class="unitForm === u ? 'border-accent/60 bg-accent/12 text-ink-1' : 'border-hairline text-ink-3 hover:bg-white/8'"
+          @click="unitForm = u"
+        >
+          {{ u }}
+        </button>
+      </div>
+      <p class="mt-2 text-[12px] leading-relaxed text-ink-4">
+        国内建筑与弱电平面图一般按 mm 画（一张 A1 图框约 841000 单位）。选错会出现「几万米」这种离谱长度，
+        改完点保存，已画的路由会按新单位重算。
+      </p>
+      <template #footer>
+        <GlassButton variant="ghost" @click="unitOpen = false">取消</GlassButton>
+        <GlassButton variant="primary" :disabled="unitSaving" @click="saveUnit">{{ unitSaving ? '保存中…' : '保存' }}</GlassButton>
+      </template>
+    </GlassSheet>
+
+    <GlassSheet :open="layerOpen" title="图层显示" subtitle="大图先关掉无关图层，画线更准也更快" @close="layerOpen = false">
+      <div class="mb-2 flex items-center gap-2">
+        <GlassButton size="xs" variant="ghost" @click="toggleAllLayers(true)">全部显示</GlassButton>
+        <GlassButton size="xs" variant="ghost" @click="toggleAllLayers(false)">全部隐藏</GlassButton>
+        <span class="text-[11.5px] text-ink-4">已隐藏 {{ hiddenLayers.length }} 个</span>
+      </div>
+      <div class="max-h-[46vh] space-y-1 overflow-auto pr-1">
+        <label
+          v-for="l in dxf?.layers ?? []"
+          :key="l"
+          class="flex cursor-pointer items-center gap-2 rounded-lg border border-hairline px-2 py-1.5 text-[12.5px]"
+        >
+          <input type="checkbox" :checked="!hiddenLayers.includes(l)" @change="toggleLayer(l)" />
+          <span class="truncate text-ink-2">{{ l }}</span>
+        </label>
+      </div>
+      <template #footer>
+        <GlassButton variant="primary" @click="layerOpen = false">完成</GlassButton>
       </template>
     </GlassSheet>
 

@@ -523,7 +523,8 @@ export const TABLES: TableDef[] = [
     tier: 'T3',
     indexes: [['projectId'], ['name']],
     cols: [
-      t('projectId'), t('name'), t('fileId'), t('fileName'), i('width'), i('height'),
+      t('projectId'), t('name'), t('fileId'), t('fileName'), t('fileKind'), i('pageCount'),
+      t('unit'), r('unitFactor'), i('width'), i('height'),
       r('scalePx'), r('scaleM'), r('wastePercent'), r('boxMeters'), t('note'),
     ],
   },
@@ -532,7 +533,7 @@ export const TABLES: TableDef[] = [
     resource: 'ops-drawing-paths',
     tier: 'T3',
     indexes: [['drawingId'], ['kind']],
-    cols: [t('drawingId'), t('kind'), t('name'), j('points'), t('color'), r('lengthPx'), r('lengthM')],
+    cols: [t('drawingId'), i('page'), t('kind'), t('name'), j('points'), t('color'), r('lengthPx'), r('lengthM')],
   },
   {
     name: 'opsDrawingSymbols',

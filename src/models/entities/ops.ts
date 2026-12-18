@@ -64,13 +64,21 @@ export interface OpsNote extends BaseEntity {
 export interface OpsDrawing extends BaseEntity {
   projectId: string
   name: string
-  /** 图片文件 id（blobs） */
+  /** 源文件 id（blobs）：图片 / PDF 原件 / DXF 文本 */
   fileId: string
   fileName?: string
-  /** 原图像素尺寸 */
+  /** 图纸类型：图片 / PDF（多页）/ CAD（DXF，按实际尺寸） */
+  fileKind?: 'image' | 'pdf' | 'dxf'
+  /** PDF 页数；图片与 DXF 为 1 */
+  pageCount?: number
+  /** CAD 图纸单位（写入 unitFactor 后，长度直接按实际尺寸换算，不需要标定） */
+  unit?: 'mm' | 'cm' | 'm' | 'in'
+  /** 一个图纸单位等于多少米（CAD 用；图片/PDF 为 0） */
+  unitFactor?: number
+  /** 画布坐标尺寸：图片/PDF 为渲染像素，DXF 为图纸单位 */
   width: number
   height: number
-  /** 比例尺：图上 scalePx 像素 = 实际 scaleM 米 */
+  /** 比例尺：图上 scalePx 像素 = 实际 scaleM 米（图片/PDF 用） */
   scalePx: number
   scaleM: number
   /** 损耗率 % */
@@ -90,6 +98,8 @@ export interface PathPoint {
 /** 图纸上的设备点位（图例符号）：从「运维杂记」的 drawing_symbols 并入 */
 export interface OpsDrawingSymbol extends BaseEntity {
   drawingId: string
+  /** 所属页（PDF 多页用，1 起；图片与 DXF 为 1） */
+  page?: number
   /** 所属系统：视频监控 / 门禁 / 网络 / 报警 / 广播 / 其他 */
   system: string
   /** 符号编码，对应 SYMBOL_LIB 里的 code，用于统计口径稳定 */
@@ -106,6 +116,8 @@ export interface OpsDrawingSymbol extends BaseEntity {
 
 export interface OpsDrawingPath extends BaseEntity {
   drawingId: string
+  /** 所属页（PDF 多页用，1 起；图片与 DXF 为 1） */
+  page?: number
   kind: PathKind
   name: string
   /** 折线点（原图像素坐标） */

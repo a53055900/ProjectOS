@@ -602,6 +602,10 @@ export const FIELD_LABELS: Record<TableName, Record<string, string>> = {
     projectId: '所属项目',
     name: '图纸名称',
     fileName: '文件名',
+    fileKind: '图纸类型',
+    pageCount: '页数',
+    unit: 'CAD 单位',
+    unitFactor: '单位换算（米）',
     fileUrl: '文件地址',
     width: '图宽',
     height: '图高',
@@ -615,6 +619,7 @@ export const FIELD_LABELS: Record<TableName, Record<string, string>> = {
   opsDrawingPaths: {
     id: '编号',
     drawingId: '所属图纸',
+    page: '页码',
     kind: '类型',
     points: '折线点',
     meters: '米数',
@@ -624,6 +629,7 @@ export const FIELD_LABELS: Record<TableName, Record<string, string>> = {
   opsDrawingSymbols: {
     id: '编号',
     drawingId: '所属图纸',
+    page: '页码',
     system: '系统',
     code: '符号',
     name: '编号 / 名称',
