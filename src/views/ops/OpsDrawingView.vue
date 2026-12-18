@@ -270,6 +270,10 @@ const symbolR = computed(() => {
   return Math.min(42, Math.max(14, Math.round(w / 55)))
 })
 const symbolFont = computed(() => Math.round(symbolR.value * 0.95))
+/** 编号标签底衬宽度：中英文混排按字符数估，够用即可 */
+function labelW(name: string) {
+  return Math.max(symbolFont.value * 2.2, name.length * symbolFont.value * 0.92 + symbolFont.value * 0.8)
+}
 
 function startPlace(code?: string) {
   if (!active.value) return toast.warn('请先上传或选择图纸')
@@ -565,40 +569,49 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               />
               <circle v-for="(pt, i) in draft" :key="i" :cx="pt.x" :cy="pt.y" r="3" :fill="colorOf(kind)" vector-effect="non-scaling-stroke" />
               <circle v-for="(pt, i) in calibPoints" :key="`c${i}`" :cx="pt.x" :cy="pt.y" r="5" fill="#FFD60A" />
-              <!-- 设备点位：圆点 + 两字标记 + 编号；点一下选中，选中后可删可转 -->
+              <!-- 设备点位：圆点 + 两字标记（随旋转），编号标签始终水平并带底衬，压在图上也能看清 -->
               <g
                 v-for="s2 in symbols"
                 :key="s2.id"
                 class="pointer-events-auto cursor-pointer"
-                :transform="`translate(${s2.x} ${s2.y}) rotate(${s2.rotation ?? 0})`"
+                :transform="`translate(${s2.x} ${s2.y})`"
                 @click.stop="selectSymbol(s2)"
               >
-                <title>{{ s2.name }}</title>
-                <circle
-                  :r="symbolR"
-                  :fill="systemColor(s2.system)"
-                  :fill-opacity="selectedSymbolId === s2.id ? 0.95 : 0.75"
-                  :stroke="selectedSymbolId === s2.id ? '#FFD60A' : '#FFFFFF'"
-                  :stroke-width="selectedSymbolId === s2.id ? Math.max(3, symbolR / 5) : Math.max(1.5, symbolR / 9)"
+                <title>{{ s2.name }} · {{ symbolDef(s2.code)?.name }}</title>
+                <g :transform="`rotate(${s2.rotation ?? 0})`">
+                  <circle
+                    :r="symbolR"
+                    :fill="systemColor(s2.system)"
+                    :fill-opacity="selectedSymbolId === s2.id ? 0.95 : 0.8"
+                    :stroke="selectedSymbolId === s2.id ? '#FFD60A' : '#FFFFFF'"
+                    :stroke-width="selectedSymbolId === s2.id ? Math.max(3, symbolR / 5) : Math.max(1.5, symbolR / 9)"
+                  />
+                  <text
+                    :y="symbolFont * 0.35"
+                    text-anchor="middle"
+                    fill="#FFFFFF"
+                    :font-size="symbolFont"
+                    font-weight="600"
+                    style="pointer-events: none; user-select: none"
+                  >
+                    {{ symbolDef(s2.code)?.short ?? '·' }}
+                  </text>
+                </g>
+                <rect
+                  :x="-labelW(s2.name) / 2"
+                  :y="symbolR + symbolFont * 0.2"
+                  :width="labelW(s2.name)"
+                  :height="symbolFont * 1.55"
+                  :rx="symbolFont * 0.5"
+                  fill="rgba(15,17,22,.62)"
+                  style="pointer-events: none"
                 />
                 <text
-                  :y="symbolFont * 0.35"
+                  :y="symbolR + symbolFont * 1.32"
                   text-anchor="middle"
                   fill="#FFFFFF"
-                  :font-size="symbolFont"
-                  font-weight="600"
-                  style="pointer-events: none; user-select: none"
-                >
-                  {{ symbolDef(s2.code)?.short ?? '·' }}
-                </text>
-                <text
-                  :y="symbolR + symbolFont * 0.95"
-                  text-anchor="middle"
-                  fill="#FFFFFF"
-                  :font-size="symbolFont * 0.86"
-                  :stroke="'rgba(0,0,0,.55)'"
-                  :stroke-width="symbolFont * 0.16"
-                  paint-order="stroke"
+                  :font-size="symbolFont * 0.92"
+                  font-weight="500"
                   style="pointer-events: none; user-select: none"
                 >
                   {{ s2.name }}
