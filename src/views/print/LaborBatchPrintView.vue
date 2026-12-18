@@ -6,6 +6,8 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import LaborStatementSheet from '@/components/print/LaborStatementSheet.vue'
+import PerforationSeal from '@/components/print/PerforationSeal.vue'
+import { useSheetPages } from '@/composables/useSheetPages'
 import GlassSegmented from '@/components/glass/GlassSegmented.vue'
 import { laborService } from '@/services/laborService'
 import { projectService } from '@/services/projectService'
@@ -17,6 +19,15 @@ import { cmpText } from '@/utils/sort'
 
 const settings = useSettingsStore()
 void settings.hydrateOnce()
+
+/** 打印区根节点：用来量每张纸的页数 */
+const rootEl = ref<HTMLElement | null>(null)
+const { counts } = useSheetPages(rootEl)
+
+/** 自动盖章（设置里可关） */
+const sealSrc = computed(() =>
+  settings.settings.sealAutoStamp === false ? undefined : settings.settings.orgSeal || undefined,
+)
 
 const accounts = ref<LaborAccount[]>([])
 const projects = ref<Project[]>([])
@@ -79,6 +90,20 @@ const sheets = computed(() => {
   return base.filter((a) => a.entries.length > 0 || a.due !== 0)
 })
 
+/**
+ * 每张纸占几页 + 骑缝章从第几条起切。
+ * 批量打印时把整批当成一份多页文件，章条依次往后排，叠起来才是完整一枚公章。
+ */
+const pageInfo = computed(() => {
+  let start = 0
+  return sheets.value.map((_, i) => {
+    const pages = counts.value[i] ?? 1
+    const info = { pages, start }
+    start += pages
+    return info
+  })
+})
+
 const grand = computed(() => ({
   payable: n2(sheets.value.reduce((s, a) => s + a.payable, 0)),
   paid: n2(sheets.value.reduce((s, a) => s + a.paid, 0)),
@@ -114,7 +139,7 @@ function back() {
 </script>
 
 <template>
-  <div class="doc-page">
+  <div ref="rootEl" class="doc-page">
     <div class="doc-toolbar">
       <div class="doc-toolbar-inner">
         <button type="button" class="tb-btn" @click="back">返回台账</button>
@@ -152,8 +177,10 @@ function back() {
           :paid="a.paid"
           :due="a.due"
           :proof-urls="proofUrls"
+          :seal="sealSrc"
           :page-note="`第 ${i + 1} / ${sheets.length} 张`"
         />
+        <PerforationSeal :src="sealSrc" :pages="pageInfo[i]?.pages ?? 1" :start-index="pageInfo[i]?.start ?? 0" />
       </div>
     </div>
   </div>
@@ -195,7 +222,7 @@ function back() {
 .tb-hint { margin: 8px 4px 0; font-size: 12px; color: #6b7280; line-height: 1.6; }
 
 .sheet-list { display: flex; flex-direction: column; gap: 18px; }
-.sheet-wrap { break-after: page; page-break-after: always; }
+.sheet-wrap { position: relative; break-after: page; page-break-after: always; }
 .sheet-wrap:last-child { break-after: auto; page-break-after: auto; }
 
 .doc-sheet {

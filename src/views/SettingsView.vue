@@ -8,9 +8,11 @@ import GlassButton from '@/components/glass/GlassButton.vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassBadge from '@/components/glass/GlassBadge.vue'
 import GlassModal from '@/components/glass/GlassModal.vue'
+import GlassSwitch from '@/components/glass/GlassSwitch.vue'
 import { useAppStore } from '@/stores/app'
 import { ORG_NAME_MAX, sanitizeOrgName, useSettingsStore } from '@/stores/settings'
 import { LOGO_MAX_BYTES, LOGO_MAX_SIDE, dataUrlBytes, fitLogoSize, formatBytes } from '@/utils/logo'
+import { SEAL_MAX_BYTES, fileToSealDataUrl } from '@/utils/seal'
 import { useLookups } from '@/composables/useLookups'
 import { useToast } from '@/composables/useToast'
 import { usePermission } from '@/composables/usePermission'
@@ -151,6 +153,56 @@ async function removeLogo() {
     err((e as Error).message)
   } finally {
     logoSaving.value = false
+  }
+}
+
+/* 电子签章：白底红章上传后自动去白底，打印单据贴章 / 多页骑缝 */
+const sealInput = ref<HTMLInputElement | null>(null)
+const sealSaving = ref(false)
+
+function pickSeal() {
+  sealInput.value?.click()
+}
+
+async function onSealChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = '' // 允许重复选同一个文件
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    err('请选择图片文件（白底红章最好，PNG / JPG 都行）')
+    return
+  }
+  sealSaving.value = true
+  try {
+    const out = await fileToSealDataUrl(file)
+    await settingsStore.setOrgSeal(out.dataUrl)
+    ok(`电子签章已更新（${out.width}×${out.height}，${formatBytes(dataUrlBytes(out.dataUrl))}），单据会自动盖章`)
+  } catch (e2) {
+    err((e2 as Error).message)
+  } finally {
+    sealSaving.value = false
+  }
+}
+
+async function removeSeal() {
+  sealSaving.value = true
+  try {
+    await settingsStore.setOrgSeal(undefined)
+    ok('已移除电子签章，单据回到「盖章位留白」')
+  } catch (e) {
+    err((e as Error).message)
+  } finally {
+    sealSaving.value = false
+  }
+}
+
+async function toggleSealAuto(next: boolean) {
+  try {
+    await settingsStore.setSealAutoStamp(next)
+    ok(next ? '已开启自动盖章' : '已暂停自动盖章（章仍保留，单据不盖）')
+  } catch (e) {
+    err((e as Error).message)
   }
 }
 
@@ -478,6 +530,35 @@ function fmtAt(ms: number) {
             移除
           </GlassButton>
         </div>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-nv-1 p-3">
+        <div class="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-[10px] border border-glass-line bg-white">
+          <img v-if="app.settings.orgSeal" :src="app.settings.orgSeal" alt="电子签章" class="max-h-14 max-w-14 object-contain" />
+          <span v-else class="px-1 text-center text-[11.5px] leading-tight text-ink-3">未上传<br />签章</span>
+        </div>
+        <div class="min-w-0 grow basis-[150px]">
+          <p class="text-[13px] font-medium text-ink-1">电子签章（公章）</p>
+          <p class="mt-0.5 text-[11.5px] leading-relaxed text-ink-3">
+            白底红章直接上传，自动去白底；打印单据时盖在「单位（盖章）」位，多页单据自动加右边缘骑缝章。上限 {{ formatBytes(SEAL_MAX_BYTES) }}
+          </p>
+        </div>
+        <div class="flex shrink-0 gap-2">
+          <input ref="sealInput" type="file" accept="image/*" class="hidden" @change="onSealChange" />
+          <GlassButton variant="secondary" size="sm" :loading="sealSaving" @click="pickSeal">
+            {{ app.settings.orgSeal ? '更换' : '上传' }}
+          </GlassButton>
+          <GlassButton v-if="app.settings.orgSeal" variant="ghost" size="sm" :disabled="sealSaving" @click="removeSeal">
+            移除
+          </GlassButton>
+        </div>
+      </div>
+      <div v-if="app.settings.orgSeal" class="mt-2 flex items-center justify-between gap-3 rounded-[14px] bg-nv-1 px-3 py-2.5">
+        <div class="min-w-0">
+          <p class="text-[13px] font-medium text-ink-1">单据自动盖章</p>
+          <p class="mt-0.5 text-[11.5px] text-ink-3">关掉后章还留着，但对账单 / 结算书不再自动盖</p>
+        </div>
+        <GlassSwitch :model-value="app.settings.sealAutoStamp !== false" @update:model-value="toggleSealAuto" />
       </div>
 
       <p class="mt-2.5 rounded-[12px] bg-nv-1 px-3 py-2 text-[12px] leading-relaxed text-ink-3">

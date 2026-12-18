@@ -8,6 +8,13 @@ export interface AppSettings {
   orgName: string
   /** 公司 logo（图片 data URL，随设置同步；打印单据表头使用） */
   orgLogo?: string
+  /**
+   * 电子签章（透明底 PNG data URL，随设置同步）
+   * 打印单据时自动盖在「单位（盖章）」位；多页单据自动加右边缘骑缝章。
+   */
+  orgSeal?: string
+  /** 单据自动盖章开关：缺省视为开（有章就盖），关掉后单据只留空盖章位 */
+  sealAutoStamp?: boolean
   theme: 'system' | 'dark' | 'light'
   /** 当前选中项目 id */
   currentProjectId: string

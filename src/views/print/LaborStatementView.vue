@@ -8,6 +8,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import LaborStatementSheet from '@/components/print/LaborStatementSheet.vue'
+import PerforationSeal from '@/components/print/PerforationSeal.vue'
+import { useSheetPages } from '@/composables/useSheetPages'
 import { laborService } from '@/services/laborService'
 import { projectService } from '@/services/projectService'
 import { useSettingsStore } from '@/stores/settings'
@@ -29,6 +31,15 @@ const loading = ref(true)
 const loadError = ref('')
 const printedAt = ref(new Date())
 const proofUrls = ref<Record<string, string>>({})
+
+/** 这张纸的实际页数（内容超过一页时浏览器会翻页），骑缝章按它逐页贴 */
+const sheetRoot = ref<HTMLElement | null>(null)
+const { counts } = useSheetPages(sheetRoot)
+const pages = computed(() => counts.value[0] ?? 1)
+/** 自动盖章：设置里关了就不盖；没传章则为空，盖章位保持空白 */
+const sealSrc = computed(() =>
+  settings.settings.sealAutoStamp === false ? undefined : settings.settings.orgSeal || undefined,
+)
 
 /** blob 要带工作区与 CSRF 头，取回后转 object URL 再交给 <img> */
 async function loadProofImages() {
@@ -122,8 +133,8 @@ function back() {
       <button type="button" class="tb-btn" @click="back">返回台账</button>
     </div>
 
-    <LaborStatementSheet
-      v-else
+    <div v-else ref="sheetRoot" class="sheet-holder">
+      <LaborStatementSheet
       :sub="sub"
       :entries="entries"
       :project-name="projectName"
@@ -135,11 +146,16 @@ function back() {
       :paid="totals.paid"
       :due="totals.due"
       :proof-urls="proofUrls"
-    />
+      :seal="sealSrc"
+      />
+      <PerforationSeal :src="sealSrc" :pages="pages" />
+    </div>
   </div>
 </template>
 
 <style scoped>
+.sheet-holder { position: relative; width: 210mm; margin: 0 auto; }
+
 .doc-page {
   position: relative;
   z-index: 2;

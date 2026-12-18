@@ -8,6 +8,7 @@ import { getStoredServerSession } from '@/data/serverSession'
 import { sanitizeOrgName } from '@/utils/orgName'
 import { setExportOrgName } from '@/utils/exporters'
 import { LOGO_MAX_BYTES, dataUrlBytes, formatBytes, isImageDataUrl } from '@/utils/logo'
+import { SEAL_MAX_BYTES, isSealDataUrl } from '@/utils/seal'
 
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'app',
@@ -18,6 +19,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   density: 'comfortable',
   seededVersion: 1,
   currentRole: 'owner',
+  /** 有章就默认自动盖，用户可在设置里关掉 */
+  sealAutoStamp: true,
 }
 
 /** 历史公司名（改名前的旧值），用于 load 时一次性迁移 */
@@ -173,6 +176,20 @@ export const useSettingsStore = defineStore('settings', () => {
     identityEdited = true
     await persist()
   }
+  /** 电子签章：透明底 PNG，体积按 SEAL_MAX_BYTES 卡，超了说明前端压缩没到位 */
+  async function setOrgSeal(seal?: string) {
+    const next = seal && isSealDataUrl(seal) && dataUrlBytes(seal) <= SEAL_MAX_BYTES ? seal : undefined
+    if (seal && !next) throw new Error(`签章需为透明底 PNG 且不超过 ${formatBytes(SEAL_MAX_BYTES)}`)
+    if (next === settings.value.orgSeal) return
+    settings.value.orgSeal = next
+    identityEdited = true
+    await persist()
+  }
+  /** 自动盖章开关（没有章时无意义，只影响有章的单据） */
+  async function setSealAutoStamp(on: boolean) {
+    settings.value.sealAutoStamp = on
+    await persist()
+  }
   async function setOperatorName(name: string) {
     settings.value.operatorName = name
     await persist()
@@ -195,5 +212,5 @@ export const useSettingsStore = defineStore('settings', () => {
     await persist()
   }
 
-  return { settings, load, hydrateOnce, persist, restoreSelection, readSelection, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOrgLogo, setOperatorName, addDeviceType, removeDeviceType }
+  return { settings, load, hydrateOnce, persist, restoreSelection, readSelection, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOrgLogo, setOrgSeal, setSealAutoStamp, setOperatorName, addDeviceType, removeDeviceType }
 })

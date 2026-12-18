@@ -12,6 +12,9 @@ import { settlementService } from '@/services/settlementService'
 import { customerService } from '@/services/customerService'
 import { useSettingsStore } from '@/stores/settings'
 import DocBrand from '@/components/print/DocBrand.vue'
+import SealStamp from '@/components/print/SealStamp.vue'
+import PerforationSeal from '@/components/print/PerforationSeal.vue'
+import { useSheetPages } from '@/composables/useSheetPages'
 import { useLookups } from '@/composables/useLookups'
 import { rmbUpper } from '@/utils/rmb'
 import type { Customer, Project, Settlement } from '@/models'
@@ -25,6 +28,14 @@ const pid = String(route.params.projectId ?? '')
 const project = ref<Project | null>(null)
 /** 甲方档案：结算单上补税号，盖章对账时对方财务要用 */
 const customer = ref<Customer | null>(null)
+
+/** 结算书是单张长纸，内容多时浏览器自己翻页；骑缝章按量出来的页数逐页贴 */
+const sheetRoot = ref<HTMLElement | null>(null)
+const { counts } = useSheetPages(sheetRoot)
+const pages = computed(() => counts.value[0] ?? 1)
+const sealSrc = computed(() =>
+  settings.settings.sealAutoStamp === false ? undefined : settings.settings.orgSeal || undefined,
+)
 const rows = ref<Settlement[]>([])
 const loading = ref(true)
 const loadError = ref('')
@@ -130,7 +141,8 @@ function back() {
       <button type="button" class="tb-btn" @click="back">返回台账</button>
     </div>
 
-    <article v-else class="doc-sheet">
+    <div v-else ref="sheetRoot" class="sheet-holder">
+      <article class="doc-sheet">
       <header class="doc-head">
         <div>
           <DocBrand />
@@ -226,6 +238,7 @@ function back() {
           <p class="sign-role">施工单位（盖章）</p>
           <div class="sign-line" />
           <p class="sign-row">负责人：<span class="sign-blank" /> 日期：<span class="sign-blank short" /></p>
+          <SealStamp :src="sealSrc" :size="40" :offset-y="-3" />
         </div>
         <div class="sign-col">
           <p class="sign-role">建设单位（盖章）</p>
@@ -243,7 +256,9 @@ function back() {
         <span>{{ settings.settings.orgName }} · 工程结算书</span>
         <span>{{ docNo }} · 由 ProjectOS 生成于 {{ printedText }}</span>
       </footer>
-    </article>
+      </article>
+      <PerforationSeal :src="sealSrc" :pages="pages" />
+    </div>
   </div>
 </template>
 
@@ -306,6 +321,8 @@ function back() {
   font-size: 12px;
   color: #6b7280;
 }
+
+.sheet-holder { position: relative; width: 210mm; margin: 0 auto; }
 
 .doc-sheet {
   width: 210mm;
@@ -388,6 +405,7 @@ function back() {
 .doc-note li { margin-bottom: 1px; }
 
 .doc-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+.sign-col { position: relative; }
 .sign-role { font-size: 11.5px; font-weight: 600; }
 .sign-line { height: 34px; border-bottom: 1px dashed #888; margin: 6px 0 4px; }
 .sign-row { font-size: 10.5px; color: #333; display: flex; align-items: center; gap: 4px; }

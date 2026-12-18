@@ -9,6 +9,7 @@ import { rmbUpper } from '@/utils/rmb'
 import type { LaborEntry, Subcontractor } from '@/models'
 import { cmpText } from '@/utils/sort'
 import DocBrand from '@/components/print/DocBrand.vue'
+import SealStamp from '@/components/print/SealStamp.vue'
 
 const props = defineProps<{
   sub: Subcontractor
@@ -17,6 +18,8 @@ const props = defineProps<{
   orgName: string
   /** 公司 logo（设置里上传的 data URL），没有就只显示文字抬头 */
   orgLogo?: string
+  /** 电子签章（透明底 data URL）；给了就自动盖在「单位（盖章）」位 */
+  seal?: string
   docNo: string
   printedText: string
   payable: number
@@ -171,10 +174,11 @@ const money = (n: number) => `¥${amt(n)}`
         <div class="sign-line" />
         <p class="sign-row">签字：<span class="sign-blank" /> 日期：<span class="sign-blank short" /></p>
       </div>
-      <div class="sign-col">
+      <div class="sign-col sign-seal">
         <p class="sign-role">单位（盖章）</p>
         <div class="sign-line" />
         <p class="sign-row">审核：<span class="sign-blank" /> 日期：<span class="sign-blank short" /></p>
+        <SealStamp :src="seal" :size="40" :offset-y="-3" />
       </div>
     </section>
 
@@ -254,6 +258,7 @@ const money = (n: number) => `¥${amt(n)}`
 .file-grid figcaption { margin-top: 2px; font-size: 9.5px; color: #555; text-align: center; }
 
 .doc-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+.sign-col { position: relative; }
 .sign-role { font-size: 11.5px; font-weight: 600; }
 .sign-line { height: 34px; border-bottom: 1px dashed #888; margin: 6px 0 4px; }
 .sign-row { font-size: 10.5px; color: #333; display: flex; align-items: center; gap: 4px; }
