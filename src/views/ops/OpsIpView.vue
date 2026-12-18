@@ -455,7 +455,7 @@ const subnetUsage = computed(() =>
             <input
               v-model="newTypeName"
               class="focus-ring h-8 min-w-0 flex-1 rounded-[10px] border border-glass-line bg-nv-2 px-2.5 text-[12.5px] text-ink-1 placeholder:text-ink-4"
-              placeholder="新类型名称，如：电子围栏"
+              placeholder="新类型名称"
               @keyup.enter="saveNewType"
             />
             <GlassButton size="xs" variant="primary" @click="saveNewType">添加</GlassButton>
