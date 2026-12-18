@@ -370,7 +370,7 @@ async function doExport() {
           size="sm"
           type="search"
           placeholder="搜索任务名 / 描述"
-          class="w-full sm:max-w-[280px]"
+          class="min-w-0 flex-1 sm:w-auto sm:max-w-[280px]"
         >
           <template #icon><Search class="h-4 w-4" /></template>
         </GlassInput>
@@ -386,10 +386,7 @@ async function doExport() {
         </div>
       </div>
 
-      <!-- 状态：手机用下拉，桌面用分段 -->
-      <div class="mt-2 sm:hidden">
-        <GlassInput v-model="report.filterState.status" :options="STATUS_FILTER_OPTS" size="sm" placeholder="全部状态" />
-      </div>
+      <!-- 状态：桌面用分段；手机并进筛选抽屉，首屏只留一个「筛选」按钮 -->
       <div class="mt-2.5 hidden flex-wrap items-center gap-2.5 sm:flex">
         <GlassSegmented v-model="report.filterState.status" :options="STATUS_FILTER_OPTS" size="sm" scrollable />
         <!-- 桌面次要条件默认收起：三行筛选条会把看板挤下去，而看板才是这页的主角 -->
@@ -407,6 +404,13 @@ async function doExport() {
       <!-- 次要条件：手机自带折叠，桌面跟随「更多筛选」 -->
       <div class="mt-2 sm:mt-2.5" :class="moreOpen ? 'block' : 'hidden max-sm:block'">
         <MobileFilterGroup :count="advCount" @reset="report.reset">
+          <GlassInput
+            v-model="report.filterState.status"
+            :options="STATUS_FILTER_OPTS"
+            size="sm"
+            placeholder="全部状态"
+            class="sm:hidden"
+          />
           <GlassSegmented v-model="report.filterState.priority" :options="PRIORITY_FILTER_OPTS" size="sm" class="max-sm:col-span-2" />
           <GlassSegmented v-model="report.filterState.overdue" :options="OVERDUE_OPTS" size="sm" class="max-sm:col-span-2" />
           <GlassInput v-model="pid" size="sm" :options="PROJECT_FILTER" class="max-sm:col-span-2 sm:max-w-[180px]" />
