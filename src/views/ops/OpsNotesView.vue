@@ -75,9 +75,23 @@ function openEdit(n: OpsNote) {
   open.value = true
 }
 
+const saving = ref(false)
 async function save() {
+  if (saving.value) return
   const f = form.value
   if (!f.title?.trim() && !f.content?.trim()) return toast.warn('标题和内容至少填一个')
+  saving.value = true
+  try {
+    await persist()
+  } catch (e) {
+    toast.warn('保存失败', e instanceof Error ? e.message : '请稍后重试')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function persist() {
+  const f = form.value
   const payload = {
     projectId: f.projectId || undefined,
     title: f.title?.trim() || '未命名便签',
@@ -177,7 +191,7 @@ async function remove(n: OpsNote) {
       </div>
       <template #footer>
         <GlassButton variant="ghost" @click="open = false">取消</GlassButton>
-        <GlassButton variant="primary" @click="save">保存</GlassButton>
+        <GlassButton variant="primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存' }}</GlassButton>
       </template>
     </GlassSheet>
   </div>

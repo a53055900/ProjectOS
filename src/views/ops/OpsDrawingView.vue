@@ -134,15 +134,23 @@ function openScale() {
   scaleOpen.value = true
 }
 
+const scaleSaving = ref(false)
 async function saveScale() {
-  if (!active.value) return
+  if (!active.value || scaleSaving.value) return
   const px = Number(scaleForm.value.px)
   const m = Number(scaleForm.value.m)
   if (!(px > 0) || !(m > 0)) return toast.warn('比例尺必须大于 0')
-  await drawingService.update(active.value.id, { scalePx: px, scaleM: m })
-  toast.ok('比例尺已更新', `图上 ${px} px = 实际 ${m} m`)
-  scaleOpen.value = false
-  await loadDrawings()
+  scaleSaving.value = true
+  try {
+    await drawingService.update(active.value.id, { scalePx: px, scaleM: m })
+    toast.ok('比例尺已更新', `图上 ${px} px = 实际 ${m} m`)
+    scaleOpen.value = false
+    await loadDrawings()
+  } catch (e) {
+    toast.warn('比例尺保存失败', e instanceof Error ? e.message : '请稍后重试')
+  } finally {
+    scaleSaving.value = false
+  }
 }
 
 /* 两点标定：在图上点两下，再输入这两点之间的实际米数 */
@@ -499,7 +507,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <p class="mt-2 text-[12px] text-ink-4">例：图上一段走廊 600 px，现场实测 30 m，就填 600 px = 30 m。</p>
       <template #footer>
         <GlassButton variant="ghost" @click="scaleOpen = false">取消</GlassButton>
-        <GlassButton variant="primary" @click="saveScale">保存</GlassButton>
+        <GlassButton variant="primary" :disabled="scaleSaving" @click="saveScale">{{ scaleSaving ? '保存中…' : '保存' }}</GlassButton>
       </template>
     </GlassSheet>
 

@@ -159,14 +159,28 @@ function fillRandom() {
 
 const strength = computed(() => passwordStrength(editing.value.plain ?? ''))
 
+const saving = ref(false)
 async function save() {
+  if (saving.value) return
   const f = editing.value
   if (!f.deviceName?.trim()) return toast.warn('请填写设备 / 系统名称')
   if (!f.plain) return toast.warn('请填写密码（可点「随机生成」）')
-  const secret = await encryptSecret(f.plain)
+  saving.value = true
+  try {
+    await persist()
+  } catch (e) {
+    toast.warn('保存失败', e instanceof Error ? e.message : '请稍后重试')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function persist() {
+  const f = editing.value
+  const secret = await encryptSecret(f.plain ?? '')
   const payload = {
     projectId: f.projectId || undefined,
-    deviceName: f.deviceName.trim(),
+    deviceName: (f.deviceName ?? '').trim(),
     category: f.category || '其他',
     address: f.address ?? '',
     username: f.username ?? '',
@@ -318,7 +332,7 @@ async function exportPlain() {
       </p>
       <template #footer>
         <GlassButton variant="ghost" @click="open = false">取消</GlassButton>
-        <GlassButton variant="primary" @click="save">保存</GlassButton>
+        <GlassButton variant="primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存' }}</GlassButton>
       </template>
     </GlassSheet>
   </div>

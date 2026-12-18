@@ -165,20 +165,30 @@ function onIpBlur() {
   }
 }
 
+const saving = ref(false)
 async function save() {
+  if (saving.value) return
   if (!validate()) return
   const f = form.value
   const payload = { ...f } as OpsIpRecord
-  if (payload.id) {
-    const { id, createdAt, updatedAt, ...rest } = payload
-    await ipRecordService.update(id, rest)
-    toast.ok('已保存', payload.ip)
-  } else {
-    await ipRecordService.create(payload as Omit<OpsIpRecord, 'id' | 'createdAt' | 'updatedAt'>)
-    toast.ok('已登记', payload.ip)
+  saving.value = true
+  try {
+    if (payload.id) {
+      const { id, createdAt, updatedAt, ...rest } = payload
+      await ipRecordService.update(id, rest)
+      toast.ok('已保存', payload.ip)
+    } else {
+      // 按项目 + IP 幂等：连点两次也只会有一条记录
+      await ipRecordService.upsertByIp({ ...payload, projectId: pid.value, ip: payload.ip ?? '' })
+      toast.ok('已登记', payload.ip)
+    }
+    open.value = false
+    await load()
+  } catch (e) {
+    toast.warn('保存失败', e instanceof Error ? e.message : '请稍后重试')
+  } finally {
+    saving.value = false
   }
-  open.value = false
-  await load()
 }
 
 async function remove(r: OpsIpRecord) {
@@ -434,7 +444,7 @@ const subnetUsage = computed(() =>
       </p>
       <template #footer>
         <GlassButton variant="ghost" @click="open = false">取消</GlassButton>
-        <GlassButton variant="primary" @click="save">保存</GlassButton>
+        <GlassButton variant="primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存' }}</GlassButton>
       </template>
     </GlassSheet>
 

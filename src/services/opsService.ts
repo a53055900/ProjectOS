@@ -36,6 +36,22 @@ export const ipRecordService = {
     return list.sort((a, b) => cmpIp(a.ip, b.ip))
   },
 
+  /**
+   * 按「项目 + IP」幂等写入：存在就更新，不存在才新增。
+   * 为什么不用 create：保存按钮连点两次（弱网、手指抖动）会插出两条同 IP 记录，
+   * 内存里的重复校验拦不住异步请求，最终台账上出现"同一个 IP 两台设备"。
+   */
+  async upsertByIp(row: Partial<OpsIpRecord> & { projectId: string; ip: string }): Promise<OpsIpRecord> {
+    const existing = await db.opsIpRecords.where('projectId').equals(row.projectId).toArray()
+    const hit = existing.find((r) => r.ip === row.ip)
+    if (hit) {
+      const { id: _id, createdAt: _c, ...rest } = row as Partial<OpsIpRecord> & { id?: string; createdAt?: string }
+      await ipRepo.update(hit.id, rest)
+      return { ...hit, ...rest } as OpsIpRecord
+    }
+    return ipRepo.create(row as never)
+  },
+
   /** 同项目内 IP 重复检测：返回重复 IP 集合 */
   duplicates(rows: OpsIpRecord[]): Set<string> {
     const seen = new Map<string, number>()
