@@ -296,6 +296,8 @@ async function addSymbol(x: number, y: number) {
   symbols.value = [...symbols.value, rec]
 }
 
+const selected = computed(() => symbols.value.find((x) => x.id === selectedSymbolId.value) ?? null)
+
 function selectSymbol(s: OpsDrawingSymbol) {
   selectedSymbolId.value = selectedSymbolId.value === s.id ? '' : s.id
 }
@@ -604,6 +606,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               </g>
             </svg>
           </div>
+
+          <!-- 选中某个点位后，就地给操作，手机端不用滚到右边清单 -->
+          <div v-if="selected" class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent/8 px-2.5 py-1.5">
+            <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" :style="{ background: systemColor(selected.system) }">{{ symbolDef(selected.code)?.short ?? '·' }}</span>
+            <span class="text-[12.5px] font-medium text-ink-1">{{ selected.name }}</span>
+            <span class="text-[11.5px] text-ink-4">{{ symbolDef(selected.code)?.name }} · {{ selected.system }}</span>
+            <span class="flex-1" />
+            <GlassButton size="xs" variant="ghost" @click="rotateSymbol(selected)"><RotateCw class="h-3.5 w-3.5" />转 90°</GlassButton>
+            <GlassButton size="xs" variant="ghost" @click="renameSymbol(selected)">重命名</GlassButton>
+            <GlassButton size="xs" variant="ghost" @click="removeSymbol(selected)"><Trash2 class="h-3.5 w-3.5" />删除</GlassButton>
+            <GlassButton size="xs" variant="ghost" @click="selectedSymbolId = ''">取消选中</GlassButton>
+          </div>
           <p class="mt-2 text-[11.5px] leading-relaxed text-ink-4">
             长度按图纸像素与比例尺换算，斜线自动按直线距离累计；绕过障碍请多点几下，别拉一条长斜线糊过去。
             点位按符号类型统计数量，写预算时按「台 / 个 / 只」出量，不用再手点。
@@ -627,7 +641,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 </div>
                 <span class="t-num text-[11.5px] text-ink-4">{{ p.lengthM.toFixed(2) }} m · {{ p.lengthPx.toFixed(0) }} px</span>
               </div>
-              <button type="button" class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-4 hover:bg-risk/12 hover:text-risk" title="删除" @click="removePath(p)">
+              <button type="button" class="focus-ring grid h-6 w-6 place-items-center rounded-md text-ink-4 hover:bg-risk/12 hover:text-risk" title="删除" @click="removePath(p)">
                 <Trash2 class="h-3.5 w-3.5" />
               </button>
             </div>
@@ -645,7 +659,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <div
               v-for="s2 in symbols"
               :key="s2.id"
-              class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-2 py-1.5"
+              class="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] border px-2 py-1"
               :class="selectedSymbolId === s2.id ? 'border-accent/50 bg-accent/8' : 'border-hairline'"
               @click="selectSymbol(s2)"
               @dblclick="renameSymbol(s2)"
@@ -655,19 +669,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 <span class="truncate text-[12.5px] text-ink-1" :title="s2.name">{{ s2.name }}</span>
               </div>
               <div class="flex shrink-0 items-center gap-0.5">
-                <button type="button" class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-4 hover:bg-white/10 hover:text-ink-1" title="旋转 90°" @click.stop="rotateSymbol(s2)">
+                <button type="button" class="focus-ring grid h-6 w-6 place-items-center rounded-md text-ink-4 hover:bg-white/10 hover:text-ink-1" title="旋转 90°" @click.stop="rotateSymbol(s2)">
                   <RotateCw class="h-3.5 w-3.5" />
                 </button>
-                <button type="button" class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-4 hover:bg-risk/12 hover:text-risk" title="删除" @click.stop="removeSymbol(s2)">
+                <button type="button" class="focus-ring grid h-6 w-6 place-items-center rounded-md text-ink-4 hover:bg-risk/12 hover:text-risk" title="删除" @click.stop="removeSymbol(s2)">
                   <Trash2 class="h-3.5 w-3.5" />
                 </button>
               </div>
-            </div>
-          </div>
-          <div v-if="symbolSummary.length" class="mt-2 space-y-1 border-t border-hairline pt-2">
-            <div v-for="row in symbolSummary" :key="row.code" class="flex items-center justify-between text-[12px]">
-              <span class="text-ink-3">{{ row.name }}</span>
-              <span class="t-num text-ink-1">{{ row.count }} {{ row.unit }}</span>
             </div>
           </div>
         </GlassCard>
