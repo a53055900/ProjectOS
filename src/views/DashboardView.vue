@@ -29,7 +29,6 @@ import type { DailyReport, ProjectStatus, TodoItem } from '@/models'
 import {
   ArrowRight,
   CalendarClock,
-  Camera,
   ClipboardCheck,
   ClipboardList,
   HardHat,
@@ -37,7 +36,6 @@ import {
   ListChecks,
   PackagePlus,
   TriangleAlert,
-  Truck,
   Wrench,
 } from '@lucide/vue'
 
@@ -224,16 +222,6 @@ const todayCards = computed(() => {
   ]
 })
 
-/* 快捷操作收敛到 6 个：和「快捷新增」保持同一套，避免两个入口两套清单 */
-const QUICK = [
-  { label: '新增任务', icon: ListChecks, to: '/tasks?new=1', color: '#0A84FF' },
-  { label: '填写日报', icon: ClipboardList, to: '/reports?new=1', color: '#30D158' },
-  { label: '现场拍照', icon: Camera, to: '/photos?new=1', color: '#FF9F0A' },
-  { label: '材料入库', icon: PackagePlus, to: '/inventory?new=in', color: '#40C8E0' },
-  { label: '材料出库', icon: Truck, to: '/inventory?new=out', color: '#FF6B35' },
-  { label: '提交问题', icon: TriangleAlert, to: '/issues?new=1', color: '#FF453A' },
-]
-
 /* ---------- Hero：一屏一个主角 ---------- */
 /** 进度环用 conic-gradient 画：为画一个圈引图表库不划算 */
 const ringStyle = computed(() => {
@@ -399,22 +387,21 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       :icon="LayoutDashboard"
     />
 
-    <div class="jump-links no-scrollbar -mt-1 mb-2 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-nv-2/70 p-1 pr-2">
+    <!-- 本页目录：弱化成一行文字锚点。
+         原来做成玻璃胶囊，视觉上像第二套导航，和左侧栏、顶栏抢主次。 -->
+    <nav class="jump-links -mt-1 mb-2 flex items-center gap-3 overflow-x-auto no-scrollbar text-[12px]" aria-label="本页目录">
+      <span class="shrink-0 text-ink-4">本页</span>
       <button
         v-for="t in TABS" :aria-controls="t.id" :aria-current="activeTab === t.id ? 'location' : undefined"
         :key="t.id"
         type="button"
-        class="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] transition-all duration-200"
-        :class="
-          activeTab === t.id
-            ? 'tab-pill-active font-medium text-ink-1 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_8px_18px_-14px_rgba(0,0,0,0.4)]'
-            : 'text-ink-3 hover:text-ink-1'
-        "
+        class="shrink-0 underline-offset-4 transition-colors duration-200"
+        :class="activeTab === t.id ? 'text-ink-1 underline decoration-accent/60' : 'text-ink-4 hover:text-ink-2'"
         @click="jumpTab(t.id)"
       >
         {{ t.label }}
       </button>
-    </div>
+    </nav>
 
     <div v-if="loading" class="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <GlassCard variant="solid" v-for="i in 4" :key="i"><GlassSkeleton :lines="3" /></GlassCard>
@@ -446,7 +433,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
           <div class="hero-figures">
             <div class="hero-ring" :style="ringStyle" :aria-label="`总进度 ${project?.progress ?? 0}%`">
               <span class="hero-ring-in">
-                <b class="t-num">{{ project?.progress ?? 0 }}</b><i>%</i>
+                <b class="t-num">{{ Math.round(project?.progress ?? 0) }}</b><i>%</i>
               </span>
             </div>
             <div v-if="showMoney" class="hero-money">
@@ -583,59 +570,22 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       </div>
 
 
-      <!-- 现场执行：今日工作的六个格子（项目主信息已在 Hero 里，这里不重复） -->
-      <section id="sec-today" class="mt-3 scroll-mt-4 space-y-3">
-        <div class="grid gap-3 lg:grid-cols-[1.55fr_1fr]">
-          <GlassCard variant="solid" title="今日工作" subtitle="截至今天的现场执行情况" padding="md">
-            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-3">
-              <button
-                v-for="c in todayCards"
-                :key="c.label"
-                type="button"
-                class="focus-ring group flex flex-col justify-center rounded-[16px] bg-nv-1 p-3 text-left transition-[background-color,transform] duration-200 hover:bg-nv-4 active:scale-[0.97]"
-                @click="router.push(c.to)"
-              >
-                <span
-                  class="grid h-8 w-8 place-items-center rounded-[11px]"
-                  :style="{ background: c.color + (c.value === 0 ? '0F' : '1F') }"
-                >
-                  <component
-                    :is="c.icon"
-                    class="h-4 w-4"
-                    :style="{ color: c.color, opacity: c.value === 0 ? 0.45 : 1 }"
-                    :stroke-width="1.9"
-                  />
-                </span>
-                <p
-                  class="t-num mt-2 font-semibold leading-none"
-                  :class="c.value === 0 ? 'text-[18px] text-ink-4' : 'text-[22px] text-ink-1'"
-                >
-                  {{ c.value }}
-                </p>
-                <p class="mt-1 truncate text-[12px] text-ink-3">{{ c.label }}</p>
-              </button>
-            </div>
-          </GlassCard>
-
-          <GlassCard variant="solid" v-if="role !== 'worker'" title="项目快捷操作" padding="md">
-            <div class="grid grid-cols-4 gap-2">
-              <button
-                v-for="a in QUICK"
-                :key="a.label"
-                type="button"
-                class="focus-ring group flex flex-col items-center justify-center gap-1.5 rounded-[14px] p-2 transition-transform active:scale-95"
-                @click="router.push(a.to)"
-              >
-                <span
-                  class="grid h-10 w-10 place-items-center rounded-[14px] transition-transform duration-200 group-hover:scale-105"
-                  :style="{ background: a.color + '1F', boxShadow: `0 6px 16px -8px ${a.color}90` }"
-                >
-                  <component :is="a.icon" class="h-4.5 w-4.5" :style="{ color: a.color }" :stroke-width="1.9" />
-                </span>
-                <span class="text-[12px] text-ink-3 group-hover:text-ink-2">{{ a.label }}</span>
-              </button>
-            </div>
-          </GlassCard>
+      <!-- 现场执行：一行紧凑事实条。这里不再放大数字卡片——
+           一屏出现两套等权 KPI，等于告诉用户「这两块一样重要」，其实不一样。 -->
+      <section id="sec-today" class="mt-3 scroll-mt-4">
+        <div class="today-strip surface">
+          <button
+            v-for="c in todayCards"
+            :key="c.label"
+            type="button"
+            class="focus-ring today-cell"
+            :class="{ 'is-zero': c.value === 0 }"
+            @click="router.push(c.to)"
+          >
+            <component :is="c.icon" class="h-3.5 w-3.5 shrink-0" :style="{ color: c.value === 0 ? 'var(--color-ink-4)' : c.color }" :stroke-width="2" />
+            <span class="t-num today-num">{{ c.value }}</span>
+            <span class="today-label">{{ c.label }}</span>
+          </button>
         </div>
       </section>
 
@@ -902,7 +852,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
   gap: 1px;
 }
 .hero-ring-in b {
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 600;
   line-height: 1;
   color: var(--color-ink-1);
@@ -934,9 +884,10 @@ button.hero-money-item:hover {
   background: var(--color-nv-2);
 }
 .hero-money-item strong {
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 600;
   line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
 .hero-facts {
@@ -1081,6 +1032,46 @@ button.hero-money-item:hover {
 }
 
 /* ---------------- 公司级指标带 ---------------- */
+/* 今日事实条：6 格一行，值在前标签在后，读起来像一句话 */
+.today-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 16px;
+  overflow: hidden;
+}
+@media (min-width: 900px) {
+  .today-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+.today-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px;
+  border-right: 0.5px solid var(--color-glass-line);
+  text-align: left;
+  transition: background-color 0.16s ease;
+}
+.today-cell:nth-child(3n) { border-right: 0; }
+@media (min-width: 900px) {
+  .today-cell:nth-child(3n) { border-right: 0.5px solid var(--color-glass-line); }
+  .today-cell:last-child { border-right: 0; }
+}
+.today-cell:hover { background: var(--color-nv-2); }
+.today-num {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-ink-1);
+}
+.today-cell.is-zero .today-num { color: var(--color-ink-4); font-weight: 500; }
+.today-label {
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--color-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .company-line {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
