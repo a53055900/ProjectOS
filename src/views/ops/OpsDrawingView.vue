@@ -368,41 +368,41 @@ async function pushToBom() {
     ...rows.map((r) => `${BOM_MAP[r.kind]?.name ?? r.kind}：${r.boxes ? `${r.boxes} 箱` : `${r.withWaste} m`}`),
     ...devices.map((d) => `${d.bomName}：${d.count} ${d.unit}`),
   ].join('\n')
-  if (!confirm(`将以下工程量写入项目材料预算？\n\n${desc}\n\n同名的“图纸算量”条目会新增一条，不会改动你手工录的清单。`)) return
+  if (!confirm(`将以下工程量写入项目材料预算？\n\n${desc}\n\n同一张图纸重复写入会更新原条目数量，不会重复新增，也不动你手工录的清单。`)) return
   pushing.value = true
   try {
+    const projectId = active.value.projectId
+    const drawingName = active.value.name
+    const existing = await bomService.byProject(projectId)
+    /** 同图同名的条目视为同一条，重复写入只更新数量，避免预算里堆一串重复行 */
+    const upsert = async (name: string, unit: string, qty: number, remark: string) => {
+      const hit = existing.find((b) => b.name === name && (b.remark ?? '') === remark)
+      if (hit) {
+        if (Number(hit.planQty) !== qty) await bomService.update(hit.id, { planQty: qty })
+        return false
+      }
+      await bomService.create({
+        projectId,
+        kind: 'material',
+        name,
+        unit,
+        planQty: qty,
+        planPrice: 0,
+        arrivedQty: 0,
+        installedQty: 0,
+        debuggedQty: 0,
+        acceptedQty: 0,
+        critical: false,
+        remark,
+      } as never)
+      return true
+    }
     for (const r of rows) {
       const map = BOM_MAP[r.kind] ?? BOM_MAP['其他']!
-      await bomService.create({
-        projectId: active.value.projectId,
-        kind: 'material',
-        name: map.name,
-        unit: map.unit,
-        planQty: map.unit === '箱' ? r.boxes : Math.ceil(r.withWaste),
-        planPrice: 0,
-        arrivedQty: 0,
-        installedQty: 0,
-        debuggedQty: 0,
-        acceptedQty: 0,
-        critical: false,
-        remark: `图纸「${active.value.name}」算量 · 含 ${active.value.wastePercent}% 损耗`,
-      } as never)
+      await upsert(map.name, map.unit, map.unit === '箱' ? r.boxes : Math.ceil(r.withWaste), `图纸「${drawingName}」算量 · 含 ${active.value.wastePercent}% 损耗`)
     }
     for (const d of devices) {
-      await bomService.create({
-        projectId: active.value.projectId,
-        kind: 'material',
-        name: d.bomName,
-        unit: d.unit,
-        planQty: d.count,
-        planPrice: 0,
-        arrivedQty: 0,
-        installedQty: 0,
-        debuggedQty: 0,
-        acceptedQty: 0,
-        critical: false,
-        remark: `图纸「${active.value.name}」点位统计 · ${d.system}`,
-      } as never)
+      await upsert(d.bomName, d.unit, d.count, `图纸「${drawingName}」点位统计 · ${d.system}`)
     }
     toast.ok('已写入材料预算', `线缆 ${rows.length} 项 · 设备 ${devices.length} 项，去核对单价`)
   } catch (e) {

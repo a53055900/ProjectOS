@@ -290,9 +290,15 @@ export const drawingSymbolService = {
     })
     return [...map.values()].sort((a, b) => cmpText(a.system, b.system) || b.count - a.count)
   },
-  /** 现场编号：同一图纸同一编码递增，如「球机-3」 */
+  /** 现场编号：同一图纸同一编码取已有最大尾号 +1，如「球机-3」；删掉 1 号再加不会重号 */
   nextIndex(symbols: OpsDrawingSymbol[], code: string): number {
-    return symbols.filter((s) => s.code === code).length + 1
+    let max = 0
+    for (const s of symbols) {
+      if (s.code !== code) continue
+      const m = /-(\d+)$/.exec(s.name ?? '')
+      if (m) max = Math.max(max, Number(m[1]))
+    }
+    return max + 1
   },
   async removeByDrawing(drawingId: string): Promise<void> {
     const list = await symbolRepo.list()
