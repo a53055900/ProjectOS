@@ -219,6 +219,36 @@ const routes: RouteRecordRaw[] = [
         redirect: (to) => ({ path: '/inventory', query: { ...to.query, tab: 'purchases' } }),
       },
       {
+        path: 'ops/ip',
+        name: 'ops-ip',
+        component: () => import('@/views/ops/OpsIpView.vue'),
+        meta: { title: 'IP 地址台账', perm: 'ops' },
+      },
+      {
+        path: 'ops/vault',
+        name: 'ops-vault',
+        component: () => import('@/views/ops/OpsVaultView.vue'),
+        meta: { title: '密码库', perm: 'ops' },
+      },
+      {
+        path: 'ops/drawings',
+        name: 'ops-drawings',
+        component: () => import('@/views/ops/OpsDrawingView.vue'),
+        meta: { title: '图纸算量', perm: 'ops' },
+      },
+      {
+        path: 'ops/notes',
+        name: 'ops-notes',
+        component: () => import('@/views/ops/OpsNotesView.vue'),
+        meta: { title: '便签', perm: 'ops' },
+      },
+      {
+        path: 'ops/toolbox',
+        name: 'ops-toolbox',
+        component: () => import('@/views/ops/OpsToolboxView.vue'),
+        meta: { title: '运维工具箱', perm: 'ops' },
+      },
+      {
         path: 'risks',
         name: 'risks',
         component: () => import('@/views/RisksView.vue'),

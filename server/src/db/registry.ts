@@ -491,6 +491,49 @@ export const TABLES: TableDef[] = [
     indexes: [['entity'], ['entityId'], ['at']],
     cols: [t('entity'), t('entityId'), t('action'), t('before'), t('after'), t('operatorId'), t('operatorName'), t('at')],
   },
+  /* ---------- 运维中心（并入自「运维杂记」） ---------- */
+  {
+    name: 'opsIpRecords',
+    resource: 'ops-ip-records',
+    tier: 'T3',
+    indexes: [['projectId'], ['ip'], ['status'], ['vlan']],
+    cols: [
+      t('projectId'), t('ip'), t('deviceName'), t('assetNo'), t('owner'), t('vlan'), t('subnet'),
+      t('deviceType'), t('status'), t('applyDate'), t('mac'), t('gateway'), t('switchName'),
+      t('switchPort'), t('secret'), t('remark'),
+    ],
+  },
+  {
+    name: 'opsCredentials',
+    resource: 'ops-credentials',
+    tier: 'T3',
+    indexes: [['projectId'], ['category'], ['deviceName']],
+    cols: [t('projectId'), t('deviceName'), t('category'), t('address'), t('username'), t('secret'), t('note'), t('rotatedAt')],
+  },
+  {
+    name: 'opsNotes',
+    resource: 'ops-notes',
+    tier: 'T3',
+    indexes: [['projectId'], ['pinned']],
+    cols: [t('projectId'), t('title'), t('content'), t('color'), b('pinned'), b('desktopPin')],
+  },
+  {
+    name: 'opsDrawings',
+    resource: 'ops-drawings',
+    tier: 'T3',
+    indexes: [['projectId'], ['name']],
+    cols: [
+      t('projectId'), t('name'), t('fileId'), t('fileName'), i('width'), i('height'),
+      r('scalePx'), r('scaleM'), r('wastePercent'), r('boxMeters'), t('note'),
+    ],
+  },
+  {
+    name: 'opsDrawingPaths',
+    resource: 'ops-drawing-paths',
+    tier: 'T3',
+    indexes: [['drawingId'], ['kind']],
+    cols: [t('drawingId'), t('kind'), t('name'), j('points'), t('color'), r('lengthPx'), r('lengthM')],
+  },
 ]
 
 export const TABLE_BY_NAME = new Map(TABLES.map((d) => [d.name, d]))

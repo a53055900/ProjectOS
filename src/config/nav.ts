@@ -28,6 +28,11 @@ import { FileText,
   Wallet,
   Wrench,
   Boxes,
+  Network,
+  KeyRound,
+  Ruler,
+  StickyNote,
+  Calculator,
   type LucideIcon,
 } from '@lucide/vue'
 import type { PermModule } from '@/constants/permissions'
@@ -81,6 +86,17 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: '项目资料', to: '/documents', icon: FolderOpen, perm: 'document' },
       { label: '验收管理', to: '/acceptance', icon: ClipboardCheck, perm: 'acceptance' },
       { label: '售后管理', to: '/aftersale', icon: Headset, perm: 'aftersale' },
+    ],
+  },
+  {
+    title: '运维中心',
+    icon: Network,
+    items: [
+      { label: 'IP 地址台账', to: '/ops/ip', icon: Network, perm: 'ops' },
+      { label: '密码库', to: '/ops/vault', icon: KeyRound, perm: 'ops' },
+      { label: '图纸算量', to: '/ops/drawings', icon: Ruler, perm: 'ops' },
+      { label: '便签', to: '/ops/notes', icon: StickyNote, perm: 'ops' },
+      { label: '运维工具箱', to: '/ops/toolbox', icon: Calculator, perm: 'ops' },
     ],
   },
   {

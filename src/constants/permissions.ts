@@ -41,6 +41,7 @@ export type PermModule =
   | 'reportsCenter'
   | 'risk'
   | 'todo'
+  | 'ops'
   | 'settings'
 
 /** 访问级别 */
@@ -76,6 +77,7 @@ export const MODULE_LABEL: Record<PermModule, string> = {
   reportsCenter: '报表中心',
   risk: '风险中心',
   todo: '待办中心',
+  ops: '运维中心',
   settings: '系统设置',
 }
 
@@ -116,6 +118,7 @@ const VIEW_ONLY: RoleMatrix = {
   reportsCenter: 'view',
   risk: 'view',
   todo: 'view',
+  ops: 'view',
   settings: 'none',
 }
 
@@ -158,6 +161,7 @@ export const ROLE_MATRIX: Record<Role, RoleMatrix> = {
     settlement: 'edit',
     risk: 'edit',
     todo: 'edit',
+    ops: 'edit',
     settings: 'none',
   },
   worker: {
@@ -166,6 +170,7 @@ export const ROLE_MATRIX: Record<Role, RoleMatrix> = {
     report: 'edit',
     photo: 'edit',
     tool: 'view',
+    ops: 'view',
   },
   finance: {
     dashboard: 'view',
@@ -194,6 +199,7 @@ export const ROLE_MATRIX: Record<Role, RoleMatrix> = {
     reportsCenter: 'edit',
     risk: 'none',
     todo: 'edit',
+    ops: 'view',
     settings: 'none',
   },
   viewer: { ...VIEW_ONLY },

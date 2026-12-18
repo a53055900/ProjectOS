@@ -198,5 +198,11 @@ declare module '@lucide/vue' {
   export const Zap: L
   export const ZoomIn: L
   export const ZoomOut: L
+  export const EyeOff: L
+  export const Pin: L
+  export const PinOff: L
+  export const ImagePlus: L
+  export const Network: L
+  export const FileDown: L
   export type LucideIcon = L
 }

@@ -45,6 +45,11 @@ import type {
   CheckIn,
   SupplierPayment,
   MaterialBarcode,
+  OpsIpRecord,
+  OpsCredential,
+  OpsNote,
+  OpsDrawing,
+  OpsDrawingPath,
 } from '@/models'
 
 /**
@@ -130,6 +135,12 @@ export class AppDatabase extends Dexie {
   quotes!: Table<Quote, string>
   quoteItems!: Table<QuoteItem, string>
   rateItems!: Table<RateItem, string>
+  /* ---- v14 新增：运维中心 ---- */
+  opsIpRecords!: Table<OpsIpRecord, string>
+  opsCredentials!: Table<OpsCredential, string>
+  opsNotes!: Table<OpsNote, string>
+  opsDrawings!: Table<OpsDrawing, string>
+  opsDrawingPaths!: Table<OpsDrawingPath, string>
 
   constructor(name = LEGACY_DATABASE_NAME) {
     super(name)
@@ -215,6 +226,14 @@ export class AppDatabase extends Dexie {
     this.version(13).stores({
       points: 'id, projectId, surveyId, system, status',
     })
+    // v14：运维中心（IP 台账 / 密码库 / 便签 / 图纸算量）
+    this.version(14).stores({
+      opsIpRecords: 'id, projectId, ip, status, vlan',
+      opsCredentials: 'id, projectId, category, deviceName',
+      opsNotes: 'id, projectId, pinned',
+      opsDrawings: 'id, projectId, name',
+      opsDrawingPaths: 'id, drawingId, kind',
+    })
   }
 }
 
@@ -273,6 +292,12 @@ export const TABLE_NAMES = [
   'quotes',
   'quoteItems',
   'rateItems',
+  /* v14 新增：运维中心 */
+  'opsIpRecords',
+  'opsCredentials',
+  'opsNotes',
+  'opsDrawings',
+  'opsDrawingPaths',
 ] as const
 
 export type TableName = (typeof TABLE_NAMES)[number]
