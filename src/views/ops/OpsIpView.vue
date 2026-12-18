@@ -15,6 +15,7 @@ import GlassSheet from '@/components/glass/GlassSheet.vue'
 import GlassStat from '@/components/glass/GlassStat.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import { useAppStore } from '@/stores/app'
+import { useSettingsStore } from '@/stores/settings'
 import { useLookups } from '@/composables/useLookups'
 import { useToast } from '@/composables/useToast'
 import { ipRecordService } from '@/services/opsService'
@@ -25,6 +26,7 @@ import { Copy, Download, Pencil, Plus, Search, Trash2, Upload } from '@lucide/vu
 import { cmpText } from '@/utils/sort'
 
 const app = useAppStore()
+const settings = useSettingsStore()
 const { projOptions, projName } = useLookups()
 const toast = useToast()
 
@@ -71,10 +73,17 @@ const vlanOptions = computed(() => {
   const set = [...new Set(projectRows.value.map((r) => r.vlan).filter(Boolean))].sort(cmpText) as string[]
   return [{ value: '', label: '全部 VLAN' }, ...set.map((v) => ({ value: v, label: `VLAN ${v}` }))]
 })
-const typeOptions = computed(() => {
-  const set = [...new Set(projectRows.value.map((r) => r.deviceType).filter(Boolean))].sort(cmpText) as string[]
-  return [{ value: '', label: '全部类型' }, ...set.map((v) => ({ value: v, label: v }))]
+/** 预设类型：常见弱电设备，够用但不是全部——现场还有什么就自己加 */
+const PRESET_DEVICE_TYPES = ['网络摄像机', '交换机', '门禁', 'NVR', '无线AP', '服务器', '其他']
+
+const deviceTypeOptions = computed(() => {
+  const custom = settings.settings.opsDeviceTypes ?? []
+  const used = projectRows.value.map((r) => r.deviceType).filter(Boolean) as string[]
+  const all = [...new Set([...PRESET_DEVICE_TYPES, ...custom, ...used])]
+  return all.map((v) => ({ value: v, label: v }))
 })
+
+const typeOptions = computed(() => [{ value: '', label: '全部类型' }, ...deviceTypeOptions.value])
 
 function ipNum(ip: string) {
   return ip.split('.').reduce((acc, n) => acc * 256 + (Number(n) || 0), 0)
@@ -108,6 +117,27 @@ async function copyText(text: string, label = 'IP') {
   } catch {
     toast.warn('复制失败，请手动选中')
   }
+}
+
+/* ------------------------------ 自定义设备类型 ------------------------------ */
+const typeOpen = ref(false)
+const newTypeName = ref('')
+
+function openTypeSheet() {
+  newTypeName.value = ''
+  typeOpen.value = true
+}
+
+/** 保存新类型并直接选进当前表单；重名（含预设）不重复写入，只做选中 */
+async function saveNewType() {
+  const name = newTypeName.value.trim().replace(/\s+/g, ' ')
+  if (!name) return toast.warn('类型名称不能为空')
+  const exist = deviceTypeOptions.value.find((o) => o.value.toLowerCase() === name.toLowerCase())
+  const added = await settings.addDeviceType(name)
+  form.value = { ...form.value, deviceType: exist?.value ?? name }
+  typeOpen.value = false
+  if (added) toast.ok('设备类型已添加', `以后登记 IP 都能直接选「${name}」`)
+  else toast.ok('这个类型已经有了', `已为你选中「${exist?.value ?? name}」`)
 }
 
 /* ------------------------------ 新增 / 编辑 ------------------------------ */
@@ -418,15 +448,16 @@ const subnetUsage = computed(() =>
       <div class="grid gap-3 sm:grid-cols-2">
         <GlassInput v-model="form.ip" label="IP 地址" placeholder="192.168.10.21" @blur="onIpBlur" />
         <GlassInput v-model="form.deviceName" label="设备名称" placeholder="一层大厅球机" />
-        <GlassInput v-model="form.deviceType" label="设备类型" :options="[
-          { value: '网络摄像机', label: '网络摄像机' },
-          { value: '交换机', label: '交换机' },
-          { value: '门禁', label: '门禁' },
-          { value: 'NVR', label: 'NVR' },
-          { value: '无线AP', label: '无线 AP' },
-          { value: '服务器', label: '服务器' },
-          { value: '其他', label: '其他' },
-        ]" />
+        <div>
+          <GlassInput v-model="form.deviceType" label="设备类型" :options="deviceTypeOptions" />
+          <button
+            type="button"
+            class="focus-ring mt-1 inline-flex items-center gap-1 text-[12px] text-accent hover:underline"
+            @click="openTypeSheet"
+          >
+            <Plus class="h-3.5 w-3.5" />没有想要的类型？新建一个
+          </button>
+        </div>
         <GlassInput v-model="form.status" label="状态" :options="STATUS_META.map((s) => ({ value: s.value, label: s.label }))" />
         <GlassInput v-model="form.vlan" label="VLAN" placeholder="10" />
         <GlassInput v-model="form.subnet" label="网段" placeholder="192.168.10.0/24" />
@@ -445,6 +476,15 @@ const subnetUsage = computed(() =>
       <template #footer>
         <GlassButton variant="ghost" @click="open = false">取消</GlassButton>
         <GlassButton variant="primary" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存' }}</GlassButton>
+      </template>
+    </GlassSheet>
+
+    <GlassSheet :open="typeOpen" title="新建设备类型" subtitle="建好后会出现在设备类型下拉里，电脑和手机同步" @close="typeOpen = false">
+      <GlassInput v-model="newTypeName" label="类型名称" placeholder="如：电子围栏 / 广播功放 / 人脸闸机" />
+      <p class="mt-2 text-[12px] text-ink-4">只增加可选项，不影响已有记录；预设的 {{ PRESET_DEVICE_TYPES.length }} 个类型始终保留。</p>
+      <template #footer>
+        <GlassButton variant="ghost" @click="typeOpen = false">取消</GlassButton>
+        <GlassButton variant="primary" @click="saveNewType">保存并使用</GlassButton>
       </template>
     </GlassSheet>
 

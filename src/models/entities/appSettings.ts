@@ -24,4 +24,9 @@ export interface AppSettings {
    * 密码库也就失去意义。代价是拿到数据库文件即可解密，因此入口按模块权限收敛，并保留明文导出。
    */
   vaultKey?: string
+  /**
+   * 自定义设备类型（IP 台账用）：预设之外的行业设备，比如电子围栏、广播功放。
+   * 放设置里跟着 settings 一起同步，换手机/换电脑都能看到同一份类型表。
+   */
+  opsDeviceTypes?: string[]
 }

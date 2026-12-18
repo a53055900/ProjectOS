@@ -178,5 +178,22 @@ export const useSettingsStore = defineStore('settings', () => {
     await persist()
   }
 
-  return { settings, load, hydrateOnce, persist, restoreSelection, readSelection, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOrgLogo, setOperatorName }
+  /** 新增一个自定义设备类型；重名（忽略大小写与空格）直接返回 false，不重复写库 */
+  async function addDeviceType(name: string): Promise<boolean> {
+    const clean = name.trim().replace(/\s+/g, ' ')
+    if (!clean) return false
+    const list = settings.value.opsDeviceTypes ?? []
+    if (list.some((x) => x.toLowerCase() === clean.toLowerCase())) return false
+    settings.value = { ...settings.value, opsDeviceTypes: [...list, clean] }
+    await persist()
+    return true
+  }
+
+  async function removeDeviceType(name: string): Promise<void> {
+    const list = settings.value.opsDeviceTypes ?? []
+    settings.value = { ...settings.value, opsDeviceTypes: list.filter((x) => x !== name) }
+    await persist()
+  }
+
+  return { settings, load, hydrateOnce, persist, restoreSelection, readSelection, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOrgLogo, setOperatorName, addDeviceType, removeDeviceType }
 })
