@@ -201,28 +201,24 @@ function goProject(id: string) {
       </template>
     </PageHeader>
 
-    <!-- 概览三联 -->
-    <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <GlassCard padding="sm" class="min-w-0">
-        <p class="text-[12px] text-ink-3">任务条</p>
-        <p class="mt-0.5 text-[20px] font-semibold leading-tight text-ink-1">{{ model.barCount }}</p>
-      </GlassCard>
-      <GlassCard padding="sm" class="min-w-0">
-        <p class="text-[12px] text-ink-3">逾期</p>
-        <p class="mt-0.5 text-[20px] font-semibold leading-tight" :class="model.overdueCount ? 'text-risk' : 'text-ink-1'">
-          {{ model.overdueCount }}
-        </p>
-      </GlassCard>
-      <GlassCard padding="sm" class="min-w-0">
-        <p class="text-[12px] text-ink-3">人力冲突</p>
-        <p class="mt-0.5 text-[20px] font-semibold leading-tight" :class="conflicts.length ? 'text-warn' : 'text-ok'">
-          {{ conflictStat.people }}
-        </p>
-      </GlassCard>
-      <GlassCard padding="sm" class="min-w-0">
-        <p class="text-[12px] text-ink-3">排期跨度</p>
-        <p class="mt-0.5 text-[20px] font-semibold leading-tight text-ink-1">{{ model.totalDays }}<span class="ml-0.5 text-[12px] font-normal text-ink-3">天</span></p>
-      </GlassCard>
+    <!-- 概览：一行事实条。四张等权卡片会把甘特往下推，而甘特才是这页的主角 -->
+    <div class="gantt-facts surface mb-3">
+      <div class="gf">
+        <span class="gf-label">任务条</span>
+        <strong class="gf-num">{{ model.barCount }}</strong>
+      </div>
+      <div class="gf">
+        <span class="gf-label">逾期</span>
+        <strong class="gf-num" :class="model.overdueCount ? 'text-risk' : ''">{{ model.overdueCount }}</strong>
+      </div>
+      <div class="gf">
+        <span class="gf-label">人力冲突</span>
+        <strong class="gf-num" :class="conflicts.length ? 'text-warn' : ''">{{ conflictStat.people }}</strong>
+      </div>
+      <div class="gf">
+        <span class="gf-label">排期跨度</span>
+        <strong class="gf-num">{{ model.totalDays }}<i>天</i></strong>
+      </div>
     </div>
 
     <!-- 筛选 -->
@@ -586,6 +582,27 @@ function goProject(id: string) {
 .lg-late { background: rgba(255, 159, 10, 0.85); }
 .lg-done { background: rgba(48, 209, 88, 0.72); }
 .lg-risk { background: rgba(255, 69, 58, 0.85); }
+.gantt-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 16px;
+  overflow: hidden;
+}
+@media (min-width: 720px) {
+  .gantt-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.gf {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 14px;
+  border-right: 0.5px solid var(--color-glass-line);
+}
+.gf:last-child { border-right: 0; }
+.gf-label { font-size: 12px; color: var(--color-ink-3); }
+.gf-num { font-size: 17px; font-weight: 600; color: var(--color-ink-1); }
+.gf-num i { font-style: normal; font-size: 11.5px; font-weight: 400; color: var(--color-ink-3); margin-left: 2px; }
+
 .lg-late-tail {
   background: repeating-linear-gradient(115deg, rgba(255, 69, 58, 0.55) 0 4px, rgba(255, 69, 58, 0.16) 4px 8px);
 }

@@ -236,6 +236,8 @@ const overdue = (t: Task) => t.status !== 'done' && isOverdue(t.dueDate)
  * 已取消不进列（放到表格里查），否则四列变五列，手机上一屏滑不完。
  */
 const VIEW_KEY = 'projectos.tasks.view'
+/* 桌面次要筛选默认收起 */
+const moreOpen = ref(false)
 const viewMode = ref<'board' | 'table'>((localStorage.getItem(VIEW_KEY) as 'board' | 'table') || 'board')
 watch(viewMode, (v) => {
   try {
@@ -390,10 +392,20 @@ async function doExport() {
       </div>
       <div class="mt-2.5 hidden flex-wrap items-center gap-2.5 sm:flex">
         <GlassSegmented v-model="report.filterState.status" :options="STATUS_FILTER_OPTS" size="sm" scrollable />
+        <!-- 桌面次要条件默认收起：三行筛选条会把看板挤下去，而看板才是这页的主角 -->
+        <button
+          type="button"
+          class="focus-ring ml-auto shrink-0 rounded-full px-2.5 py-1 text-[12px] text-ink-3 transition-colors hover:text-ink-1"
+          :aria-expanded="moreOpen"
+          @click="moreOpen = !moreOpen"
+        >
+          更多筛选<template v-if="advCount">（{{ advCount }}）</template>
+          <span class="ml-0.5 inline-block transition-transform" :class="moreOpen ? 'rotate-180' : ''">⌄</span>
+        </button>
       </div>
 
-      <!-- 次要条件：手机折叠，桌面平铺 -->
-      <div class="mt-2 sm:mt-2.5">
+      <!-- 次要条件：手机自带折叠，桌面跟随「更多筛选」 -->
+      <div class="mt-2 sm:mt-2.5" :class="moreOpen ? 'block' : 'hidden max-sm:block'">
         <MobileFilterGroup :count="advCount" @reset="report.reset">
           <GlassSegmented v-model="report.filterState.priority" :options="PRIORITY_FILTER_OPTS" size="sm" class="max-sm:col-span-2" />
           <GlassSegmented v-model="report.filterState.overdue" :options="OVERDUE_OPTS" size="sm" class="max-sm:col-span-2" />
