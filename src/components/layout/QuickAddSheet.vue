@@ -8,20 +8,13 @@ import type { PermModule } from '@/constants/permissions'
 import GlassSheet from '@/components/glass/GlassSheet.vue'
 import CostEntryDrawer from '@/components/overlay/CostEntryDrawer.vue'
 import FieldPhotoDrawer from '@/components/overlay/FieldPhotoDrawer.vue'
-import AccessAdminDrawer from '@/components/overlay/AccessAdminDrawer.vue'
 import {
   Camera,
   ClipboardList,
-  Cpu,
-  Image as ImageIcon,
   ListChecks,
-  MapPin,
   PackagePlus,
-  TriangleAlert,
   Truck,
-  Users,
   Wallet,
-  Wrench,
   type LucideIcon,
 } from '@lucide/vue'
 
@@ -32,7 +25,7 @@ const router = useRouter()
 const { canEdit, canView } = usePermission()
 const isWorker = getStoredServerSession()?.role === 'worker'
 
-type DrawerKey = 'cost' | 'photo' | 'access'
+type DrawerKey = 'cost' | 'photo'
 type Action = {
   label: string
   icon: LucideIcon
@@ -45,19 +38,18 @@ type Action = {
   adminOnly?: boolean
 }
 
+/**
+ * 只留「现场真的要随手做」的 6 个动作。
+ * 判断标准：侧栏里已经有入口的（签到、工具借用、问题、设备）不再重复出现在这里，
+ * 否则 12 个按钮等于 12 个都重要，用户每次都要重读一遍全部标签。
+ */
 const ACTIONS: Action[] = [
   { label: '新增任务', icon: ListChecks, to: '/tasks?new=1', color: '#0A84FF', perm: 'task' },
   { label: '填写日报', icon: ClipboardList, to: '/reports?new=1', color: '#30D158', perm: 'report' },
-  { label: '签到打卡', icon: MapPin, to: '/checkin', color: '#0A84FF', perm: 'report' },
-  { label: '成本补录', icon: Wallet, drawer: 'cost', color: '#FFD60A', needView: 'cost' },
   { label: '现场拍照', icon: Camera, drawer: 'photo', color: '#FF9F0A', needView: 'photo' },
-  { label: '材料入库', icon: PackagePlus, to: '/materials?new=in', color: '#40C8E0', perm: 'material' },
-  { label: '材料出库', icon: Truck, to: '/materials?new=out', color: '#FF9F0A', perm: 'material' },
-  { label: '新增设备', icon: Cpu, to: '/devices?new=1', color: '#BF5AF2', perm: 'device' },
-  { label: '借用工具', icon: Wrench, to: '/tools?new=borrow', color: '#5E5CE6', perm: 'tool' },
-  { label: '提交问题', icon: TriangleAlert, to: '/issues?new=1', color: '#FF453A', perm: 'issue' },
-  { label: '上传照片', icon: ImageIcon, to: '/photos?new=1', color: '#FF375F', perm: 'photo' },
-  { label: '账号权限', icon: Users, drawer: 'access', color: '#64D2FF', adminOnly: true },
+  { label: '材料入库', icon: PackagePlus, to: '/inventory?new=in', color: '#40C8E0', perm: 'material' },
+  { label: '材料出库', icon: Truck, to: '/inventory?new=out', color: '#FF6B35', perm: 'material' },
+  { label: '成本补录', icon: Wallet, drawer: 'cost', color: '#FFD60A', needView: 'cost' },
 ]
 
 /** 只保留当前角色有权执行的动作 */
@@ -89,8 +81,8 @@ function run(a: Action) {
 </script>
 
 <template>
-  <GlassSheet :open="props.open" title="快捷新增" subtitle="选择要执行的现场操作" size="auto" @close="emit('close')">
-    <div class="grid grid-cols-4 gap-3 pt-1">
+  <GlassSheet :open="props.open" title="快捷新增" subtitle="现场最常用的 6 个动作" size="auto" @close="emit('close')">
+    <div class="grid grid-cols-3 gap-3 pt-1">
       <button
         v-for="a in actions"
         :key="a.label"
@@ -112,5 +104,4 @@ function run(a: Action) {
 
   <CostEntryDrawer :open="drawer === 'cost'" @close="drawer = null" />
   <FieldPhotoDrawer :open="drawer === 'photo'" @close="drawer = null" />
-  <AccessAdminDrawer :open="drawer === 'access'" @close="drawer = null" />
 </template>

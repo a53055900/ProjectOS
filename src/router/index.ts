@@ -183,17 +183,23 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/LaborView.vue'),
         meta: { title: '分包用工', perm: 'settlement' },
       },
+      // 数据中心：报表中心 + 图表分析合并为一个入口，页内用页签切
+      // 不设 meta.perm：两个子页签各自的权限在页面内判定（避免只有其中一个权限的角色被整体拦掉）
+      {
+        path: 'data-center',
+        name: 'data-center',
+        component: () => import('@/views/DataCenterView.vue'),
+        meta: { title: '数据中心' },
+      },
+      // 旧入口收敛：图表分析 → 数据中心「图表分析」页签
       {
         path: 'analytics',
-        name: 'analytics',
-        component: () => import('@/views/AnalyticsView.vue'),
-        meta: { title: '高级图表分析', perm: 'analytics' },
+        redirect: (to) => ({ path: '/data-center', query: { ...to.query, tab: 'charts' } }),
       },
+      // 旧入口收敛：报表中心 → 数据中心「报表导出」页签
       {
         path: 'reports-center',
-        name: 'reports-center',
-        component: () => import('@/views/ReportsCenterView.vue'),
-        meta: { title: '报表中心', perm: 'reportsCenter' },
+        redirect: (to) => ({ path: '/data-center', query: { ...to.query, tab: 'reports' } }),
       },
       {
         path: 'quotes',

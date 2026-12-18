@@ -27,7 +27,7 @@ import {
   deviceStats as deviceStatsOf,
   type ChartProjectStat,
 } from '@/metrics/charts'
-import { DEVICE_STATUS, TONE_COLOR, labelOf, colorOf } from '@/constants'
+import { COST_CATEGORY, DEVICE_STATUS, TONE_COLOR, labelOf, colorOf } from '@/constants'
 import { useChartTheme } from '@/composables/useChartTheme'
 import { useLoad } from '@/composables/useLoad'
 import { useAutomationEvents } from '@/composables/useAutomationEvents'
@@ -37,6 +37,10 @@ import type { TicketStatus } from '@/models'
 import BiFilterPanel from '@/components/bi/BiFilterPanel.vue'
 
 const chartTheme = useChartTheme()
+
+/** 被「数据中心」以页签形式嵌入时，页头由外壳提供 */
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+void props
 const PALETTE = [TONE_COLOR.accent, TONE_COLOR.violet, TONE_COLOR.teal, TONE_COLOR.warn, TONE_COLOR.pink, TONE_COLOR.indigo, TONE_COLOR.ok]
 
 const stats = ref<ChartProjectStat | null>(null)
@@ -184,9 +188,58 @@ const workerOption = ref<any>(null)
 const profitOption = ref<any>(null)
 const materialOption = ref<any>(null)
 const deviceOption = ref<any>(null)
+const costOption = ref<any>(null)
 
-function baseGrid() {
-  return { left: 8, right: 16, top: 24, bottom: 8, containLabel: true }
+/** 每张图自动生成的一句结论 —— 图只负责给形状，结论必须落在文字上 */
+const verdict = ref<Record<string, string>>({})
+
+const yuan = (v: number) => (v >= 10000 ? `¥${(v / 10000).toFixed(1)}万` : `¥${Math.round(v).toLocaleString()}`)
+const pctOf = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0)
+
+function baseGrid(right = 56) {
+  return { left: 8, right, top: 12, bottom: 4, containLabel: true }
+}
+
+/**
+ * 横向条形图统一构造：分类名长（项目名、材料分类）时比饼图好读得多，
+ * 饼图只在「占比加起来必须是 100%」的场合才该用，这里全是「谁多谁少」。
+ */
+function hBarOption(rows: { name: string; value: number; color?: string }[], fmt: (v: number) => string, barWidth = '52%') {
+  const list = [...rows].filter((r) => r.value > 0).sort((a, b) => b.value - a.value)
+  return {
+    grid: baseGrid(72),
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: fmt },
+    xAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: chartTheme.value.line } },
+      axisLabel: { color: chartTheme.value.textDim, fontSize: 10, formatter: fmt },
+    },
+    yAxis: {
+      type: 'category',
+      inverse: true,
+      data: list.map((r) => r.name),
+      axisLine: { lineStyle: { color: chartTheme.value.line } },
+      axisTick: { show: false },
+      axisLabel: { color: chartTheme.value.text, fontSize: 11, width: 96, overflow: 'truncate' },
+    },
+    series: [
+      {
+        type: 'bar',
+        barWidth,
+        data: list.map((r) => ({
+          value: r.value,
+          itemStyle: { color: r.color ?? TONE_COLOR.accent, borderRadius: [0, 6, 6, 0] },
+        })),
+        label: {
+          show: true,
+          position: 'right',
+          color: chartTheme.value.textDim,
+          fontSize: 10,
+          formatter: (p: { value: number }) => fmt(p.value),
+        },
+      },
+    ],
+  }
 }
 
 const { error, retry } = useLoad(async () => {
@@ -218,31 +271,49 @@ function buildOptions() {
   const m = material.value
   const d = deviceStats.value
   if (!s || !t || !w || !r || !m || !d) return
+  const v: Record<string, string> = {}
 
-  statusOption.value = {
-    tooltip: { trigger: 'item' },
-    legend: { bottom: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: chartTheme.value.legend, fontSize: 11 } },
-    series: [
-      {
-        type: 'pie',
-        radius: ['45%', '70%'],
-        center: ['50%', '44%'],
-        avoidLabelOverlap: false,
-        itemStyle: { borderColor: chartTheme.value.pieBorder, borderWidth: 3, borderRadius: 6 },
-        label: { show: false },
-        data: [
-          { value: s.building, name: '施工中', itemStyle: { color: TONE_COLOR.accent } },
-          { value: s.accepting, name: '待验收', itemStyle: { color: TONE_COLOR.violet } },
-          { value: s.planning, name: '筹备中', itemStyle: { color: TONE_COLOR.idle } },
-          { value: s.completed, name: '已验收', itemStyle: { color: TONE_COLOR.ok } },
-        ],
-      },
-    ],
+  /* ---- 项目状态：4 个分类比较数量，条形比环形快 ---- */
+  const statusRows = [
+    { name: '施工中', value: s.building, color: TONE_COLOR.accent },
+    { name: '待验收', value: s.accepting, color: TONE_COLOR.violet },
+    { name: '筹备中', value: s.planning, color: TONE_COLOR.idle },
+    { name: '已验收', value: s.completed, color: TONE_COLOR.ok },
+  ].filter((x) => x.value > 0)
+  statusOption.value = hBarOption(statusRows, (x) => `${x} 个`, '46%')
+  v.status = s.total
+    ? `共 ${s.total} 个项目，施工中 ${s.building} 个、待验收 ${s.accepting} 个${s.delayed ? `；延期 ${s.delayed} 个需要盯` : '；暂无延期'}`
+    : '当前筛选下没有项目'
+
+  /* ---- 工时趋势：实际 + 7 日移动均值，两条线才看得出「今天比平时多还是少」 ---- */
+  const hours = t.map((x) => x.hours)
+  const ma7 = hours.map((_, i) => {
+    const win = hours.slice(Math.max(0, i - 6), i + 1)
+    return Math.round((win.reduce((a, b) => a + b, 0) / win.length) * 10) / 10
+  })
+  const totalHours = hours.reduce((a, b) => a + b, 0)
+  const maxIdx = hours.indexOf(Math.max(...hours, 0))
+  const avg = hours.length ? totalHours / hours.length : 0
+  const last3 = hours.slice(-3).reduce((a, b) => a + b, 0)
+  const prev3 = hours.slice(-6, -3).reduce((a, b) => a + b, 0)
+  if (totalHours > 0) {
+    const dir = last3 > prev3 ? '抬升' : last3 < prev3 ? '回落' : '持平'
+    const peak = maxIdx >= 0 && hours[maxIdx] ? `，最高 ${hours[maxIdx]} 小时（${t[maxIdx]?.date.slice(5)}）` : ''
+    v.trend = `近 ${hours.length} 天共 ${Math.round(totalHours)} 小时，日均 ${Math.round(avg)} 小时${peak}；最近 3 天较前 3 天${dir}`
+  } else {
+    v.trend = `近 ${hours.length} 天没有日报工时，先把日报补上这张图才有意义`
   }
 
   trendOption.value = {
-    grid: baseGrid(),
+    grid: baseGrid(16),
     tooltip: { trigger: 'axis' },
+    legend: {
+      right: 0,
+      top: 0,
+      itemWidth: 8,
+      itemHeight: 8,
+      textStyle: { color: chartTheme.value.textDim, fontSize: 10 },
+    },
     xAxis: {
       type: 'category',
       data: t.map((x) => x.date.slice(5)),
@@ -253,97 +324,93 @@ function buildOptions() {
     yAxis: { type: 'value', splitLine: { lineStyle: { color: chartTheme.value.line } }, axisLabel: { color: chartTheme.value.textDim, fontSize: 10 } },
     series: [
       {
+        name: '实际工时',
         type: 'line',
         smooth: true,
         symbol: 'none',
-        data: t.map((x) => x.hours),
-        lineStyle: { width: 2, color: TONE_COLOR.accent, shadowColor: 'rgba(10,132,255,0.5)', shadowBlur: 12 },
+        data: hours,
+        lineStyle: { width: 2, color: TONE_COLOR.accent },
+        itemStyle: { color: TONE_COLOR.accent },
         areaStyle: {
           color: {
             type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
-            colorStops: [{ offset: 0, color: 'rgba(10,132,255,0.34)' }, { offset: 1, color: 'rgba(10,132,255,0)' }],
+            colorStops: [{ offset: 0, color: 'rgba(10,132,255,0.28)' }, { offset: 1, color: 'rgba(10,132,255,0)' }],
           },
         },
       },
-    ],
-  }
-
-  const top = [...w].reverse()
-  workerOption.value = {
-    grid: baseGrid(),
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-    xAxis: { type: 'value', splitLine: { lineStyle: { color: chartTheme.value.line } }, axisLabel: { color: chartTheme.value.textDim, fontSize: 10 } },
-    yAxis: {
-      type: 'category',
-      data: top.map((x) => x.name),
-      axisLine: { lineStyle: { color: chartTheme.value.line } },
-      axisTick: { show: false },
-      axisLabel: { color: chartTheme.value.text, fontSize: 11 },
-    },
-    series: [
       {
-        type: 'bar',
-        data: top.map((x) => x.hours),
-        barWidth: '52%',
-        itemStyle: { color: TONE_COLOR.teal, borderRadius: [0, 6, 6, 0] },
+        name: '7 日均值',
+        type: 'line',
+        smooth: true,
+        symbol: 'none',
+        data: ma7,
+        lineStyle: { width: 1.5, type: 'dashed', color: TONE_COLOR.violet },
+        itemStyle: { color: TONE_COLOR.violet },
       },
     ],
   }
 
-  profitOption.value = {
-    grid: baseGrid(),
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: number) => `¥${v.toLocaleString()}` },
-    xAxis: {
-      type: 'category',
-      data: r.map((x) => x.name),
-      axisLine: { lineStyle: { color: chartTheme.value.line } },
-      axisTick: { show: false },
-      axisLabel: { color: chartTheme.value.textDim, fontSize: 10, interval: 0, rotate: 24 },
-    },
-    yAxis: { type: 'value', splitLine: { lineStyle: { color: chartTheme.value.line } }, axisLabel: { color: chartTheme.value.textDim, fontSize: 10 } },
-    series: [
-      {
-        type: 'bar',
-        barWidth: '46%',
-        data: r.map((x) => ({ value: x.profit, itemStyle: { color: x.profit >= 0 ? '#30D158' : '#FF453A', borderRadius: 6 } })),
-      },
-    ],
-  }
+  /* ---- 人员工时排行 ---- */
+  workerOption.value = hBarOption(
+    w.map((x) => ({ name: x.name, value: x.hours, color: TONE_COLOR.teal })),
+    (x) => `${Math.round(x)}h`,
+  )
+  const wSum = w.reduce((a, x) => a + x.hours, 0)
+  const top3 = w.slice(0, 3).reduce((a, x) => a + x.hours, 0)
+  v.worker = w[0] && w[0].hours > 0
+    ? `${w[0].name} 以 ${Math.round(w[0].hours)} 小时居首，前 3 名占全部工时的 ${pctOf(top3, wSum)}%`
+    : '当前筛选下没有工时记录'
 
-  materialOption.value = {
-    tooltip: { trigger: 'item', valueFormatter: (v: number) => `¥${v.toLocaleString()}` },
-    legend: { bottom: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: chartTheme.value.legend, fontSize: 11 } },
-    series: [
-      {
-        type: 'pie',
-        radius: ['45%', '70%'],
-        center: ['50%', '44%'],
-        itemStyle: { borderColor: chartTheme.value.pieBorder, borderWidth: 3, borderRadius: 6 },
-        label: { show: false },
-        data: (m.byCategory || []).map((c, i) => ({ value: c.value, name: c.name, itemStyle: { color: PALETTE[i % PALETTE.length] } })),
-      },
-    ],
-  }
+  /* ---- 项目利润排行：横向条形，金额直接标在条尾 ---- */
+  profitOption.value = hBarOption(
+    r.map((x) => ({ name: x.name, value: x.profit, color: x.profit >= 0 ? TONE_COLOR.ok : TONE_COLOR.risk })),
+    (x) => yuan(x),
+    '48%',
+  )
+  const losers = r.filter((x) => x.profit < 0)
+  const best = [...r].sort((a, b) => b.profit - a.profit)[0]
+  v.profit = best
+    ? `${best.name} 利润最高（${yuan(best.profit)}，毛利率 ${best.margin}%）${losers.length ? `；${losers.length} 个项目亏损，先看这几条红条` : '；没有亏损项目'}`
+    : '暂无利润数据'
 
-  const devData = Object.entries(d.byStatus || {}).map(([k, v]) => ({
-    value: v,
+  /* ---- 成本构成：钱花在哪，用条形排大小 ---- */
+  const byCat = (overview.value?.cost.byCategory ?? {}) as Record<string, number>
+  costOption.value = hBarOption(
+    Object.entries(byCat).map(([k, val]) => ({
+      name: labelOf(COST_CATEGORY, k),
+      value: val,
+      color: colorOf(COST_CATEGORY, k) || TONE_COLOR.accent,
+    })),
+    (x) => yuan(x),
+  )
+  const costEntries = Object.entries(byCat).sort((a, b) => b[1] - a[1])
+  const costTotal = costEntries.reduce((a, [, val]) => a + val, 0)
+  v.cost = costEntries.length && costTotal > 0
+    ? `总成本 ${yuan(costTotal)}，最大一项是${labelOf(COST_CATEGORY, costEntries[0]![0])}占 ${pctOf(costEntries[0]![1], costTotal)}%${costEntries[1] ? `，其次${labelOf(COST_CATEGORY, costEntries[1]![0])}占 ${pctOf(costEntries[1]![1], costTotal)}%` : ''}`
+    : '还没有录成本，利润数字暂时不可信'
+
+  /* ---- 材料库存价值 ---- */
+  materialOption.value = hBarOption(
+    (m.byCategory || []).map((c, i) => ({ name: c.name, value: c.value, color: PALETTE[i % PALETTE.length] })),
+    (x) => yuan(x),
+  )
+  const matSorted = [...(m.byCategory || [])].sort((a, b) => b.value - a.value)
+  v.material = matSorted.length
+    ? `库存总值 ${yuan(m.value)}，${matSorted[0]!.name}占比最高（${pctOf(matSorted[0]!.value, m.value)}%）${m.low ? `；${m.low} 项低于安全库存` : ''}`
+    : '还没有材料入库记录'
+
+  /* ---- 设备状态 ---- */
+  const devRows = Object.entries(d.byStatus || {}).map(([k, val]) => ({
     name: labelOf(DEVICE_STATUS, k as TicketStatus),
-    itemStyle: { color: colorOf(DEVICE_STATUS, k as TicketStatus) || TONE_COLOR.idle },
+    value: val,
+    color: colorOf(DEVICE_STATUS, k as TicketStatus) || TONE_COLOR.idle,
   }))
-  deviceOption.value = {
-    tooltip: { trigger: 'item' },
-    legend: { bottom: 0, itemWidth: 8, itemHeight: 8, textStyle: { color: chartTheme.value.legend, fontSize: 11 } },
-    series: [
-      {
-        type: 'pie',
-        radius: ['45%', '70%'],
-        center: ['50%', '44%'],
-        itemStyle: { borderColor: chartTheme.value.pieBorder, borderWidth: 3, borderRadius: 6 },
-        label: { show: false },
-        data: devData,
-      },
-    ],
-  }
+  deviceOption.value = hBarOption(devRows, (x) => `${x} 台`, '44%')
+  v.device = d.total
+    ? `共 ${d.total} 台设备，在册资产 ${yuan(d.value)}${d.fault ? `；故障 ${d.fault} 台待处理` : '；无故障设备'}`
+    : '还没有设备登记'
+
+  verdict.value = v
 }
 
 // 主题切换后重建配置，保证图表配色与当前主题一致
@@ -352,11 +419,11 @@ watch(chartTheme, buildOptions, { deep: true })
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="数据分析" subtitle="项目 · 工时 · 成本 · 物资多维分析" />
+    <PageHeader v-if="!embedded" title="数据分析" subtitle="项目 · 工时 · 成本 · 物资多维分析" />
 
     <BiFilterPanel class="mb-3" />
 
-    <GlassCard v-if="error" class="mb-3">
+    <GlassCard variant="solid" v-if="error" class="mb-3">
       <div class="flex flex-col items-center gap-3 py-8 text-center">
         <p class="text-[13px] text-ink-2">报表加载失败：{{ error }}</p>
         <GlassButton tone="accent" @click="retry">重新加载</GlassButton>
@@ -364,7 +431,7 @@ watch(chartTheme, buildOptions, { deep: true })
     </GlassCard>
 
     <!-- 管理层总览：全部由项目数据自动汇总 -->
-    <GlassCard v-if="overview" padding="lg" class="mb-3">
+    <GlassCard variant="solid" v-if="overview" padding="lg" class="mb-3">
       <h3 class="mb-3 text-[14px] font-medium text-ink-1">公司项目总览（自动汇总）</h3>
       <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
@@ -406,7 +473,7 @@ watch(chartTheme, buildOptions, { deep: true })
     </GlassCard>
 
     <!-- 多维分析 -->
-    <GlassCard padding="lg" class="mb-3">
+    <GlassCard variant="solid" padding="lg" class="mb-3">
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2.5">
         <h3 class="text-[14px] font-medium text-ink-1">多维分析</h3>
         <div class="flex flex-wrap items-center gap-1.5">
@@ -444,29 +511,52 @@ watch(chartTheme, buildOptions, { deep: true })
     </GlassCard>
 
     <div class="grid gap-3 lg:grid-cols-2">
-      <GlassCard title="项目状态分布" class="h-[300px] flex flex-col">
-        <div class="min-h-0 flex-1"><EChart :option="statusOption" height="100%" /></div>
+      <GlassCard variant="solid" title="成本构成" subtitle="按类别看钱花在哪，条越长占比越大" class="flex h-[300px] flex-col">
+        <div class="min-h-0 flex-1"><EChart :option="costOption" height="100%" /></div>
+        <p v-if="verdict.cost" class="chart-verdict">{{ verdict.cost }}</p>
       </GlassCard>
 
-      <GlassCard title="近 14 天工时趋势" class="h-[300px] flex flex-col">
+      <GlassCard variant="solid" title="近 14 天工时趋势" subtitle="实线实际 · 虚线 7 日均值" class="flex h-[300px] flex-col">
         <div class="min-h-0 flex-1"><EChart :option="trendOption" height="100%" /></div>
+        <p v-if="verdict.trend" class="chart-verdict">{{ verdict.trend }}</p>
       </GlassCard>
 
-      <GlassCard title="人员工时排行" class="h-[300px] flex flex-col">
-        <div class="min-h-0 flex-1"><EChart :option="workerOption" height="100%" /></div>
+      <GlassCard variant="solid" title="项目状态分布" subtitle="延期单独计数，不混进在建" class="flex h-[300px] flex-col">
+        <div class="min-h-0 flex-1"><EChart :option="statusOption" height="100%" /></div>
+        <p v-if="verdict.status" class="chart-verdict">{{ verdict.status }}</p>
       </GlassCard>
 
-      <GlassCard title="项目利润排行" subtitle="正值盈利 / 负值亏损" class="h-[300px] flex flex-col">
+      <GlassCard variant="solid" title="项目利润排行" subtitle="合同额 − 已录成本 · 绿=盈利 红=亏损" class="flex h-[300px] flex-col">
         <div class="min-h-0 flex-1"><EChart :option="profitOption" height="100%" /></div>
+        <p v-if="verdict.profit" class="chart-verdict">{{ verdict.profit }}</p>
       </GlassCard>
 
-      <GlassCard title="材料库存价值构成" class="h-[300px] flex flex-col">
+      <GlassCard variant="solid" title="人员工时排行" subtitle="前 10 名，按小时数" class="flex h-[300px] flex-col">
+        <div class="min-h-0 flex-1"><EChart :option="workerOption" height="100%" /></div>
+        <p v-if="verdict.worker" class="chart-verdict">{{ verdict.worker }}</p>
+      </GlassCard>
+
+      <GlassCard variant="solid" title="材料库存价值" subtitle="按分类的库存金额" class="flex h-[300px] flex-col">
         <div class="min-h-0 flex-1"><EChart :option="materialOption" height="100%" /></div>
+        <p v-if="verdict.material" class="chart-verdict">{{ verdict.material }}</p>
       </GlassCard>
 
-      <GlassCard title="设备状态分布" class="h-[300px] flex flex-col">
+      <GlassCard variant="solid" title="设备状态分布" subtitle="按在册状态统计台数" class="flex h-[300px] flex-col">
         <div class="min-h-0 flex-1"><EChart :option="deviceOption" height="100%" /></div>
+        <p v-if="verdict.device" class="chart-verdict">{{ verdict.device }}</p>
       </GlassCard>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* 图下方的一句结论：比在图上堆标签更省地方，也更像人在跟你说话 */
+.chart-verdict {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 0.5px solid var(--color-glass-line);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-ink-2);
+}
+</style>

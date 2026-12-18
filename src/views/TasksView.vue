@@ -229,6 +229,77 @@ const PRIORITY_TONE = { high: 'risk', medium: 'warn', low: 'idle' } as const
 const statusOpt = (s: TaskStatus) => TASK_STATUS.find((o) => o.value === s) ?? TASK_STATUS[0]!
 const overdue = (t: Task) => t.status !== 'done' && isOverdue(t.dueDate)
 
+/* ----------------------------- 看板视图 ----------------------------- */
+/**
+ * 表格回答「有哪些任务」，看板回答「现在卡在哪一步」。
+ * 默认给看板：施工任务绝大多数时候是推进流程，不是查台账。
+ * 已取消不进列（放到表格里查），否则四列变五列，手机上一屏滑不完。
+ */
+const VIEW_KEY = 'projectos.tasks.view'
+const viewMode = ref<'board' | 'table'>((localStorage.getItem(VIEW_KEY) as 'board' | 'table') || 'board')
+watch(viewMode, (v) => {
+  try {
+    localStorage.setItem(VIEW_KEY, v)
+  } catch {
+    /* 隐私模式忽略 */
+  }
+})
+
+const BOARD_COLUMNS: { status: TaskStatus; label: string; color: string }[] = [
+  { status: 'todo', label: '未开始', color: '#8E8E93' },
+  { status: 'doing', label: '进行中', color: '#0A84FF' },
+  { status: 'paused', label: '暂停', color: '#FF9F0A' },
+  { status: 'done', label: '已完成', color: '#30D158' },
+]
+const board = computed(() =>
+  BOARD_COLUMNS.map((c) => ({ ...c, rows: filtered.value.filter((t) => t.status === c.status) })),
+)
+
+const dragId = ref('')
+const dropTarget = ref<TaskStatus | ''>('')
+
+function onDragStart(e: DragEvent, t: Task) {
+  if (!canManageTasks.value) return
+  dragId.value = t.id
+  dropTarget.value = ''
+  e.dataTransfer?.setData('text/plain', t.id)
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+}
+
+function onDragOver(status: TaskStatus) {
+  if (!canManageTasks.value || !dragId.value) return
+  dropTarget.value = status
+}
+
+async function onDrop(status: TaskStatus) {
+  const id = dragId.value
+  const target = dropTarget.value
+  dragId.value = ''
+  dropTarget.value = ''
+  if (!id || !target) return
+  const t = tasks.value.find((x) => x.id === id)
+  if (!t || t.status === status) return
+  await moveTask(t, status)
+}
+
+/** 拖拽与手机端下拉共用：改状态走同一条 taskService.update，留痕口径与表单编辑一致 */
+async function moveTask(t: Task, status: TaskStatus) {
+  if (!canManageTasks.value || t.status === status) return
+  try {
+    if (status === 'done') {
+      /* 走 setProgress：完成时自动写入实际完成日，甘特图「晚收工」才算得出来 */
+      await taskService.setProgress(t.id, 100)
+      if (t.status !== 'done') await taskService.update(t.id, { status: 'done' })
+    } else {
+      await taskService.update(t.id, { status })
+    }
+    toast.ok(`「${t.name}」已移到「${statusOpt(status).label}」`)
+    await load()
+  } catch (e) {
+    toast.err('修改状态失败', e instanceof Error ? e.message : undefined)
+  }
+}
+
 const STATUS_FILTER_OPTS = [{ value: '', label: '全部状态' }, ...TASK_STATUS.map((s) => ({ value: s.value, label: s.label }))]
 const PRIORITY_FILTER_OPTS = [{ value: '', label: '全部优先级' }, ...PRIORITY.map((s) => ({ value: s.value, label: s.label }))]
 const OVERDUE_OPTS = [
@@ -289,17 +360,29 @@ async function doExport() {
       </template>
     </PageHeader>
 
-    <GlassCard padding="sm" class="mb-3">
-      <!-- 搜索：手机占满一行 -->
-      <GlassInput
-        v-model="report.filterState.keyword"
-        size="sm"
-        type="search"
-        placeholder="搜索任务名 / 描述"
-        class="w-full sm:max-w-[280px]"
-      >
-        <template #icon><Search class="h-4 w-4" /></template>
-      </GlassInput>
+    <GlassCard variant="solid" padding="sm" class="mb-3">
+      <!-- 搜索 + 视图切换：看板推进 / 表格查账 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <GlassInput
+          v-model="report.filterState.keyword"
+          size="sm"
+          type="search"
+          placeholder="搜索任务名 / 描述"
+          class="w-full sm:max-w-[280px]"
+        >
+          <template #icon><Search class="h-4 w-4" /></template>
+        </GlassInput>
+        <div class="ml-auto shrink-0">
+          <GlassSegmented
+            v-model="viewMode"
+            :options="[
+              { value: 'board', label: '看板' },
+              { value: 'table', label: '表格' },
+            ]"
+            size="sm"
+          />
+        </div>
+      </div>
 
       <!-- 状态：手机用下拉，桌面用分段 -->
       <div class="mt-2 sm:hidden">
@@ -337,7 +420,82 @@ async function doExport() {
       <p class="mt-2 text-[12px] text-ink-3">共 <span class="t-num text-ink-2">{{ filtered.length }}</span> / {{ tasks.length }} 条</p>
     </GlassCard>
 
+    <!-- 看板：4 列，拖拽改状态；手机端横向滑动 + 卡片内下拉 -->
+    <div v-if="viewMode === 'board'" class="board no-scrollbar" aria-label="任务看板">
+      <section
+        v-for="c in board"
+        :key="c.status"
+        class="board-col"
+        :class="{ 'is-over': dropTarget === c.status }"
+        @dragover.prevent="onDragOver(c.status)"
+        @dragleave="dropTarget === c.status && (dropTarget = '')"
+        @drop.prevent="onDrop(c.status)"
+      >
+        <header class="board-col-head">
+          <i :style="{ background: c.color }" />
+          <strong>{{ c.label }}</strong>
+          <span class="t-num">{{ c.rows.length }}</span>
+        </header>
+
+        <div class="board-col-body">
+          <article
+            v-for="t in c.rows"
+            :key="t.id"
+            class="board-card"
+            :draggable="canManageTasks"
+            @dragstart="onDragStart($event, t)"
+            @dragend="dragId = ''; dropTarget = ''"
+            @click="openEdit(t)"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <p class="board-card-title">{{ t.name }}</p>
+              <span v-if="overdue(t)" class="board-flag">逾期</span>
+            </div>
+            <p class="board-card-proj">{{ projName(t.projectId) }}</p>
+
+            <div class="board-card-foot">
+              <GlassAvatar
+                :name="empName(t.ownerId)"
+                :hue="empOf(t.ownerId)?.avatarHue ?? 210"
+                :size="18"
+                :ring="false"
+              />
+              <span class="min-w-0 flex-1 truncate">{{ empName(t.ownerId) }}</span>
+              <span class="t-num" :class="overdue(t) ? 'text-risk' : ''">{{ (t.dueDate || '').slice(5) || '无截止' }}</span>
+            </div>
+
+            <div class="board-card-meta">
+              <GlassBadge
+                :label="labelOf(PRIORITY, t.priority) + '优先'"
+                :tone="PRIORITY_TONE[t.priority]"
+                size="xs"
+                :dot="false"
+              />
+              <span class="t-num">{{ t.progress }}%</span>
+            </div>
+
+            <!-- 手机没有拖拽：用下拉改状态，目标一致，只是操作方式不同 -->
+            <select
+              v-if="canManageTasks"
+              class="board-move"
+              :value="t.status"
+              :aria-label="`调整「${t.name}」的状态`"
+              @click.stop
+              @change="moveTask(t, ($event.target as HTMLSelectElement).value as TaskStatus)"
+            >
+              <option v-for="s in TASK_STATUS" :key="s.value" :value="s.value">{{ s.label }}</option>
+            </select>
+          </article>
+
+          <p v-if="!c.rows.length" class="board-empty">
+            {{ c.status === 'done' ? '还没有完成的任务' : '拖到这里' }}
+          </p>
+        </div>
+      </section>
+    </div>
+
     <CrudTable
+      v-else
       :error="loadError"
       @retry="load"
       :columns="columns"
@@ -542,3 +700,138 @@ async function doExport() {
     </GlassSheet>
   </div>
 </template>
+
+<style scoped>
+/* 看板：桌面四等分，手机横向滑动（每列 78vw，露出一截下一列，让人知道可以划） */
+.board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(232px, 78vw);
+  gap: 12px;
+  align-items: start;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+@media (min-width: 1024px) {
+  .board {
+    grid-auto-columns: minmax(0, 1fr);
+    overflow: visible;
+  }
+}
+.board-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 150px;
+  padding: 10px;
+  border: 0.5px solid transparent;
+  border-radius: 18px;
+  background: var(--color-nv-1);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+.board-col.is-over {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+.board-col-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 2px;
+}
+.board-col-head i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+.board-col-head strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-ink-1);
+}
+.board-col-head span {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--color-ink-3);
+}
+.board-col-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.board-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px 26px;
+  border: 0.5px solid var(--color-glass-line);
+  border-radius: 14px;
+  background: var(--color-bg-raise);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.board-card[draggable='true'] {
+  cursor: grab;
+}
+.board-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-float);
+}
+.board-card-title {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-ink-1);
+}
+.board-flag {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-risk) 16%, transparent);
+  font-size: 11px;
+  color: var(--color-risk);
+}
+.board-card-proj {
+  font-size: 11.5px;
+  color: var(--color-ink-3);
+}
+.board-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--color-ink-3);
+}
+.board-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--color-ink-3);
+}
+/* 底部状态下拉：透明底、无边框，只在需要时露出「这是一次可点的移动」 */
+.board-move {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  max-width: 92px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  color: var(--color-ink-4);
+  cursor: pointer;
+  text-align: right;
+}
+.board-move:hover {
+  color: var(--color-accent);
+}
+.board-empty {
+  padding: 18px 4px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--color-ink-4);
+}
+</style>

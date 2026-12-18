@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue'
 import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassField from '@/components/glass/GlassField.vue'
+import GlassSwitch from '@/components/glass/GlassSwitch.vue'
 import { TASK_STATUS, PRIORITY } from '@/constants'
 import { useLookups } from '@/composables/useLookups'
 import { useFormValidation, required } from '@/composables/useFormValidation'
@@ -133,6 +134,13 @@ defineExpose({ validate })
         class="h-10.5 w-full accent-[#0A84FF]"
         @input="patch('progress', Number(($event.target as HTMLInputElement).value))"
       />
+    </GlassField>
+
+    <GlassField label="里程碑" hint="甘特图上显示为菱形标记，用于「材料到场 / 隐蔽验收」这类节点">
+      <div class="flex items-center gap-2.5">
+        <GlassSwitch :model-value="!!form.milestone" @update:model-value="patch('milestone', $event)" />
+        <span class="text-[12px] text-ink-3">{{ form.milestone ? '是里程碑节点' : '普通任务' }}</span>
+      </div>
     </GlassField>
 
     <GlassField label="参与人员" :span="2">

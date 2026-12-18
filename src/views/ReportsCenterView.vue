@@ -34,6 +34,10 @@ import {
 
 const router = useRouter()
 
+/** 被「数据中心」以页签形式嵌入时，页头由外壳提供，这里不再重复渲染 */
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
+void props
+
 interface ReportCard {
   title: string
   desc: string
@@ -182,10 +186,10 @@ const summary = computed(() => ({
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="报表中心" subtitle="多维筛选 + Excel 导出 · 一键导出当前筛选结果到 xlsx">
+    <PageHeader v-if="!embedded" title="报表中心" subtitle="多维筛选 + Excel 导出 · 一键导出当前筛选结果到 xlsx">
       <template #actions>
-        <GlassButton variant="secondary" size="sm" @click="router.push('/analytics')">
-          高级图表分析
+        <GlassButton variant="secondary" size="sm" @click="router.push('/data-center?tab=charts')">
+          图表分析
         </GlassButton>
       </template>
     </PageHeader>
@@ -193,7 +197,7 @@ const summary = computed(() => ({
     <BiFilterPanel class="mb-3" />
 
     <!-- 概览 -->
-    <GlassCard padding="sm" class="mb-3">
+    <GlassCard variant="solid" padding="sm" class="mb-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p class="text-[13px] text-ink-2">
@@ -209,7 +213,7 @@ const summary = computed(() => ({
 
     <!-- 骨架按卡片形状铺满，才不会看起来像"页面没加载出来"的几条灰条 -->
     <div v-if="loading" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true" aria-label="正在统计报表">
-      <GlassCard v-for="i in 8" :key="i" padding="md">
+      <GlassCard variant="solid" v-for="i in 8" :key="i" padding="md">
         <div class="flex items-center gap-2.5">
           <div class="h-10 w-10 shrink-0 rounded-[14px] bg-nv-3" />
           <div class="min-w-0 flex-1"><GlassSkeleton :lines="2" :height="12" /></div>
@@ -219,7 +223,7 @@ const summary = computed(() => ({
     </div>
 
     <div v-else class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      <GlassCard
+      <GlassCard variant="solid"
         v-for="c in cards"
         :key="c.title"
         padding="md"
@@ -255,7 +259,7 @@ const summary = computed(() => ({
     </div>
 
     <!-- 导出规范说明 -->
-    <GlassCard padding="md" class="mt-4">
+    <GlassCard variant="solid" padding="md" class="mt-4">
       <h3 class="text-[13.5px] font-semibold text-ink-1">导出规范</h3>
       <ul class="mt-2 space-y-1.5 text-[12.5px] text-ink-3">
         <li><strong class="text-ink-2">文件名</strong> · <code class="t-num">{报表名}_YYYYMMDD_HHmm.xlsx</code>（含日期+时分）</li>

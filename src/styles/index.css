@@ -1043,3 +1043,73 @@ tbody tr:focus-visible {
 .overflow-x-auto > table td {
   white-space: nowrap;
 }
+
+/* ============================================================
+   设计刻度（P2-1）：只保留这几档，散落的 magic number 往这里收。
+   变量名前缀 ds-（design scale），避免和 Tailwind 的 --text-* / --radius-* 撞车。
+   ============================================================ */
+:root {
+  /* 间距：4 / 8 / 12 / 16 / 20 / 24 —— 不再出现 7px、13px、18px 这类中间值 */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+
+  /* 字号：11 辅助 / 12 次要 / 13 正文 / 14 强调 / 16 小标题 / 20 数字 / 28 主数字 */
+  --ds-font-micro: 11px;
+  --ds-font-meta: 12px;
+  --ds-font-body: 13px;
+  --ds-font-em: 14px;
+  --ds-font-sub: 16px;
+  --ds-font-num: 20px;
+  --ds-font-hero: 28px;
+
+  /* 图标：只允许三档 */
+  --ds-icon-sm: 14px;
+  --ds-icon-md: 16px;
+  --ds-icon-lg: 20px;
+}
+
+/* ---- 语义文字样式：同一层级全站一个字号，别再各页面自己定 ---- */
+.t-meta {
+  font-size: var(--ds-font-meta);
+  line-height: 1.45;
+  color: var(--color-ink-3);
+}
+.t-label {
+  font-size: var(--ds-font-micro);
+  line-height: 1.4;
+  color: var(--color-ink-4);
+  letter-spacing: 0.01em;
+}
+.t-value {
+  font-family: var(--font-number);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--ds-font-num);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--color-ink-1);
+}
+
+/* ============================================================
+   实底表面（P2-2）：玻璃只留 1–2 块给主角，其余用这个。
+   和 .glass 的区别：不模糊背景、不折射、只有一层极淡的底色 + 半像素边。
+   ============================================================ */
+.surface {
+  position: relative;
+  background: var(--color-bg-raise);
+  border: 0.5px solid var(--color-glass-line);
+  box-shadow: var(--shadow-glass);
+}
+:root[data-theme='dark'] .surface {
+  background: #1c1c1e;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+/* 更轻的一档：不投影，只靠底色分层，用于页面内的次级容器 */
+.surface-flat {
+  background: var(--color-nv-1);
+  border: 0.5px solid transparent;
+}

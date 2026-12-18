@@ -23,7 +23,6 @@ import { FileText,
   Receipt,
   Settings,
   ShieldAlert,
-  ShoppingCart,
   Users,
   Wallet,
   Wrench,
@@ -59,8 +58,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: '工作台', to: '/', icon: LayoutDashboard, perm: 'dashboard' },
       { label: '待办中心', to: '/todos', icon: Bell, badgeKey: 'todos', perm: 'todo' },
-      { label: '报表中心', to: '/reports-center', icon: BarChart3, perm: 'reportsCenter' },
-      { label: '图表分析', to: '/analytics', icon: BarChart3, perm: 'analytics' },
+      // 报表中心 + 图表分析合并：同一件事（看数）不再占两个入口，页内用页签切
+      { label: '数据中心', to: '/data-center', icon: BarChart3, perm: 'reportsCenter' },
     ],
   },
   {
@@ -72,7 +71,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: '施工任务', to: '/tasks', icon: ListChecks, perm: 'task' },
       { label: '进度甘特', to: '/schedule', icon: CalendarClock, perm: 'task' },
       { label: '员工日报', to: '/reports', icon: ClipboardList, perm: 'report' },
-      { label: '签到打卡', to: '/checkin', icon: MapPin, perm: 'report' },
     ],
   },
   {
@@ -106,7 +104,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: '客户管理', to: '/customers', icon: Building2, perm: 'customer' },
       { label: '报价与计件', to: '/quotes', icon: FileText, perm: 'contract' },
       { label: '合同回款', to: '/contracts', icon: FileSignature, perm: 'contract' },
-      { label: '采购管理', to: '/inventory?tab=purchases', icon: ShoppingCart, perm: 'purchase' },
+      // 采购不再是独立入口：统一走「库存中心 · 采购与应付」页签（/purchases 仍重定向）
       { label: '项目成本', to: '/costs', icon: Wallet, perm: 'cost' },
       { label: '结算台账', to: '/settlement', icon: Receipt, perm: 'settlement' },
       { label: '分包用工', to: '/labor', icon: HardHat, perm: 'settlement' },
@@ -127,6 +125,8 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: Users,
     items: [
       { label: '人员管理', to: '/employees', icon: Users, perm: 'employee' },
+      // 签到属于「人到岗」的组织动作，放回组织与协作，和日报分开
+      { label: '签到打卡', to: '/checkin', icon: MapPin, perm: 'report' },
       { label: '联系人', to: '/contacts', icon: Phone, perm: 'contact' },
       { label: '操作留痕', to: '/audit', icon: History, perm: 'settings' },
     ],

@@ -11,9 +11,14 @@ withDefaults(
     press?: boolean
     /** 强调光晕（用于核心卡片） */
     glow?: 'none' | 'accent' | 'violet' | 'teal' | 'risk'
+    /**
+     * 表面材质：glass 液态玻璃（只留给一屏的主角），solid 实底细边（默认给信息卡）。
+     * 一屏铺满玻璃 = 每块都在抢注意力，等于没有主角。
+     */
+    variant?: 'glass' | 'solid'
     renderAs?: 'div' | 'section' | 'article' | 'li'
   }>(),
-  { radius: 'xl', padding: 'md', hover: false, press: false, glow: 'none', renderAs: 'div' },
+  { radius: 'xl', padding: 'md', hover: false, press: false, glow: 'none', variant: 'glass', renderAs: 'div' },
 )
 
 const PAD = {
@@ -44,8 +49,8 @@ const GLOW = {
 <template>
   <component
     :is="renderAs"
-    class="glass relative overflow-hidden"
-    :class="[RADIUS[radius], PAD[padding], hover && 'glass-hover', press && 'glass-press', GLOW[glow]]"
+    class="relative overflow-hidden"
+    :class="[variant === 'solid' ? 'surface' : 'glass', RADIUS[radius], PAD[padding], hover && 'glass-hover', press && 'glass-press', GLOW[glow]]"
   >
     <header v-if="title || $slots.header || $slots.action" class="mb-4 flex items-start justify-between gap-3">
       <div class="min-w-0">

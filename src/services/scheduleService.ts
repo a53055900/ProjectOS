@@ -43,6 +43,10 @@ export interface GanttBar {
   overdue: boolean
   /** 延后开始（start < today）但还没结束 → 用条纹表示"该动工了" */
   dueToStart: boolean
+  /** 实际完成日（由进度到 100 自动写入） */
+  actualEnd?: string
+  /** 实际完成比计划结束晚几天（>0 才画斜纹尾巴）；已完成才有值 */
+  lateDays: number
 }
 
 export interface GanttGroup {
@@ -220,6 +224,12 @@ export function buildSchedule(input: BuildScheduleInput): ScheduleModel {
         milestone: Boolean(t.milestone),
         overdue: isOverdue,
         dueToStart: t.status === 'todo' && dayjs(s.start).isBefore(dayjs(today), 'day'),
+        actualEnd: t.actualEndDate,
+        // 只对「已完成且有实际完成日」算晚收工天数：计划结束到实际结束之间的差值
+        lateDays:
+          t.actualEndDate && t.status === 'done'
+            ? Math.max(0, dayjs(t.actualEndDate).diff(dayjs(s.end), 'day'))
+            : 0,
       })
     }
 

@@ -157,6 +157,18 @@ function barStyle(b: { offsetDays: number; spanDays: number }) {
   return { left: `${left}px`, width: `${width}px` }
 }
 
+/**
+ * 晚收工尾巴：任务已完成，但实际完成日比计划结束晚 → 在计划条右端再画一段斜纹。
+ * 只看条形长度分不出「按计划收工」和「拖了十天」，这一段就是差别的可视化。
+ */
+function lateTailStyle(b: { offsetDays: number; spanDays: number; lateDays: number }) {
+  const limit = totalWidth.value
+  const left = Math.min((b.offsetDays + b.spanDays) * dayWidth.value, Math.max(limit - 4, 0))
+  const width = Math.max(Math.min(b.lateDays * dayWidth.value, limit - left), 0)
+  if (width <= 0) return { display: 'none' }
+  return { left: `${left}px`, width: `${width}px` }
+}
+
 function barClass(b: { status: string; overdue: boolean; dueToStart: boolean }) {
   if (b.overdue) return 'is-overdue'
   if (b.status === 'done') return 'is-done'
@@ -305,13 +317,20 @@ function goProject(id: string) {
                     class="bar"
                     :class="barClass(b)"
                     :style="barStyle(b)"
-                    :title="`${b.name}\n${b.ownerName} · ${STATUS_TEXT[b.status] ?? ''}\n${b.start} → ${b.end}（${b.spanDays} 天）`"
+                    :title="`${b.name}\n${b.ownerName} · ${STATUS_TEXT[b.status] ?? ''}\n${b.start} → ${b.end}（${b.spanDays} 天）${b.actualEnd ? `\n实际完成 ${b.actualEnd}${b.lateDays > 0 ? `（晚 ${b.lateDays} 天）` : ''}` : ''}`"
                     @click="goProject(g.projectId)"
                   >
                     <span v-if="b.milestone" class="milestone" />
                     <span class="bar-fill" :style="{ width: `${b.progress}%` }" />
                     <span v-if="b.spanDays * dayWidth >= 46" class="bar-text">{{ b.progress }}%</span>
                   </div>
+                  <!-- 晚收工：实际完成日晚于计划结束，条尾补一段斜纹，长度 = 拖了几天 -->
+                  <span
+                    v-if="b.lateDays > 0"
+                    class="late-tail"
+                    :style="lateTailStyle(b)"
+                    :title="`实际 ${b.actualEnd} 完成，比计划晚 ${b.lateDays} 天`"
+                  />
                 </div>
               </div>
             </template>
@@ -328,7 +347,8 @@ function goProject(id: string) {
         <span class="flex items-center gap-1"><i class="lg lg-late" />该动工未动</span>
         <span class="flex items-center gap-1"><i class="lg lg-done" />已完成</span>
         <span class="flex items-center gap-1"><i class="lg lg-risk" />逾期</span>
-        <span class="ml-auto hidden sm:inline">红点 = 人员时间冲突 · 竖线 = 今天</span>
+        <span class="flex items-center gap-1"><i class="lg lg-late-tail" />晚收工</span>
+        <span class="ml-auto hidden sm:inline">红点 = 人员时间冲突 · 竖线 = 今天 · 斜纹 = 实际晚于计划</span>
       </div>
     </GlassCard>
 
@@ -566,6 +586,21 @@ function goProject(id: string) {
 .lg-late { background: rgba(255, 159, 10, 0.85); }
 .lg-done { background: rgba(48, 209, 88, 0.72); }
 .lg-risk { background: rgba(255, 69, 58, 0.85); }
+.lg-late-tail {
+  background: repeating-linear-gradient(115deg, rgba(255, 69, 58, 0.55) 0 4px, rgba(255, 69, 58, 0.16) 4px 8px);
+}
+
+/* 晚收工尾巴：贴着计划条右端，不抢戏但能一眼看出"这条拖了" */
+.late-tail {
+  position: absolute;
+  top: 50%;
+  height: 9px;
+  transform: translateY(-50%);
+  border-radius: 0 3px 3px 0;
+  background: repeating-linear-gradient(115deg, rgba(255, 69, 58, 0.55) 0 4px, rgba(255, 69, 58, 0.18) 4px 8px);
+  pointer-events: auto;
+  z-index: 1;
+}
 
 .conflict-row {
   display: flex;

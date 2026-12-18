@@ -5,7 +5,6 @@ import { useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ProjectSwitcher from '@/components/common/ProjectSwitcher.vue'
 import GlassCard from '@/components/glass/GlassCard.vue'
-import GlassStat from '@/components/glass/GlassStat.vue'
 import GlassProgress from '@/components/glass/GlassProgress.vue'
 import GlassBadge from '@/components/glass/GlassBadge.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
@@ -25,7 +24,7 @@ import { useLoad } from '@/composables/useLoad'
 import { useDashboardRefresh } from '@/composables/useAutoRefresh'
 import { setHideDemo } from '@/utils/demoData'
 import { fmtDate, money, relativeDay } from '@/utils'
-import { PRIORITY, PROJECT_STATUS, labelOf, type Option } from '@/constants'
+import { PROJECT_STATUS, type Option } from '@/constants'
 import type { DailyReport, ProjectStatus, TodoItem } from '@/models'
 import {
   ArrowRight,
@@ -33,8 +32,6 @@ import {
   Camera,
   ClipboardCheck,
   ClipboardList,
-  Cpu,
-  FolderKanban,
   HardHat,
   LayoutDashboard,
   ListChecks,
@@ -46,6 +43,8 @@ import {
 
 const app = useAppStore()
 const router = useRouter()
+/* 权限解构放在最前面：Hero / 指标带等 computed 会用到，后置声明会触发 TDZ */
+const { canView, role } = usePermission()
 const { empName, projName } = useLookups()
 
 const data = ref<DashboardData | null>(null)
@@ -80,16 +79,6 @@ const statusOpt = computed(
   () => PROJECT_STATUS.find((s: Option<ProjectStatus>) => s.value === project.value?.status) ?? PROJECT_STATUS[0]!,
 )
 const remain = computed(() => (project.value ? projectService.remainDays(project.value) : null))
-
-const stats = computed(() => {
-  const d = data.value
-  return [
-    { label: '项目总数', value: d?.stats.total ?? 0, unit: '个', hint: canView('cost') ? `合同总额 ${money(d?.stats.totalAmount ?? 0, true)}` : '在建与待开工', tone: 'accent' as const, icon: FolderKanban, spark: d?.spark.projects },
-    { label: '施工中', value: d?.stats.building ?? 0, unit: '个', hint: '正在现场作业', tone: 'teal' as const, icon: HardHat, spark: undefined },
-    { label: '待验收', value: d?.stats.accepting ?? 0, unit: '个', hint: '等待甲方确认', tone: 'violet' as const, icon: ClipboardCheck, spark: undefined },
-    { label: '延期项目', value: d?.stats.delayed ?? 0, unit: '个', hint: (d?.stats.delayed ?? 0) > 0 ? '需要关注' : '无延期风险', tone: (d?.stats.delayed ?? 0) > 0 ? ('risk' as const) : ('ok' as const), icon: CalendarClock, spark: undefined },
-  ]
-})
 
 /* ---------- 预警带：首屏先回答「今天要不要动手」 ---------- */
 const alertTiles = computed(() => {
@@ -235,16 +224,65 @@ const todayCards = computed(() => {
   ]
 })
 
+/* 快捷操作收敛到 6 个：和「快捷新增」保持同一套，避免两个入口两套清单 */
 const QUICK = [
   { label: '新增任务', icon: ListChecks, to: '/tasks?new=1', color: '#0A84FF' },
   { label: '填写日报', icon: ClipboardList, to: '/reports?new=1', color: '#30D158' },
+  { label: '现场拍照', icon: Camera, to: '/photos?new=1', color: '#FF9F0A' },
   { label: '材料入库', icon: PackagePlus, to: '/inventory?new=in', color: '#40C8E0' },
-  { label: '材料出库', icon: Truck, to: '/inventory?new=out', color: '#FF9F0A' },
-  { label: '新增设备', icon: Cpu, to: '/devices?new=1', color: '#BF5AF2' },
-  { label: '借用工具', icon: Wrench, to: '/tools?new=borrow', color: '#5E5CE6' },
+  { label: '材料出库', icon: Truck, to: '/inventory?new=out', color: '#FF6B35' },
   { label: '提交问题', icon: TriangleAlert, to: '/issues?new=1', color: '#FF453A' },
-  { label: '上传照片', icon: Camera, to: '/photos?new=1', color: '#FF375F' },
 ]
+
+/* ---------- Hero：一屏一个主角 ---------- */
+/** 进度环用 conic-gradient 画：为画一个圈引图表库不划算 */
+const ringStyle = computed(() => {
+  const p = Math.max(0, Math.min(100, project.value?.progress ?? 0))
+  return { background: `conic-gradient(var(--color-accent) ${p * 3.6}deg, var(--color-nv-3) 0deg)` }
+})
+
+/** Hero 里只放三笔钱：合同额、已回款、未收 —— 这三笔决定一个项目算不算赚钱 */
+const heroMoney = computed(() => {
+  const f = data.value?.finance
+  if (!f) return []
+  return [
+    { label: '合同额', value: money(f.contract, true), cls: 'text-ink-1' },
+    { label: '已回款', value: money(f.received, true), cls: 'text-accent' },
+    { label: '未收', value: money(f.receivable, true), cls: 'text-warn' },
+  ]
+})
+
+/** 看不到成本模块的人（一线员工）在 Hero 里改看工期，不看钱 */
+const showMoney = computed(() => canView('cost') && heroMoney.value.length > 0)
+
+/** 今天要处理的事：经营预警在前（更急），待办在后，最多 4 条 */
+const heroTasks = computed(() => {
+  const out: { key: string; title: string; desc: string; to: string; tone: 'risk' | 'warn' | 'accent' }[] = []
+  for (const a of alertTiles.value) {
+    out.push({ key: 'alert-' + a.key, title: `${a.label} ${a.count}`, desc: a.desc, to: a.to, tone: a.key === 'pay' ? 'risk' : a.key === 'stock' ? 'warn' : 'accent' })
+  }
+  for (const t of todos.value) {
+    out.push({ key: t.id, title: t.title, desc: t.desc ?? '', to: t.route || '/todos', tone: t.priority === 'high' ? 'risk' : 'accent' })
+  }
+  return out.slice(0, 4)
+})
+
+/** 公司级指标带：一行读完，不再铺 4 张等权卡片 */
+const companyLine = computed(() => {
+  const d = data.value
+  const trend = d?.paymentTrend ?? []
+  return [
+    { label: '在施项目', value: String(d?.stats.building ?? 0), unit: '个', to: '/projects' },
+    { label: '待验收', value: String(d?.stats.accepting ?? 0), unit: '个', to: '/acceptance' },
+    { label: '延期', value: String(d?.stats.delayed ?? 0), unit: '个', to: '/delays' },
+    {
+      label: '本月实收',
+      value: money(trend.length ? (trend[trend.length - 1]?.actual ?? 0) : 0, true),
+      unit: '',
+      to: '/contracts',
+    },
+  ]
+})
 
 /* 页内页签：只做锚点跳转，不改变数据口径，切页签不会误导「筛选了数据」 */
 const TABS = computed(() => [
@@ -313,32 +351,6 @@ const trendOption = computed(() => {
 
 
 /* ---------- 成本完整度：利润可信度约束 ---------- */
-const { canView, canEdit, role } = usePermission()
-const fieldLinks = computed(() => [
-  { label:'填写日报', to:'/reports?new=1', icon:ClipboardList, show:canEdit('report') },
-  { label:'施工任务', to:'/tasks', icon:ListChecks, show:canView('task') },
-  { label:'库存中心', to:'/inventory', icon:PackagePlus, show:canView('material') },
-  { label:'提交问题', to:'/issues?new=1', icon:TriangleAlert, show:canEdit('issue') },
-].filter(a=>a.show))
-const modes = computed(() => [
-  { id:'site',label:'施工现场',links:fieldLinks.value },
-  { id:'stock',label:'采购仓库',links:[
-    {label:'采购入库',to:'/inventory?new=in',icon:PackagePlus,show:canEdit('material')},
-    {label:'调拨到项目',to:'/inventory?new=transfer',icon:Truck,show:canEdit('material')},
-    {label:'设备台账',to:'/inventory?tab=devices',icon:Cpu,show:canView('material') && canView('device')},
-  ].filter(a=>a.show) },
-  { id:'finance',label:'财务经营',links:[
-    {label:'合同回款',to:'/contracts',icon:ClipboardList,show:canView('contract')},
-    {label:'采购与应付',to:'/inventory?tab=purchases',icon:Truck,show:canView('purchase')&&canView('material')},
-    {label:'项目成本',to:'/costs',icon:ListChecks,show:canView('cost')},
-    {label:'结算台账',to:'/settlement',icon:FolderKanban,show:canView('settlement')},
-  ].filter(a=>a.show) },
-].filter(m=>m.links.length))
-const modeKey = 'projectos.shortcuts.' + sessionStorage.getItem('projectos.server.workspace') + '.' + role.value
-const pickedMode = ref(sessionStorage.getItem(modeKey) || 'site')
-const currentMode = computed(()=>modes.value.find(m=>m.id===pickedMode.value)?.id || modes.value[0]?.id)
-const activeLinks = computed(()=>modes.value.find(m=>m.id===currentMode.value)?.links || [])
-function chooseMode(id:string) { pickedMode.value=id;sessionStorage.setItem(modeKey,id) }
 const confirmKey = computed(() => `projectos.cost.confirm.${new Date().toISOString().slice(0, 10)}`)
 const marginWarnOpen = ref(false)
 const costCovered = computed(() => data.value?.finance.covered ?? 0)
@@ -387,27 +399,6 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       :icon="LayoutDashboard"
     />
 
-    <section class="work-launch" aria-label="当前项目与常用操作">
-      <div class="work-scope">
-        <div class="lg:hidden"><ProjectSwitcher /></div>
-        <strong class="hidden min-w-0 truncate lg:block">{{project?.name || '请选择项目'}}</strong>
-        <span v-if="project" class="work-percent">进度 {{project.progress ?? 0}}%</span>
-        <button v-if="project" type="button" @click="router.push('/projects/'+project.id)">项目详情 →</button>
-      </div>
-      <div class="work-modes" role="group" aria-label="切换快捷操作">
-        <button v-for="mode in modes" :key="mode.id" type="button" :aria-pressed="mode.id===currentMode" @click="chooseMode(mode.id)">{{mode.label}}</button>
-      </div>
-      <nav class="field-actions home-links" aria-label="常用操作" :style="{'--items':activeLinks.length}">
-        <button v-for="a in activeLinks" type="button" :key="a.to" @click="router.push(a.to)">
-          <component :is="a.icon" :size="20" class="text-accent" />{{ a.label }}
-        </button>
-      </nav>
-    </section>
-    <section v-if="!loading && !error && canView('todo')" class="work-inbox">
-      <header><strong>待我处理 · 全部项目</strong><button @click="router.push('/todos')">全部待办（{{todos.length}}） →</button></header>
-      <button v-for="item in todos.slice(0,4)" :key="item.id" class="inbox-row" @click="router.push(item.route || '/todos')"><span>{{labelOf(PRIORITY,item.priority)}}</span><strong>{{item.title}}</strong><small>{{item.desc}}</small><span>›</span></button>
-      <p v-if="!todos.length" class="py-2 text-sm text-ink-3">目前没有待办事项</p>
-    </section>
     <div class="jump-links no-scrollbar -mt-1 mb-2 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full bg-nv-2/70 p-1 pr-2">
       <button
         v-for="t in TABS" :aria-controls="t.id" :aria-current="activeTab === t.id ? 'location' : undefined"
@@ -426,10 +417,10 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
     </div>
 
     <div v-if="loading" class="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <GlassCard v-for="i in 4" :key="i"><GlassSkeleton :lines="3" /></GlassCard>
+      <GlassCard variant="solid" v-for="i in 4" :key="i"><GlassSkeleton :lines="3" /></GlassCard>
     </div>
 
-    <GlassCard v-else-if="error" class="mt-3">
+    <GlassCard variant="solid" v-else-if="error" class="mt-3">
       <div class="flex flex-col items-center gap-3 py-10 text-center">
         <TriangleAlert class="h-8 w-8 text-risk" />
         <p class="text-[13px] text-ink-2">加载失败：{{ error }}</p>
@@ -438,6 +429,114 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
     </GlassCard>
 
     <template v-else>
+      <!-- Hero：这一屏的主角是「当前项目 + 今天要处理的事」 -->
+      <section id="sec-overview" class="dash-hero">
+        <div class="glass hero-main">
+          <div class="mb-2 flex flex-wrap items-center gap-2">
+            <div class="lg:hidden"><ProjectSwitcher /></div>
+            <GlassBadge :label="statusOpt.label" :tone="statusOpt.tone" />
+            <span v-if="project?.code" class="t-num text-ink-3 text-[var(--ds-font-meta)]">{{ project.code }}</span>
+          </div>
+
+          <h2 class="hero-title">{{ project?.name ?? '还没有选择项目' }}</h2>
+          <p class="hero-sub">
+            {{ [project?.customer, project?.address].filter(Boolean).join(' · ') || '从左上角切换项目，或去项目管理新建一个' }}
+          </p>
+
+          <div class="hero-figures">
+            <div class="hero-ring" :style="ringStyle" :aria-label="`总进度 ${project?.progress ?? 0}%`">
+              <span class="hero-ring-in">
+                <b class="t-num">{{ project?.progress ?? 0 }}</b><i>%</i>
+              </span>
+            </div>
+            <div v-if="showMoney" class="hero-money">
+              <button
+                v-for="m in heroMoney"
+                :key="m.label"
+                type="button"
+                class="hero-money-item"
+                @click="router.push('/contracts')"
+              >
+                <span class="t-label">{{ m.label }}</span>
+                <strong class="t-num" :class="m.cls">{{ m.value }}</strong>
+              </button>
+            </div>
+            <div v-else class="hero-money">
+              <div class="hero-money-item">
+                <span class="t-label">剩余工期</span>
+                <strong
+                  class="t-num"
+                  :class="(remain ?? 0) < 0 ? 'text-risk' : (remain ?? 0) < 15 ? 'text-warn' : 'text-ink-1'"
+                >
+                  {{ remain === null ? '—' : remain < 0 ? `超期 ${Math.abs(remain)} 天` : `${remain} 天` }}
+                </strong>
+              </div>
+              <div class="hero-money-item">
+                <span class="t-label">阶段</span>
+                <strong class="text-ink-1">{{ (project?.phases ?? []).length ? `${project!.phases.filter((p) => p.progress >= 100).length}/${project!.phases.length}` : '—' }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="showMoney" class="hero-facts">
+            <div><span class="t-label">计划开始</span><b class="t-num">{{ fmtDate(project?.startDate) }}</b></div>
+            <div><span class="t-label">计划结束</span><b class="t-num" :class="(remain ?? 0) < 0 ? 'text-risk' : ''">{{ fmtDate(project?.endDate) }}</b></div>
+            <div>
+              <span class="t-label">剩余</span>
+              <b class="t-num" :class="(remain ?? 0) < 0 ? 'text-risk' : (remain ?? 0) < 15 ? 'text-warn' : ''">
+                {{ remain === null ? '—' : remain < 0 ? `超期 ${Math.abs(remain)} 天` : `${remain} 天` }}
+              </b>
+            </div>
+            <div><span class="t-label">负责人</span><b class="truncate">{{ empName(project?.ownerId) }}</b></div>
+          </div>
+
+          <div v-if="(project?.phases ?? []).length" class="hero-phases">
+            <div v-for="ph in project?.phases ?? []" :key="ph.id">
+              <GlassProgress :value="ph.progress" size="thin" :label="ph.name" show-value />
+            </div>
+          </div>
+
+          <div class="hero-actions">
+            <button
+              type="button"
+              class="hero-btn hero-btn--primary"
+              :disabled="!project"
+              @click="project && router.push('/projects/' + project.id)"
+            >
+              进入项目
+              <ArrowRight class="h-3.5 w-3.5" />
+            </button>
+            <button type="button" class="hero-btn" @click="router.push('/tasks?new=1')">新增任务</button>
+            <button v-if="canView('report')" type="button" class="hero-btn" @click="router.push('/reports?new=1')">填日报</button>
+            <button v-if="project" type="button" class="hero-btn" @click="router.push('/schedule')">看甘特</button>
+          </div>
+        </div>
+
+        <aside class="surface hero-side">
+          <header class="hero-side-head">
+            <strong>今天要处理</strong>
+            <button v-if="canView('todo')" type="button" @click="router.push('/todos')">全部 {{ todos.length }} →</button>
+          </header>
+          <button v-for="t in heroTasks" :key="t.key" type="button" class="hero-task" @click="router.push(t.to)">
+            <i class="hero-dot" :class="'is-' + t.tone" />
+            <span class="min-w-0 flex-1 text-left">
+              <b class="block truncate">{{ t.title }}</b>
+              <small class="block truncate">{{ t.desc }}</small>
+            </span>
+            <ArrowRight class="h-3.5 w-3.5 shrink-0 text-ink-4" />
+          </button>
+          <p v-if="!heroTasks.length" class="hero-empty">今天没有待处理事项，经营无预警</p>
+        </aside>
+      </section>
+
+      <!-- 公司级指标带：一行数字，取代原来的 4 张等权卡片 -->
+      <div class="company-line">
+        <button v-for="c in companyLine" :key="c.label" type="button" @click="router.push(c.to)">
+          <span class="t-label">{{ c.label }}</span>
+          <strong class="t-num">{{ c.value }}<i v-if="c.unit">{{ c.unit }}</i></strong>
+        </button>
+      </div>
+
       <div
         v-if="demoProjects > 0"
         class="mb-3 rounded-[14px] border px-3.5 py-2.5 text-[12px] leading-relaxed sm:flex sm:items-center sm:gap-3"
@@ -483,129 +582,11 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
         </div>
       </div>
 
-      <!-- 0. 预警带：有就置顶，没事不占地方 -->
-      <section v-if="alertTiles.length" class="mb-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="经营预警">
-        <button
-          v-for="a in alertTiles"
-          :key="a.key"
-          type="button"
-          class="focus-ring group flex items-center gap-2.5 rounded-[14px] border px-3 py-2.5 text-left transition-colors hover:brightness-105"
-          :class="a.cls"
-          @click="router.push(a.to)"
-        >
-          <component :is="a.icon" class="h-4 w-4 shrink-0" :stroke-width="1.9" />
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-[12.5px] font-medium">{{ a.label }} <span class="t-num">{{ a.count }}</span></span>
-            <span class="mt-0.5 block truncate text-[11.5px] opacity-80">{{ a.desc }}</span>
-          </span>
-          <span class="shrink-0 text-[11.5px] opacity-70 group-hover:opacity-100">{{ a.action }} ›</span>
-        </button>
-      </section>
-      <p v-else class="mb-3 flex items-center gap-2 rounded-[14px] border border-ok/30 bg-ok/8 px-3 py-2 text-[12px] text-ok">
-        <span class="grid h-4 w-4 place-items-center rounded-full bg-ok/15">✓</span>
-        经营无异常：无逾期回款、无 30 天内到期合同、无待审批单据、无低于安全库存
-      </p>
 
-      <!-- 1. 核心统计 -->
-      <section id="sec-overview" class="scroll-mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <GlassStat
-          v-for="s in stats"
-          :key="s.label"
-          :label="s.label"
-          :value="s.value"
-          :unit="s.unit"
-          :hint="s.hint"
-          :tone="s.tone"
-          :icon="s.icon"
-          :spark="s.spark"
-          :quiet="Number(s.value) === 0"
-        />
-      </section>
-
-      <!-- 2. 当前项目 + 今日工作 -->
+      <!-- 现场执行：今日工作的六个格子（项目主信息已在 Hero 里，这里不重复） -->
       <section id="sec-today" class="mt-3 scroll-mt-4 space-y-3">
-        <GlassCard glow="accent" padding="lg">
-          <template #header>
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <GlassBadge :label="statusOpt.label" :tone="statusOpt.tone" />
-                  <span class="t-num text-[12px] text-ink-3">{{ project?.code }}</span>
-                </div>
-                <h2 class="t-display mt-2 text-[20px] font-semibold text-ink-1">{{ project?.name ?? '暂无项目' }}</h2>
-                <p class="mt-0.5 text-[12.5px] text-ink-3">{{ [project?.customer,project?.address].filter(Boolean).join(' · ') }}</p>
-              </div>
-              <button
-                type="button"
-                class="focus-ring group inline-flex items-center gap-1 rounded-full bg-nv-4 px-3 py-1.5 text-[12px] text-ink-2 transition-colors hover:bg-nv-5 hover:text-ink-1"
-                @click="router.push(`/projects/${project?.id}`)"
-              >
-                项目详情
-                <ArrowRight class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-              </button>
-            </div>
-          </template>
-
-          <div class="mb-5">
-            <div class="mb-2 flex items-end justify-between">
-              <span class="text-[12.5px] text-ink-3">总体进度</span>
-              <span class="t-num t-display text-[30px] font-semibold leading-none text-ink-1">
-                {{ project?.progress ?? 0 }}<span class="text-[15px] text-ink-3">%</span>
-              </span>
-            </div>
-            <GlassProgress :value="project?.progress ?? 0" size="lg" tone="accent" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div class="rounded-[16px] bg-nv-1 p-3">
-              <p class="flex items-center gap-1.5 text-[12px] text-ink-3">
-                <CalendarClock class="h-3.5 w-3.5" />计划开始
-              </p>
-              <p class="t-num mt-1 text-[14px] text-ink-1">{{ fmtDate(project?.startDate) }}</p>
-            </div>
-            <div class="rounded-[16px] bg-nv-1 p-3">
-              <p class="flex items-center gap-1.5 text-[12px] text-ink-3">
-                <CalendarClock class="h-3.5 w-3.5" />计划结束
-              </p>
-              <p class="t-num mt-1 text-[14px] text-ink-1">{{ fmtDate(project?.endDate) }}</p>
-            </div>
-            <div class="rounded-[16px] bg-nv-1 p-3">
-              <p class="text-[12px] text-ink-3">剩余天数</p>
-              <p
-                class="t-num mt-1 text-[14px]"
-                :class="(remain ?? 0) < 0 ? 'text-risk' : (remain ?? 0) < 15 ? 'text-warn' : 'text-ink-1'"
-              >
-                {{ remain === null ? '—' : remain < 0 ? `超期 ${Math.abs(remain)} 天` : `${remain} 天` }}
-              </p>
-            </div>
-            <div class="rounded-[16px] bg-nv-1 p-3">
-              <p class="text-[12px] text-ink-3">项目负责人</p>
-              <div class="mt-1 flex items-center gap-1.5">
-                <GlassAvatar
-                  v-if="project"
-                  :name="empName(project.ownerId)"
-                  :hue="220"
-                  :size="20"
-                  :ring="false"
-                />
-                <p class="truncate text-[14px] text-ink-1">{{ empName(project?.ownerId) }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- 阶段进度 -->
-          <div class="mt-5">
-            <p class="mb-3 text-[12.5px] font-medium text-ink-2">阶段进度</p>
-            <div class="grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3">
-              <div v-for="ph in project?.phases ?? []" :key="ph.id">
-                <GlassProgress :value="ph.progress" size="thin" :label="ph.name" show-value />
-              </div>
-            </div>
-          </div>
-        </GlassCard>
-
         <div class="grid gap-3 lg:grid-cols-[1.55fr_1fr]">
-          <GlassCard title="今日工作" subtitle="截至今天的现场执行情况" padding="md">
+          <GlassCard variant="solid" title="今日工作" subtitle="截至今天的现场执行情况" padding="md">
             <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-3">
               <button
                 v-for="c in todayCards"
@@ -636,7 +617,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
             </div>
           </GlassCard>
 
-          <GlassCard v-if="role !== 'worker'" title="项目快捷操作" padding="md">
+          <GlassCard variant="solid" v-if="role !== 'worker'" title="项目快捷操作" padding="md">
             <div class="grid grid-cols-4 gap-2">
               <button
                 v-for="a in QUICK"
@@ -660,7 +641,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
       <!-- 2.5 六区资源总览：财务 / 设备 / 材料 -->
       <section id="sec-finance" class="mt-3 scroll-mt-4 columns-1 gap-3 lg:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid">
-        <GlassCard v-if="canView('cost')" title="财务总览" subtitle="按项目合同额减已录成本，未扣未完工程成本" padding="md">
+        <GlassCard variant="solid" v-if="canView('cost')" title="财务总览" subtitle="按项目合同额减已录成本，未扣未完工程成本" padding="md">
           <div class="grid grid-cols-2 gap-2.5">
             <div class="rounded-[14px] bg-nv-1 p-3">
               <p class="text-[12px] text-ink-3">合同总额</p>
@@ -722,7 +703,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
         <ReceivablesCard v-if="data && canView('cost')" :receivables="data.receivables" :proj-name="projName" />
 
-        <GlassCard v-if="canView('device')" title="设备状态" subtitle="全公司设备分布" padding="md">
+        <GlassCard variant="solid" v-if="canView('device')" title="设备状态" subtitle="全公司设备分布" padding="md">
           <div class="grid grid-cols-2 gap-2.5">
             <div class="rounded-[14px] bg-nv-1 p-3">
               <p class="text-[12px] text-ink-3">设备总数</p>
@@ -745,7 +726,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
           </div>
         </GlassCard>
 
-        <GlassCard v-if="canView('material')" title="物料库存" subtitle="库存预警 + 本月消耗" padding="md">
+        <GlassCard variant="solid" v-if="canView('material')" title="物料库存" subtitle="库存预警 + 本月消耗" padding="md">
           <div class="grid grid-cols-2 gap-2.5">
             <div class="rounded-[14px] bg-nv-1 p-3">
               <p class="text-[12px] text-ink-3">物料种类</p>
@@ -769,7 +750,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
       <!-- 2.8 最近单据：采购/出入库/回款混流，比单看合同更贴现场 -->
       <section v-if="recentDocs.length" id="sec-docs" class="mt-3 scroll-mt-4">
-        <GlassCard title="最近单据" subtitle="采购、出入库、回款按时间混排" padding="md">
+        <GlassCard variant="solid" title="最近单据" subtitle="采购、出入库、回款按时间混排" padding="md">
           <template #action>
             <button type="button" class="text-[12px] text-accent transition-opacity hover:opacity-70" @click="router.push('/inventory')">
               进库存中心
@@ -796,10 +777,10 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
       <!-- 3. 图表 + 待办 + 日报 -->
       <section id="sec-ops" class="mt-3 grid scroll-mt-4 gap-3">
         <div class="grid gap-3 sm:grid-cols-[1.35fr_1fr]">
-          <GlassCard title="近 14 天工时趋势" subtitle="全项目人工投入（小时）">
+          <GlassCard variant="solid" title="近 14 天工时趋势" subtitle="全项目人工投入（小时）">
             <EChart :option="trendOption" :height="196" />
           </GlassCard>
-          <GlassCard title="Top 5 项目进度">
+          <GlassCard variant="solid" title="Top 5 项目进度">
             <div class="flex flex-col gap-2 py-1">
               <div v-for="p in topProjects" :key="p.id" class="flex items-center justify-between text-[12px]">
                 <span class="text-ink-1 truncate max-w-[120px]">{{ p.name }}</span>
@@ -811,11 +792,11 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
         </div>
 
         <div v-if="canView('cost') || canView('contract')" class="grid gap-3 sm:grid-cols-[1.35fr_1fr]">
-          <GlassCard title="回款：计划 vs 实收" subtitle="近 6 个月，看钱有没有按计划回来">
+          <GlassCard variant="solid" title="回款：计划 vs 实收" subtitle="近 6 个月，看钱有没有按计划回来">
             <EChart v-if="paymentHasData" :option="paymentOption" :height="196" />
             <GlassEmpty v-else compact text="近 6 个月没有回款计划或实收记录" />
           </GlassCard>
-          <GlassCard title="项目毛利率 TOP5" subtitle="合同额 − 已录成本">
+          <GlassCard variant="solid" title="项目毛利率 TOP5" subtitle="合同额 − 已录成本">
             <EChart v-if="marginRows.length" :option="marginOption" :height="196" />
             <GlassEmpty v-else compact text="暂无项目毛利数据" />
           </GlassCard>
@@ -825,7 +806,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
       <!-- 4. 最近日报 -->
       <section id="sec-reports" class="mt-3 scroll-mt-4">
-        <GlassCard title="最近日报" subtitle="现场人员提交的工作记录">
+        <GlassCard variant="solid" title="最近日报" subtitle="现场人员提交的工作记录">
           <template #action>
             <button
               type="button"
@@ -859,3 +840,286 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
 
   </div>
 </template>
+
+<style scoped>
+/* ---------------- Hero：一屏一个主角 ---------------- */
+.dash-hero {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+@media (min-width: 1024px) {
+  .dash-hero {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+.hero-main {
+  border-radius: 26px;
+  padding: 20px;
+}
+.hero-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-ink-1);
+}
+.hero-sub {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--color-ink-3);
+}
+
+.hero-figures {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+/* 进度环：conic-gradient + 内圈遮罩，比引图表库画个圈便宜得多 */
+.hero-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+.hero-ring::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 999px;
+  background: var(--color-bg-raise);
+}
+.hero-ring-in {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+}
+.hero-ring-in b {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-ink-1);
+}
+.hero-ring-in i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--color-ink-3);
+}
+
+.hero-money {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.hero-money-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 12px;
+  text-align: left;
+  transition: background-color 0.18s ease;
+}
+button.hero-money-item:hover {
+  background: var(--color-nv-2);
+}
+.hero-money-item strong {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.hero-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 0.5px solid var(--color-glass-line);
+}
+@media (min-width: 640px) {
+  .hero-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.hero-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.hero-facts b {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-ink-1);
+}
+
+.hero-phases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+  margin-top: 14px;
+}
+@media (min-width: 640px) {
+  .hero-phases {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--color-ink-1);
+  background: var(--color-nv-3);
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+.hero-btn:hover {
+  background: var(--color-nv-4);
+}
+.hero-btn:active {
+  transform: scale(0.97);
+}
+.hero-btn--primary {
+  background: var(--color-accent);
+  color: #fff;
+}
+.hero-btn--primary:hover {
+  background: var(--color-accent);
+  filter: brightness(1.06);
+}
+.hero-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 右侧「今天要处理」：实底，不抢主角的玻璃质感 */
+.hero-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 26px;
+  padding: 18px;
+}
+.hero-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.hero-side-head strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink-1);
+}
+.hero-side-head button {
+  font-size: 12px;
+  color: var(--color-accent);
+}
+.hero-task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 8px;
+  border-radius: 12px;
+  text-align: left;
+  transition: background-color 0.18s ease;
+}
+.hero-task:hover {
+  background: var(--color-nv-2);
+}
+.hero-task b {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink-1);
+}
+.hero-task small {
+  font-size: 11.5px;
+  color: var(--color-ink-3);
+}
+.hero-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--color-idle);
+}
+.hero-dot.is-risk {
+  background: var(--color-risk);
+}
+.hero-dot.is-warn {
+  background: var(--color-warn);
+}
+.hero-dot.is-accent {
+  background: var(--color-accent);
+}
+.hero-empty {
+  padding: 18px 6px;
+  font-size: 12.5px;
+  color: var(--color-ink-3);
+}
+
+/* ---------------- 公司级指标带 ---------------- */
+.company-line {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 0.5px solid var(--color-glass-line);
+  border-radius: 16px;
+  background: var(--color-nv-line);
+}
+@media (min-width: 640px) {
+  .company-line {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.company-line button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 12px 14px;
+  background: var(--color-bg-raise);
+  text-align: left;
+  transition: background-color 0.18s ease;
+}
+.company-line button:hover {
+  background: var(--color-nv-1);
+}
+.company-line strong {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--color-ink-1);
+}
+.company-line i {
+  margin-left: 2px;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--color-ink-3);
+}
+</style>
