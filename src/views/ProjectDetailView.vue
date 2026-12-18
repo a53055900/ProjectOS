@@ -187,7 +187,7 @@ watch(projectId, load)
       <GlassCard v-if="project.status === 'archived'" padding="sm" class="mb-3">
         <div class="flex flex-wrap items-center gap-2">
           <GlassBadge label="已归档" tone="indigo" />
-          <p class="min-w-0 flex-1 text-[12.5px] text-ink-2">
+          <p class="min-w-0 flex-1 text-[12px] text-ink-2">
             此项目已归档，不计入活动项目与经营统计；数据、单据、照片都保留，可随时取消归档恢复使用。
           </p>
           <GlassButton size="sm" tone="ok" @click="unarchiveProject">取消归档</GlassButton>
@@ -202,7 +202,7 @@ watch(projectId, load)
       <!-- 返回 -->
       <button
         type="button"
-        class="focus-ring print-hidden mb-3 inline-flex items-center gap-1.5 text-[12.5px] text-ink-3 transition-colors hover:text-ink-1"
+        class="focus-ring print-hidden mb-3 inline-flex items-center gap-1.5 text-[12px] text-ink-3 transition-colors hover:text-ink-1"
         @click="router.push('/projects')"
       >
         <ArrowLeft class="h-4 w-4" />项目管理
@@ -221,11 +221,11 @@ watch(projectId, load)
                 >已延期</span
               >
             </div>
-            <h1 class="t-display mt-2 text-[22px] font-semibold leading-tight text-ink-1 sm:text-[26px]">
+            <h1 class="t-display mt-2 text-[22px] font-semibold leading-tight text-ink-1 sm:text-[24px]">
               {{ project.name }}
             </h1>
             <!-- 缺字段不渲染空图标行：老数据/导入数据未必带客户、地址、工期 -->
-            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-ink-3">
+            <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-ink-3">
               <span v-if="project.customer" class="inline-flex items-center gap-1.5"><Building2 class="h-3.5 w-3.5" />{{ project.customer }}</span>
               <span v-if="project.address" class="inline-flex items-center gap-1.5"><MapPin class="h-3.5 w-3.5" />{{ project.address }}</span>
               <span v-if="project.startDate || project.endDate" class="inline-flex items-center gap-1.5">
@@ -239,8 +239,8 @@ watch(projectId, load)
 
           <div class="w-full sm:w-[240px]">
             <div class="mb-2 flex items-end justify-between">
-              <span class="text-[12.5px] text-ink-3">总体进度</span>
-              <span class="t-num t-display text-[26px] font-semibold leading-none text-ink-1">
+              <span class="text-[12px] text-ink-3">总体进度</span>
+              <span class="t-num t-display text-[24px] font-semibold leading-none text-ink-1">
                 {{ Math.round(clamp(project.progress ?? 0)) }}%
               </span>
             </div>
@@ -278,7 +278,7 @@ watch(projectId, load)
               class="mt-0.5 shrink-0"
             />
             <!-- 负责人与锁定说明：允许整段换行，不再被右侧按钮挤成一字一列 -->
-            <p class="min-w-0 flex-1 text-[12.5px] leading-5 text-ink-2">
+            <p class="min-w-0 flex-1 text-[12px] leading-5 text-ink-2">
               {{ empName(project.ownerId) }} · 项目负责人
               <span v-if="project.progressMode === 'manual'" class="text-[12px] text-warn">
                 进度已人工锁定（自动值 {{ project.autoProgress ?? 0 }}%）

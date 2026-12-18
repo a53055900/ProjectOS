@@ -119,7 +119,7 @@ async function remove(a: Acceptance) {
           <span v-if="!a.memberIds.length" class="text-[12px] text-ink-4">无参与人</span>
         </div>
 
-        <p v-if="a.opinion" class="mt-3 text-[12.5px] leading-relaxed text-ink-2">{{ a.opinion }}</p>
+        <p v-if="a.opinion" class="mt-3 text-[12px] leading-relaxed text-ink-2">{{ a.opinion }}</p>
 
         <ul v-if="a.rectifications.length" class="mt-2.5 space-y-1">
           <li v-for="(r, i) in a.rectifications" :key="i" class="flex gap-1.5 text-[12px] text-warn">

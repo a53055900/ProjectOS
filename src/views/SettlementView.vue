@@ -209,7 +209,7 @@ async function remove(row: Settlement) {
     </PageHeader>
 
     <GlassCard v-if="loadError" padding="md" class="text-center">
-      <p class="text-[13.5px] font-medium text-ink-1">结算数据没能加载出来</p>
+      <p class="text-[13px] font-medium text-ink-1">结算数据没能加载出来</p>
       <p class="mt-1 break-words text-[12px] text-ink-3">{{ loadError }}</p>
       <GlassButton size="sm" variant="secondary" class="mt-3" @click="load">重试</GlassButton>
     </GlassCard>
@@ -243,7 +243,7 @@ async function remove(row: Settlement) {
               <div class="flex flex-wrap items-center gap-2">
                 <GlassBadge :label="r.type" size="xs" :tone="r.type === '收入结算' ? 'accent' : 'idle'" />
                 <GlassBadge :label="r.status" size="xs" :tone="STATUS_TONE[r.status]" />
-                <span class="text-[13.5px] font-medium text-ink-1">{{ r.counterparty }}</span>
+                <span class="text-[13px] font-medium text-ink-1">{{ r.counterparty }}</span>
                 <span class="text-[12px] text-ink-4">{{ r.period }}</span>
               </div>
               <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-3">
@@ -321,7 +321,7 @@ async function remove(row: Settlement) {
           @click="openDoc(p.id)"
         >
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-[13.5px] text-ink-1">{{ p.name }}</span>
+            <span class="block truncate text-[13px] text-ink-1">{{ p.name }}</span>
             <span class="block text-[12px] text-ink-3">{{ p.count }} 条结算记录</span>
           </span>
           <Printer class="h-4 w-4 shrink-0 text-ink-4" />

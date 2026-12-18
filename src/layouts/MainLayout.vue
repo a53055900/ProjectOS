@@ -212,7 +212,7 @@ function ptrEnd() {
     <a href="#main-content" class="skip-link">跳到主内容</a>
 
     <!-- 整页玻璃托盘：顶栏一级导航 + 左侧二级菜单 + 内容区 -->
-    <div class="app-frame flex h-full flex-col rounded-none p-0 sm:m-3 sm:h-[calc(100%-1.5rem)] sm:rounded-[28px]">
+    <div class="app-frame flex h-full flex-col rounded-none p-0 sm:m-3 sm:h-[calc(100%-1.5rem)] sm:rounded-[24px]">
       <TopBar :todo-count="undoneCount" @quick-add="quickAddOpen = true" />
 
       <div class="flex min-h-0 flex-1">

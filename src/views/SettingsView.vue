@@ -511,13 +511,13 @@ function fmtAt(ms: number) {
         </div>
       </div>
       <div class="mt-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-nv-1 p-3">
-        <div class="grid h-14 w-28 shrink-0 place-items-center overflow-hidden rounded-[10px] border border-glass-line bg-white">
+        <div class="grid h-14 w-28 shrink-0 place-items-center overflow-hidden rounded-[12px] border border-glass-line bg-white">
           <img v-if="app.settings.orgLogo" :src="app.settings.orgLogo" alt="公司 Logo" class="max-h-12 max-w-24 object-contain" />
-          <span v-else class="text-[11.5px] text-ink-3">未上传 Logo</span>
+          <span v-else class="text-[12px] text-ink-3">未上传 Logo</span>
         </div>
         <div class="min-w-0 grow basis-[150px]">
           <p class="text-[13px] font-medium text-ink-1">单据表头 Logo</p>
-          <p class="mt-0.5 text-[11.5px] leading-relaxed text-ink-3">
+          <p class="mt-0.5 text-[12px] leading-relaxed text-ink-3">
             建议 PNG 透明底，宽高比 3:1 以内；自动压缩到长边 {{ LOGO_MAX_SIDE }}px、{{ formatBytes(LOGO_MAX_BYTES) }} 以内
           </p>
         </div>
@@ -533,13 +533,13 @@ function fmtAt(ms: number) {
       </div>
 
       <div class="mt-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-nv-1 p-3">
-        <div class="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-[10px] border border-glass-line bg-white">
+        <div class="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-[12px] border border-glass-line bg-white">
           <img v-if="app.settings.orgSeal" :src="app.settings.orgSeal" alt="电子签章" class="max-h-14 max-w-14 object-contain" />
-          <span v-else class="px-1 text-center text-[11.5px] leading-tight text-ink-3">未上传<br />签章</span>
+          <span v-else class="px-1 text-center text-[12px] leading-tight text-ink-3">未上传<br />签章</span>
         </div>
         <div class="min-w-0 grow basis-[150px]">
           <p class="text-[13px] font-medium text-ink-1">电子签章（公章）</p>
-          <p class="mt-0.5 text-[11.5px] leading-relaxed text-ink-3">
+          <p class="mt-0.5 text-[12px] leading-relaxed text-ink-3">
             白底红章直接上传，自动去白底；打印单据时盖在「单位（盖章）」位，多页单据自动加右边缘骑缝章。上限 {{ formatBytes(SEAL_MAX_BYTES) }}
           </p>
         </div>
@@ -556,7 +556,7 @@ function fmtAt(ms: number) {
       <div v-if="app.settings.orgSeal" class="mt-2 flex items-center justify-between gap-3 rounded-[14px] bg-nv-1 px-3 py-2.5">
         <div class="min-w-0">
           <p class="text-[13px] font-medium text-ink-1">单据自动盖章</p>
-          <p class="mt-0.5 text-[11.5px] text-ink-3">关掉后章还留着，但对账单 / 结算书不再自动盖</p>
+          <p class="mt-0.5 text-[12px] text-ink-3">关掉后章还留着，但对账单 / 结算书不再自动盖</p>
         </div>
         <GlassSwitch :model-value="app.settings.sealAutoStamp !== false" @update:model-value="toggleSealAuto" />
       </div>
@@ -571,21 +571,21 @@ function fmtAt(ms: number) {
     <GlassCard title="基本信息" class="mb-3">
       <dl class="divide-y divide-glass-line rounded-[16px] bg-nv-1 px-3.5">
         <div class="flex items-center justify-between gap-4 py-3">
-          <dt class="shrink-0 text-[12.5px] text-ink-3">当前组织</dt>
-          <dd class="truncate text-right text-[13.5px] font-medium text-ink-1">{{ app.settings.orgName }}</dd>
+          <dt class="shrink-0 text-[12px] text-ink-3">当前组织</dt>
+          <dd class="truncate text-right text-[13px] font-medium text-ink-1">{{ app.settings.orgName }}</dd>
         </div>
         <div class="flex items-center justify-between gap-4 py-3">
-          <dt class="shrink-0 text-[12.5px] text-ink-3">界面主题</dt>
+          <dt class="shrink-0 text-[12px] text-ink-3">界面主题</dt>
           <dd>
             <GlassBadge :label="effectiveTheme === 'dark' ? '深色 Dark' : '浅色 Light'" :tone="effectiveTheme === 'dark' ? 'idle' : 'accent'" />
           </dd>
         </div>
         <div class="flex items-center justify-between gap-4 py-3">
-          <dt class="shrink-0 text-[12.5px] text-ink-3">当前项目</dt>
-          <dd class="truncate text-right text-[13.5px] font-medium text-ink-1">{{ app.currentProject?.name ?? '全部项目' }}</dd>
+          <dt class="shrink-0 text-[12px] text-ink-3">当前项目</dt>
+          <dd class="truncate text-right text-[13px] font-medium text-ink-1">{{ app.currentProject?.name ?? '全部项目' }}</dd>
         </div>
         <div class="py-3">
-          <dt class="mb-2 text-[12.5px] text-ink-3">切换当前项目</dt>
+          <dt class="mb-2 text-[12px] text-ink-3">切换当前项目</dt>
           <dd><GlassInput v-model="cur" :options="projOpts" size="sm" /></dd>
         </div>
       </dl>
@@ -690,7 +690,7 @@ function fmtAt(ms: number) {
           v-for="o in themeOptions"
           :key="o.value"
           type="button"
-          class="overflow-hidden rounded-[14px] border px-3 text-left text-[13px] transition-all duration-[380ms] ease-[cubic-bezier(0.22,1.18,0.36,1)]"
+          class="overflow-hidden rounded-[14px] border px-3 text-left text-[13px] transition-all duration-[380ms] ease-[cubic-bezier(0.22,1.06,0.36,1)]"
           :class="
             app.settings.theme === o.value
               ? 'border-accent/60 bg-accent/14 py-2.5 text-accent'

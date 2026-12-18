@@ -184,7 +184,7 @@ defineExpose({ validate })
         </div>
       </div>
 
-      <div v-if="!phases.length" class="rounded-[16px] bg-nv-1 p-4 text-center text-[12.5px] text-ink-4">
+      <div v-if="!phases.length" class="rounded-[16px] bg-nv-1 p-4 text-center text-[12px] text-ink-4">
         暂无阶段，保存时不会自动计算进度
       </div>
 

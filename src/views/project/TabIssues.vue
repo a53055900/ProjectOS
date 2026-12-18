@@ -102,7 +102,7 @@ function flowIndex(s: IssueStatus) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">问题跟踪</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">
+          <p class="mt-0.5 text-[12px] text-ink-3">
             {{ issues.length }} 条 · 未关闭 {{ issues.filter((i) => i.status !== 'closed').length }} 条
           </p>
         </div>
@@ -118,16 +118,16 @@ function flowIndex(s: IssueStatus) {
       <li
         v-for="i in issues"
         :key="i.id"
-        class="rounded-[18px] bg-nv-1 p-4 transition-colors hover:bg-nv-3"
+        class="rounded-[16px] bg-nv-1 p-4 transition-colors hover:bg-nv-3"
       >
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[13.5px] font-medium text-ink-1">{{ i.title }}</span>
+              <span class="text-[13px] font-medium text-ink-1">{{ i.title }}</span>
               <GlassBadge :label="statusOpt(i.status).label" :tone="statusOpt(i.status).tone" size="xs" />
               <GlassBadge :label="labelOf(PRIORITY, i.priority) + '优先'" :tone="PRIORITY_TONE[i.priority as Priority]" size="xs" :dot="false" />
             </div>
-            <p class="mt-1.5 text-[12.5px] leading-relaxed text-ink-3">{{ i.description }}</p>
+            <p class="mt-1.5 text-[12px] leading-relaxed text-ink-3">{{ i.description }}</p>
             <p v-if="i.solution" class="mt-1.5 rounded-[12px] bg-ok/10 px-2.5 py-1.5 text-[12px] text-ok">
               处理方案：{{ i.solution }}
             </p>
@@ -162,7 +162,7 @@ function flowIndex(s: IssueStatus) {
             <GlassButton v-if="i.status !== 'closed'" size="xs" variant="secondary" @click="advance(i)">推进</GlassButton>
             <button
               type="button"
-              class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+              class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
               @click="openEdit(i)"
             >
               <Pencil class="h-3.5 w-3.5" />

@@ -171,19 +171,19 @@ function num(v: unknown): string {
       <div v-if="m.budgetCost > 0" class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
           <p class="text-[12px] text-ink-3">成本偏差（预算 − 实际）</p>
-          <p class="t-num mt-0.5 text-[13.5px] font-medium" :class="m.costDeviation >= 0 ? 'text-ok' : 'text-risk'">
+          <p class="t-num mt-0.5 text-[13px] font-medium" :class="m.costDeviation >= 0 ? 'text-ok' : 'text-risk'">
             {{ money(m.costDeviation) }}
           </p>
         </div>
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
           <p class="text-[12px] text-ink-3">预计利润</p>
-          <p class="t-num mt-0.5 text-[13.5px] font-medium" :class="m.forecastProfit >= 0 ? 'text-ok' : 'text-risk'">
+          <p class="t-num mt-0.5 text-[13px] font-medium" :class="m.forecastProfit >= 0 ? 'text-ok' : 'text-risk'">
             {{ money(m.forecastProfit, true) }}
           </p>
         </div>
         <div class="rounded-[14px] bg-nv-1 px-3 py-2">
           <p class="flex items-center gap-1 text-[12px] text-ink-3"><Wallet class="h-3 w-3" />回款 / 未回款</p>
-          <p class="t-num mt-0.5 text-[13.5px] font-medium text-ink-1">
+          <p class="t-num mt-0.5 text-[13px] font-medium text-ink-1">
             {{ money(m.received, true) }} / <span class="text-warn">{{ money(m.outstanding, true) }}</span>
           </p>
         </div>
@@ -195,7 +195,7 @@ function num(v: unknown): string {
       <GlassCard title="项目进度" :subtitle="`自动 ${m.autoProgress}% · 计划 ${m.plannedProgress}%`" padding="lg">
         <div class="mb-3">
           <div class="mb-1.5 flex items-end justify-between">
-            <span class="text-[12.5px] text-ink-3">总体进度</span>
+            <span class="text-[12px] text-ink-3">总体进度</span>
             <span class="t-num text-[22px] font-semibold leading-none text-ink-1">{{ Math.round(clamp(m.progress ?? 0)) }}%</span>
           </div>
           <GlassProgress :value="m.progress" size="lg" />
@@ -255,7 +255,7 @@ function num(v: unknown): string {
             <Users class="h-3.5 w-3.5 shrink-0 text-ink-3" />
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between">
-                <span class="truncate text-[12.5px] text-ink-1">{{ r.name }}</span>
+                <span class="truncate text-[12px] text-ink-1">{{ r.name }}</span>
                 <span class="t-num text-[12px] text-ink-2">{{ r.hours }}h · {{ money(r.cost, true) }}</span>
               </div>
               <div class="mt-1 h-1 overflow-hidden rounded-full bg-nv-4">
@@ -286,7 +286,7 @@ function num(v: unknown): string {
         <div v-if="evm.series.length >= 2" class="h-[220px]">
           <EChart :option="evmChartOption" :height="220" />
         </div>
-        <p v-else class="py-6 text-center text-[12.5px] text-ink-3">数据点不足，无法绘制 S 曲线</p>
+        <p v-else class="py-6 text-center text-[12px] text-ink-3">数据点不足，无法绘制 S 曲线</p>
         <div class="mt-3 flex flex-wrap items-center gap-3 text-[12px] text-ink-3">
           <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full bg-accent"></span>PV 计划值</span>
           <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full bg-ok"></span>EV 挣值</span>
@@ -378,7 +378,7 @@ function num(v: unknown): string {
     <!-- 下钻弹层 -->
     <GlassModal :open="!!drill" :title="drill?.title ?? ''" subtitle="可追溯到原始业务单据" width="900px" @close="drill = null">
       <div class="max-h-[60vh] overflow-auto">
-        <table class="w-full text-[12.5px]">
+        <table class="w-full text-[12px]">
           <thead class="sticky top-0 bg-[var(--nv-1)]">
             <tr class="text-left text-[12px] text-ink-3">
               <th v-for="c in drill?.columns" :key="c.key" class="px-3 py-2" :class="c.align === 'right' && 'text-right'">{{ c.label }}</th>
@@ -397,7 +397,7 @@ function num(v: unknown): string {
             </tr>
           </tbody>
         </table>
-        <p v-if="!drill?.rows.length" class="py-8 text-center text-[12.5px] text-ink-4">暂无明细</p>
+        <p v-if="!drill?.rows.length" class="py-8 text-center text-[12px] text-ink-4">暂无明细</p>
       </div>
       <template #footer>
         <GlassButton variant="ghost" @click="drill = null">关闭</GlassButton>

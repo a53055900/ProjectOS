@@ -99,7 +99,7 @@ const H = { auto: 'max-h-[88vh]', half: 'h-[62vh]', full: 'h-[92vh]' } as const
         <div class="absolute inset-0 bg-black/55 backdrop-blur-[3px]" @click="emit('close')" />
         <div
           ref="panel" role="dialog" aria-modal="true" :aria-label="title || '详情'" tabindex="-1" @keydown="onKey"
-          class="glass glass-strong glass-sheet relative flex w-full flex-col overflow-hidden rounded-t-[30px] sm:rounded-[28px] sm:max-w-[560px]"
+          class="glass glass-strong glass-sheet relative flex w-full flex-col overflow-hidden rounded-t-[30px] sm:rounded-[24px] sm:max-w-[560px]"
           :class="H[size]"
           :style="{
             transform: `translateY(${dragY}px)`,
@@ -119,7 +119,7 @@ const H = { auto: 'max-h-[88vh]', half: 'h-[62vh]', full: 'h-[92vh]' } as const
           <header class="flex items-start justify-between gap-4 px-5 pt-4 pb-3 sm:pt-5">
             <div class="min-w-0">
               <h2 class="t-display text-[17px] font-semibold text-ink-1">{{ title }}</h2>
-              <p v-if="subtitle" class="mt-0.5 text-[12.5px] text-ink-3">{{ subtitle }}</p>
+              <p v-if="subtitle" class="mt-0.5 text-[12px] text-ink-3">{{ subtitle }}</p>
             </div>
             <button
               type="button"

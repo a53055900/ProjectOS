@@ -158,7 +158,7 @@ defineExpose({ focus: () => inputEl.value?.focus() })
       :placeholder="placeholder"
       autocomplete="off"
       spellcheck="false"
-      class="focus-ring h-10.5 w-full rounded-[14px] border border-glass-line bg-nv-2 px-3.5 text-[13.5px] text-ink-1 transition-colors placeholder:text-ink-4 hover:border-glass-line-2 disabled:opacity-40"
+      class="focus-ring h-10.5 w-full rounded-[14px] border border-glass-line bg-nv-2 px-3.5 text-[13px] text-ink-1 transition-colors placeholder:text-ink-4 hover:border-glass-line-2 disabled:opacity-40"
       @input="onInput"
       @keydown="onKeydown"
       @focus="kw.trim() && query()"
@@ -174,15 +174,15 @@ defineExpose({ focus: () => inputEl.value?.focus() })
         v-for="(c, i) in cands"
         :key="`${c.materialId}-${c.code}-${i}`"
         type="button"
-        class="flex w-full items-start gap-2 rounded-[10px] px-2.5 py-2 text-left transition-colors"
+        class="flex w-full items-start gap-2 rounded-[12px] px-2.5 py-2 text-left transition-colors"
         :class="i === active ? 'bg-nv-3' : 'hover:bg-nv-3/70'"
         @mouseenter="active = i"
         @mousedown.prevent="apply(c)"
       >
-        <span class="mt-0.5 shrink-0 rounded-md bg-nv-3 px-1.5 py-0.5 font-mono text-[11.5px] text-ink-2">{{ c.code || '—' }}</span>
+        <span class="mt-0.5 shrink-0 rounded-md bg-nv-3 px-1.5 py-0.5 font-mono text-[12px] text-ink-2">{{ c.code || '—' }}</span>
         <span class="min-w-0 flex-1">
           <span class="block truncate text-[13px] text-ink-1">{{ c.name }}</span>
-          <span class="block truncate text-[11.5px] text-ink-4">
+          <span class="block truncate text-[12px] text-ink-4">
             {{ [c.spec, c.unit].filter(Boolean).join(' · ') || '—' }}
           </span>
         </span>

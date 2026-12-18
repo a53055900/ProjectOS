@@ -258,14 +258,14 @@ async function exportPlain() {
     <GlassEmpty v-if="!loading && !filtered.length" text="密码库还是空的" hint="点右上角「新增口令」，把设备账号密码集中管起来" />
 
     <div v-else class="space-y-2">
-      <div v-for="r in filtered" :key="r.id" class="glass glass-hover rounded-[18px] px-3.5 py-3">
+      <div v-for="r in filtered" :key="r.id" class="glass glass-hover rounded-[16px] px-3.5 py-3">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <KeyRound class="h-3.5 w-3.5 text-accent" />
-              <span class="text-[14.5px] font-medium text-ink-1">{{ r.deviceName }}</span>
+              <span class="text-[14px] font-medium text-ink-1">{{ r.deviceName }}</span>
               <GlassBadge :label="r.category || '其他'" tone="violet" size="xs" />
-              <span v-if="r.projectId" class="text-[11.5px] text-ink-4">{{ projName(r.projectId) }}</span>
+              <span v-if="r.projectId" class="text-[12px] text-ink-4">{{ projName(r.projectId) }}</span>
             </div>
             <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-3">
               <span v-if="r.address" class="t-num">{{ r.address }}</span>
@@ -322,7 +322,7 @@ async function exportPlain() {
                 :style="{ width: `${(strength / 4) * 100}%` }"
               />
             </div>
-            <span class="text-[11.5px] text-ink-4">{{ STRENGTH_LABEL[strength] }}</span>
+            <span class="text-[12px] text-ink-4">{{ STRENGTH_LABEL[strength] }}</span>
           </div>
         </div>
         <GlassInput v-model="editing.note" label="备注" type="textarea" :rows="2" class="sm:col-span-2" placeholder="用途 / 端口 / 注意事项" />

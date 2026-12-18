@@ -162,8 +162,8 @@ async function remove(n: OpsNote) {
         <div class="mt-3 flex items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <GlassBadge v-if="n.pinned" label="置顶" tone="accent" size="xs" />
-            <span v-if="n.projectId" class="text-[11.5px] text-ink-4">{{ projName(n.projectId) }}</span>
-            <span class="t-num text-[11.5px] text-ink-4">{{ n.updatedAt.slice(0, 10) }}</span>
+            <span v-if="n.projectId" class="text-[12px] text-ink-4">{{ projName(n.projectId) }}</span>
+            <span class="t-num text-[12px] text-ink-4">{{ n.updatedAt.slice(0, 10) }}</span>
           </div>
           <div class="flex items-center gap-1">
             <GlassButton size="xs" variant="ghost" icon-only @click="openEdit(n)">

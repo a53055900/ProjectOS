@@ -132,7 +132,7 @@ const columns = [
       <GlassEmpty v-if="!composition.length" text="暂无成本归集" hint="登记成本后自动统计构成" />
       <ul v-else class="space-y-3">
         <li v-for="x in composition" :key="x.cat">
-          <div class="mb-1.5 flex items-center justify-between text-[12.5px]">
+          <div class="mb-1.5 flex items-center justify-between text-[12px]">
             <span class="text-ink-2">{{ x.label }}</span>
             <span class="t-num text-ink-1">{{ money(x.value) }}</span>
           </div>
@@ -146,7 +146,7 @@ const columns = [
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="t-display text-[15px] font-semibold text-ink-1">成本台账</h3>
-            <p class="mt-0.5 text-[12.5px] text-ink-3">{{ costs.length }} 条成本明细</p>
+            <p class="mt-0.5 text-[12px] text-ink-3">{{ costs.length }} 条成本明细</p>
           </div>
           <GlassButton variant="primary" size="sm" @click="openCreate">
             <Plus class="h-4 w-4" :stroke-width="2.4" />新增成本
@@ -164,26 +164,26 @@ const columns = [
           <td class="t-num px-4 py-3 text-right text-ink-3">{{ row.date }}</td>
         </template>
         <template #card="{ row }">
-          <div class="glass flex items-center justify-between gap-3 rounded-[18px] p-3.5">
+          <div class="glass flex items-center justify-between gap-3 rounded-[16px] p-3.5">
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span class="truncate text-[13.5px] font-medium text-ink-1">{{ row.title }}</span>
+                <span class="truncate text-[13px] font-medium text-ink-1">{{ row.title }}</span>
                 <GlassBadge :label="labelOf(COST_CATEGORY, row.category)" tone="idle" size="xs" />
               </div>
               <p class="t-num mt-1 text-[12px] text-ink-4">{{ row.date }}</p>
             </div>
             <div class="flex shrink-0 items-center gap-1.5">
-              <span class="t-num text-[13.5px] text-ink-1">{{ money(row.amount) }}</span>
+              <span class="t-num text-[13px] text-ink-1">{{ money(row.amount) }}</span>
               <button
                 type="button"
-                class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+                class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
                 @click="openEdit(row)"
               >
                 <Pencil class="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
-                class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
+                class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
                 @click="remove(row)"
               >
                 <Trash2 class="h-3.5 w-3.5" />

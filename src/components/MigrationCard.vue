@@ -44,12 +44,12 @@ onMounted(() => {
 <template>
   <GlassCard title="数据迁移" subtitle="本机浏览器数据 → 服务器（迁移完成后多端共享）" class="mb-3">
     <div class="rounded-[16px] bg-nv-1 p-3.5">
-      <p class="text-[12.5px] leading-relaxed text-ink-2">
+      <p class="text-[12px] leading-relaxed text-ink-2">
         迁移按 T0–T5 依赖分层逐表进行，每批 500 条；中断后重新点击会从断点续传（服务端按批次幂等去重），
         不会产生重复数据。迁移完成后自动执行六项一致性校验。
       </p>
 
-      <div v-if="connectionState === 'offline'" class="mt-2 text-[12.5px] text-warn">
+      <div v-if="connectionState === 'offline'" class="mt-2 text-[12px] text-warn">
         当前处于离线状态，无法迁移 —— 请先恢复与服务器的连接。
       </div>
 
@@ -86,7 +86,7 @@ onMounted(() => {
         </ul>
       </div>
 
-      <p v-if="error" class="mt-3 rounded-[12px] bg-risk/10 p-3 text-[12.5px] text-risk">
+      <p v-if="error" class="mt-3 rounded-[12px] bg-risk/10 p-3 text-[12px] text-risk">
         迁移中断：{{ error }}（可重新点击继续，已完成批次不会重复）
       </p>
     </div>

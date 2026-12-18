@@ -309,7 +309,7 @@ async function submit() {
         <div class="rounded-[16px] border border-glass-line bg-nv-1/60 p-3">
           <p class="mb-2 text-[12px] text-ink-3">以下 {{ attachTxs.length }} 条流水将以一张历史单据归档，库存不变动：</p>
           <ul class="space-y-1.5">
-            <li v-for="t in attachTxs" :key="t.id" class="flex items-center justify-between text-[12.5px] text-ink-2">
+            <li v-for="t in attachTxs" :key="t.id" class="flex items-center justify-between text-[12px] text-ink-2">
               <span>{{ t.date }} · {{ t.quantity }} × ¥{{ t.unitPrice }}</span>
               <span class="text-ink-4">{{ t.operator }}</span>
             </li>
@@ -379,9 +379,9 @@ async function submit() {
         </div>
 
         <!-- 明细 -->
-        <div class="rounded-[18px] border border-glass-line bg-nv-1/50 p-3">
+        <div class="rounded-[16px] border border-glass-line bg-nv-1/50 p-3">
           <div class="mb-2 flex items-center justify-between">
-            <p class="text-[12.5px] font-medium text-ink-2">单据明细</p>
+            <p class="text-[12px] font-medium text-ink-2">单据明细</p>
             <GlassButton size="xs" variant="ghost" @click="addLine"><Plus class="h-3.5 w-3.5" />加一行</GlassButton>
           </div>
           <p v-if="errors.lines" class="mb-2 text-[12px] text-risk">{{ errors.lines }}</p>
@@ -411,7 +411,7 @@ async function submit() {
             {{ kind === 'in' && sourceMode === 'purchase' ? '选择采购单后自动带出未到明细' : '还没有明细，点「加一行」' }}
           </p>
 
-          <div class="mt-2 flex items-center justify-between border-t border-glass-line/70 pt-2 text-[12.5px] text-ink-3">
+          <div class="mt-2 flex items-center justify-between border-t border-glass-line/70 pt-2 text-[12px] text-ink-3">
             <span>合计 {{ lines.length }} 项 · 数量 {{ totalQty }}</span>
             <span class="font-medium text-ink-1">{{ money(totalAmount) }}</span>
           </div>

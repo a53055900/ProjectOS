@@ -37,7 +37,7 @@ const TONE = {
 const SIZE = {
   xs: 'h-7 text-[12px] gap-1 px-2.5',
   sm: 'h-8.5 text-[13px] gap-1.5 px-3',
-  md: 'h-10 text-[13.5px] gap-2 px-4',
+  md: 'h-10 text-[13px] gap-2 px-4',
   lg: 'h-12 text-[15px] gap-2 px-5',
 } as const
 

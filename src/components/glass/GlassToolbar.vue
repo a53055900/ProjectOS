@@ -5,7 +5,7 @@ defineProps<{ sticky?: boolean; blur?: number }>()
 
 <template>
   <div
-    class="glass relative z-20 flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-4 py-3"
+    class="glass relative z-20 flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-4 py-3"
     :class="sticky ? 'sticky top-3' : ''"
     :style="{ backdropFilter: `blur(${blur ?? 28}px) saturate(180%)` }"
   >

@@ -93,7 +93,7 @@ const statusOpt = (s: DeviceStatus) => DEVICE_STATUS.find((o: Option<DeviceStatu
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">项目设备</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">
+          <p class="mt-0.5 text-[12px] text-ink-3">
             {{ devices.length }} 台 · 设备总值 ¥{{ devices.reduce((a, d) => a + d.price, 0).toLocaleString() }}
           </p>
         </div>
@@ -122,11 +122,11 @@ const statusOpt = (s: DeviceStatus) => DEVICE_STATUS.find((o: Option<DeviceStatu
           <tr v-for="d in devices" :key="d.id" class="hairline-t transition-colors hover:bg-nv-1">
             <td class="px-3 py-2.5">
               <div class="flex items-center gap-2">
-                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-accent/14 text-accent">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-accent/14 text-accent">
                   <Cpu class="h-3.5 w-3.5" />
                 </span>
                 <div class="min-w-0">
-                  <p class="truncate text-[12.5px] text-ink-1">{{ d.name }}</p>
+                  <p class="truncate text-[12px] text-ink-1">{{ d.name }}</p>
                   <p class="t-num truncate text-[12px] text-ink-4">{{ d.code }}</p>
                 </div>
               </div>
@@ -137,10 +137,10 @@ const statusOpt = (s: DeviceStatus) => DEVICE_STATUS.find((o: Option<DeviceStatu
             <td class="px-3 py-2.5"><GlassBadge :label="labelOf(DEVICE_STATUS, d.status)" :tone="statusOpt(d.status).tone" size="xs" /></td>
             <td class="px-3 py-2.5">
               <div class="flex justify-end gap-1">
-                <button type="button" class="grid h-9 w-9 place-items-center rounded-[10px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1" @click="openEdit(d)">
+                <button type="button" class="grid h-9 w-9 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1" @click="openEdit(d)">
                   <Pencil class="h-3.5 w-3.5" />
                 </button>
-                <button type="button" class="grid h-9 w-9 place-items-center rounded-[10px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk" @click="remove(d)">
+                <button type="button" class="grid h-9 w-9 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk" @click="remove(d)">
                   <Trash2 class="h-3.5 w-3.5" />
                 </button>
               </div>

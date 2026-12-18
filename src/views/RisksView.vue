@@ -72,19 +72,19 @@ async function closeRisk(r: Risk) {
     </PageHeader>
 
     <section class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div class="glass rounded-[18px] p-3.5">
+      <div class="glass rounded-[16px] p-3.5">
         <p class="text-[12px] text-ink-3">预警总数</p>
         <p class="t-num mt-1 text-[22px] font-semibold text-ink-1">{{ alerts.length }}</p>
       </div>
-      <div class="glass rounded-[18px] p-3.5">
+      <div class="glass rounded-[16px] p-3.5">
         <p class="text-[12px] text-ink-3">严重</p>
         <p class="t-num mt-1 text-[22px] font-semibold text-risk">{{ severeCount }}</p>
       </div>
-      <div class="glass rounded-[18px] p-3.5">
+      <div class="glass rounded-[16px] p-3.5">
         <p class="text-[12px] text-ink-3">风险台账</p>
         <p class="t-num mt-1 text-[22px] font-semibold text-warn">{{ risks.length }}</p>
       </div>
-      <div class="glass rounded-[18px] p-3.5">
+      <div class="glass rounded-[16px] p-3.5">
         <p class="text-[12px] text-ink-3">未关闭风险</p>
         <p class="t-num mt-1 text-[22px] font-semibold text-ink-1">{{ risks.filter((r) => r.status !== 'closed').length }}</p>
       </div>
@@ -116,7 +116,7 @@ async function closeRisk(r: Risk) {
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
                   <ShieldAlert class="h-3.5 w-3.5" :class="a.level === 'severe' ? 'text-risk' : 'text-warn'" />
-                  <span class="text-[13.5px] font-medium text-ink-1">{{ a.title }}</span>
+                  <span class="text-[13px] font-medium text-ink-1">{{ a.title }}</span>
                   <GlassBadge
                     :label="a.kind === 'cost' ? '成本' : a.kind === 'schedule' ? '工期' : a.kind === 'purchase' ? '采购' : a.kind === 'issue' ? '问题' : a.kind === 'device' ? '设备' : '进度'"
                     size="xs" :tone="a.level === 'severe' ? 'risk' : 'warn'" />
@@ -141,7 +141,7 @@ async function closeRisk(r: Risk) {
                 <div class="flex flex-wrap items-center gap-2">
                   <GlassBadge :label="labelOf(RISK_LEVEL, r.level)" size="xs" :tone="r.level === 'high' || r.level === 'severe' ? 'risk' : 'warn'" />
                   <GlassBadge :label="labelOf(RISK_STATUS, r.status)" size="xs" :dot="false" />
-                  <span class="text-[13.5px] font-medium text-ink-1">{{ r.title }}</span>
+                  <span class="text-[13px] font-medium text-ink-1">{{ r.title }}</span>
                 </div>
                 <p v-if="r.measure" class="mt-1 text-[12px] text-ink-3">措施：{{ r.measure }}</p>
               </div>

@@ -36,19 +36,19 @@ const tone = computed(() => (props.receivables.overdue > 0 ? 'risk' : props.rece
     <div class="grid grid-cols-3 gap-2 text-center">
       <div class="rounded-[12px] bg-nv-2/60 py-2">
         <div class="text-[12px] text-ink-4">已逾期</div>
-        <div class="t-num mt-0.5 text-[13.5px] font-semibold" :class="receivables.overdue > 0 ? 'text-risk' : 'text-ink-1'">
+        <div class="t-num mt-0.5 text-[13px] font-semibold" :class="receivables.overdue > 0 ? 'text-risk' : 'text-ink-1'">
           {{ money(receivables.overdue) }}
         </div>
       </div>
       <div class="rounded-[12px] bg-nv-2/60 py-2">
         <div class="text-[12px] text-ink-4">今日到期</div>
-        <div class="t-num mt-0.5 text-[13.5px] font-semibold" :class="receivables.dueToday > 0 ? 'text-warn' : 'text-ink-1'">
+        <div class="t-num mt-0.5 text-[13px] font-semibold" :class="receivables.dueToday > 0 ? 'text-warn' : 'text-ink-1'">
           {{ money(receivables.dueToday) }}
         </div>
       </div>
       <div class="rounded-[12px] bg-nv-2/60 py-2">
         <div class="text-[12px] text-ink-4">质保金待收回</div>
-        <div class="t-num mt-0.5 text-[13.5px] font-semibold text-ink-1">{{ money(receivables.warranty) }}</div>
+        <div class="t-num mt-0.5 text-[13px] font-semibold text-ink-1">{{ money(receivables.warranty) }}</div>
       </div>
     </div>
 

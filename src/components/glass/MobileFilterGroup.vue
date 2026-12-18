@@ -48,7 +48,7 @@ function hide() {
     <!-- 手机：触发按钮 -->
     <button
       type="button"
-      class="focus-ring flex h-10 w-full items-center justify-center gap-1.5 rounded-[13px] bg-nv-2 text-[13px] font-medium text-ink-2 sm:hidden"
+      class="focus-ring flex h-10 w-full items-center justify-center gap-1.5 rounded-[14px] bg-nv-2 text-[13px] font-medium text-ink-2 sm:hidden"
       :class="count ? 'text-ink-1' : ''"
       :aria-expanded="open"
       aria-haspopup="dialog"
@@ -112,14 +112,14 @@ function hide() {
           <button
             v-if="resettable"
             type="button"
-            class="focus-ring flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[13px] bg-nv-2 text-[13px] text-ink-2"
+            class="focus-ring flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[14px] bg-nv-2 text-[13px] text-ink-2"
             @click="emit('reset')"
           >
             <RotateCcw class="h-3.5 w-3.5" aria-hidden="true" />重置
           </button>
           <button
             type="button"
-            class="focus-ring flex h-10 flex-[1.4] items-center justify-center rounded-[13px] bg-accent text-[13.5px] font-semibold text-white"
+            class="focus-ring flex h-10 flex-[1.4] items-center justify-center rounded-[14px] bg-accent text-[13px] font-semibold text-white"
             @click="hide()"
           >
             查看结果

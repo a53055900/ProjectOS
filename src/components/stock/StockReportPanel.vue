@@ -273,7 +273,7 @@ defineExpose({ reportTxs })
         <ul v-else class="space-y-2">
           <li v-for="s in supplierAgg" :key="s.name" class="flex items-center justify-between rounded-[16px] bg-nv-1 px-3.5 py-2.5">
             <span class="text-[13px] text-ink-1">{{ s.name }}</span>
-            <span class="t-num text-[12.5px] text-ink-2">{{ s.qty }} 件 · {{ money(s.amount, true) }}</span>
+            <span class="t-num text-[12px] text-ink-2">{{ s.qty }} 件 · {{ money(s.amount, true) }}</span>
           </li>
         </ul>
       </GlassCard>
@@ -282,7 +282,7 @@ defineExpose({ reportTxs })
         <ul v-else class="space-y-2">
           <li v-for="s in projectAgg" :key="s.name" class="flex items-center justify-between rounded-[16px] bg-nv-1 px-3.5 py-2.5">
             <span class="text-[13px] text-ink-1">{{ s.name }}</span>
-            <span class="t-num text-[12.5px] text-ink-2">{{ s.qty }} 件 · {{ money(s.amount, true) }}</span>
+            <span class="t-num text-[12px] text-ink-2">{{ s.qty }} 件 · {{ money(s.amount, true) }}</span>
           </li>
         </ul>
       </GlassCard>

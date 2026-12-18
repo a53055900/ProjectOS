@@ -362,14 +362,14 @@ async function submitReturn() {
         <div v-for="r in payables" :key="r.key" class="rounded-[14px] border border-glass-line/70 bg-nv-1 p-3">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <p class="truncate text-[13.5px] font-medium text-ink-1">{{ r.supplierName }}</p>
-              <p class="mt-0.5 text-[11.5px] text-ink-4">未付 · 共 {{ r.orderCount }} 单</p>
+              <p class="truncate text-[13px] font-medium text-ink-1">{{ r.supplierName }}</p>
+              <p class="mt-0.5 text-[12px] text-ink-4">未付 · 共 {{ r.orderCount }} 单</p>
             </div>
             <p class="t-num shrink-0 text-[15px] font-semibold" :class="r.unpaidAmount > 0 ? 'text-risk' : 'text-ink-3'">
               {{ money(r.unpaidAmount) }}
             </p>
           </div>
-          <div class="mt-2 flex items-end justify-between gap-2 text-[11.5px]">
+          <div class="mt-2 flex items-end justify-between gap-2 text-[12px]">
             <div>
               <p class="text-ink-4">采购额</p>
               <p class="t-num text-ink-2">{{ money(r.purchaseAmount) }}</p>
@@ -434,7 +434,7 @@ async function submitReturn() {
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="t-num truncate text-[13px] font-medium text-ink-1">{{ o.code }}</p>
-              <p class="mt-0.5 truncate text-[11.5px] text-ink-3">{{ o.supplierName }}</p>
+              <p class="mt-0.5 truncate text-[12px] text-ink-3">{{ o.supplierName }}</p>
             </div>
             <GlassBadge
               :label="ORDER_STATUS[o.status] ?? o.status"
@@ -443,7 +443,7 @@ async function submitReturn() {
             />
           </div>
           <div class="mt-2 flex items-center justify-between gap-2">
-            <p class="t-num text-[11.5px] text-ink-4">{{ o.orderDate }}</p>
+            <p class="t-num text-[12px] text-ink-4">{{ o.orderDate }}</p>
             <p class="t-num text-[15px] font-semibold text-ink-1">{{ money(o.amount) }}</p>
           </div>
           <div class="mt-2 flex flex-wrap gap-1.5">
@@ -516,11 +516,11 @@ async function submitReturn() {
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="truncate text-[13px] font-medium text-ink-1">{{ p.supplierName }}</p>
-              <p class="t-num mt-0.5 text-[11.5px] text-ink-4">{{ p.payDate }} · {{ p.orderCode || '未关联单' }}</p>
+              <p class="t-num mt-0.5 text-[12px] text-ink-4">{{ p.payDate }} · {{ p.orderCode || '未关联单' }}</p>
             </div>
             <p class="t-num shrink-0 text-[15px] font-semibold text-ok">{{ money(p.amount) }}</p>
           </div>
-          <p class="mt-1.5 text-[11.5px] text-ink-4">
+          <p class="mt-1.5 text-[12px] text-ink-4">
             {{ SUPPLIER_PAY_METHODS.find((m) => m.value === p.method)?.label ?? p.method }}
             <span v-if="p.remark"> · {{ p.remark }}</span>
           </p>

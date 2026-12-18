@@ -177,7 +177,7 @@ async function save() {
           @hit="onScanHit"
           @miss="onScanMiss"
         />
-        <p class="mt-1 text-[11.5px] text-ink-4">
+        <p class="mt-1 text-[12px] text-ink-4">
           扫箱码按整箱数量带入；同一物料重复扫数量自动累加；觉得多了直接在下面改数量
         </p>
       </div>

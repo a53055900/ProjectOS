@@ -714,9 +714,9 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
                 @click="router.push(d.route)"
               >
                 <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium" :class="DOC_META[d.type].cls">{{ DOC_META[d.type].label }}</span>
-                <span class="t-num shrink-0 text-[11.5px] text-ink-4">{{ fmtDate(d.date).slice(5) }}</span>
-                <span class="min-w-0 flex-1 truncate text-[12.5px] text-ink-1">{{ d.label }}</span>
-                <span class="t-num shrink-0 text-[12.5px]" :class="d.type === 'pay' ? 'text-ok' : 'text-ink-2'">{{ money(d.amount, true) }}</span>
+                <span class="t-num shrink-0 text-[12px] text-ink-4">{{ fmtDate(d.date).slice(5) }}</span>
+                <span class="min-w-0 flex-1 truncate text-[12px] text-ink-1">{{ d.label }}</span>
+                <span class="t-num shrink-0 text-[12px]" :class="d.type === 'pay' ? 'text-ok' : 'text-ink-2'">{{ money(d.amount, true) }}</span>
                 <span class="shrink-0 text-[11px] text-ink-4">{{ d.code }}</span>
               </button>
             </li>

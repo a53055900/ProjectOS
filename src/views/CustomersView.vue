@@ -120,7 +120,7 @@ async function remove(c: Customer & { count: number; amount: number; doing: numb
         <p v-if="c.address" class="mt-2 truncate text-[12px] text-ink-4">{{ c.address }}</p>
       </GlassCard>
 
-      <div v-if="!loading && !filtered.length" class="col-span-full rounded-2xl bg-nv-1 p-10 text-center text-[12.5px] text-ink-4">
+      <div v-if="!loading && !filtered.length" class="col-span-full rounded-2xl bg-nv-1 p-10 text-center text-[12px] text-ink-4">
         暂无客户，点击右上角「新增客户」
       </div>
     </div>

@@ -257,9 +257,9 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
           <div v-for="l in filtered" :key="l.id" class="px-3 py-2.5">
             <div class="flex items-center gap-2">
               <GlassBadge :label="ACTION_LABEL[l.action] || l.action" size="xs" :tone="ACTION_TONE[l.action] || 'idle'" />
-              <span class="text-[12.5px] text-ink-1">{{ entityLabel(l.entity) }}</span>
+              <span class="text-[12px] text-ink-1">{{ entityLabel(l.entity) }}</span>
               <span v-if="idText(l.entityId)" class="truncate text-[11px] text-ink-4">{{ idText(l.entityId).slice(0, 10) }}</span>
-              <span class="ml-auto t-num text-[11.5px] text-ink-4">{{ timeText(l.at) }}</span>
+              <span class="ml-auto t-num text-[12px] text-ink-4">{{ timeText(l.at) }}</span>
             </div>
             <p class="mt-1 line-clamp-2 text-[12px] text-ink-3">
               {{ changeText(l, 2).text }}
@@ -275,7 +275,7 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
         <div class="hidden overflow-x-auto sm:block">
         <table class="w-full min-w-[720px] text-left">
           <thead class="bg-nv-2/80">
-            <tr class="text-[11.5px] text-ink-3">
+            <tr class="text-[12px] text-ink-3">
               <th class="border-b border-glass-line px-3 py-2.5 text-left font-medium">时间</th>
               <th class="whitespace-nowrap border-b border-glass-line px-3 py-2.5 text-left font-medium">操作人</th>
               <th class="whitespace-nowrap border-b border-glass-line px-3 py-2.5 text-left font-medium">动作</th>
@@ -289,7 +289,7 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
             <tr
               v-for="l in filtered"
               :key="l.id"
-              class="border-b border-nv-4/50 text-[12.5px] text-ink-2 transition-colors last:border-b-0 hover:bg-nv-2/60"
+              class="border-b border-nv-4/50 text-[12px] text-ink-2 transition-colors last:border-b-0 hover:bg-nv-2/60"
             >
               <td class="whitespace-nowrap px-3 py-3 t-num text-ink-3">{{ timeText(l.at) }}</td>
               <td class="whitespace-nowrap px-3 py-3">{{ l.operatorName || '—' }}</td>
@@ -306,7 +306,7 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
                   <span v-if="changeText(l).more" class="text-ink-4">+{{ changeText(l).more }}</span>
                 </span>
               </td>
-              <td class="whitespace-nowrap px-3 py-3 t-num text-[11.5px] text-ink-4">{{ ipOf(l) }}</td>
+              <td class="whitespace-nowrap px-3 py-3 t-num text-[12px] text-ink-4">{{ ipOf(l) }}</td>
               <td class="px-3 py-3 text-right">
                 <GlassButton size="xs" variant="ghost" @click="detail = l">详情</GlassButton>
               </td>
@@ -318,7 +318,7 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
     </GlassCard>
 
     <GlassModal :open="!!detail" title="操作详情" :subtitle="detail ? [entityLabel(detail.entity), idText(detail.entityId)].filter(Boolean).join(' · ') : ''" width="660px" @close="detail = null">
-      <div v-if="detail" class="space-y-3 text-[12.5px]">
+      <div v-if="detail" class="space-y-3 text-[12px]">
         <div class="grid grid-cols-2 gap-2 rounded-[12px] bg-nv-2/60 p-3">
           <div><span class="text-ink-4">操作人：</span>{{ detail.operatorName || '—' }}</div>
           <div><span class="text-ink-4">时间：</span><span class="t-num">{{ fullTime(detail.at) }}</span></div>
@@ -347,8 +347,8 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
           这条没有字段级改动，具体动作见上方「动作 / 来源 IP」。
         </p>
         <div v-if="detail.before" class="rounded-[12px] bg-nv-2/50 p-3">
-          <p class="mb-1 text-[11.5px] text-ink-4">{{ detail.action === 'delete' ? '删除前快照' : '改动前快照' }}</p>
-          <pre class="max-h-[220px] overflow-auto whitespace-pre-wrap break-all text-[11.5px] text-ink-3">{{ detail.before }}</pre>
+          <p class="mb-1 text-[12px] text-ink-4">{{ detail.action === 'delete' ? '删除前快照' : '改动前快照' }}</p>
+          <pre class="max-h-[220px] overflow-auto whitespace-pre-wrap break-all text-[12px] text-ink-3">{{ detail.before }}</pre>
         </div>
       </div>
       <template #footer>

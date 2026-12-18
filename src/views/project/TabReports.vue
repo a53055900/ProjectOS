@@ -202,7 +202,7 @@ async function save() {
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="t-display text-[15px] font-semibold text-ink-1">员工日报</h3>
-            <p class="mt-0.5 text-[12.5px] text-ink-3">{{ reports.length }} 条记录</p>
+            <p class="mt-0.5 text-[12px] text-ink-3">{{ reports.length }} 条记录</p>
           </div>
           <GlassButton variant="primary" size="sm" @click="openCreate">
             <Plus class="h-4 w-4" :stroke-width="2.4" />填写日报
@@ -238,7 +238,7 @@ async function save() {
             <GlassAvatar :name="empName(r.id)" :hue="empOf(r.id)?.avatarHue ?? 210" :size="26" :ring="false" />
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between">
-                <span class="truncate text-[12.5px] text-ink-1">{{ empName(r.id) }}</span>
+                <span class="truncate text-[12px] text-ink-1">{{ empName(r.id) }}</span>
                 <span class="t-num text-[12px] text-ink-2">{{ r.hours }}h</span>
               </div>
               <div class="mt-1 h-1 overflow-hidden rounded-full bg-nv-4">
@@ -297,7 +297,7 @@ async function save() {
 
   <!-- AI 月报摘要（P3-3） -->
   <GlassSheet :open="summaryOpen" title="AI 月报摘要" :subtitle="`${project.name} · ${month}`" size="auto" @close="summaryOpen = false">
-    <pre class="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-2xl border border-hairline bg-nv-1 p-4 text-[12.5px] leading-relaxed text-ink-1">{{ summary }}</pre>
+    <pre class="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-2xl border border-hairline bg-nv-1 p-4 text-[12px] leading-relaxed text-ink-1">{{ summary }}</pre>
     <template #footer>
       <GlassButton variant="ghost" @click="downloadSummary">下载 Markdown</GlassButton>
       <GlassButton variant="ghost" @click="printSummary"><Printer class="h-3.5 w-3.5" :stroke-width="2.2" />打印 / PDF</GlassButton>

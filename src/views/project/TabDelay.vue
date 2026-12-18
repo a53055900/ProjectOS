@@ -179,7 +179,7 @@ async function remove(d: ProjectDelay) {
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">延期管理</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">
+          <p class="mt-0.5 text-[12px] text-ink-3">
             当前计划完成日 <b class="t-num text-ink-1">{{ project.endDate || '未设置' }}</b> · 共 {{ summary.count }} 条 ·
             待审批 {{ summary.pending }} · 已批准顺延 {{ summary.approvedDays }} 天
           </p>
@@ -197,14 +197,14 @@ async function remove(d: ProjectDelay) {
                 <GlassBadge :label="label(STATUS, d.status)" size="xs" :tone="toneOf(d.status)" />
                 <GlassBadge :label="label(REASON, d.reason)" size="xs" />
                 <GlassBadge :label="`责任：${label(RESP, d.responsible)}`" size="xs" :dot="false" />
-                <span class="text-[13.5px] font-medium" :class="d.status === 'revoked' ? 'text-ink-3 line-through' : 'text-ink-1'">
+                <span class="text-[13px] font-medium" :class="d.status === 'revoked' ? 'text-ink-3 line-through' : 'text-ink-1'">
                   顺延 {{ d.days }} 天
                 </span>
               </div>
               <p class="t-num mt-1 text-[12px] text-ink-4">
                 原计划 {{ d.planEndDate }} → 延期至 {{ d.expectEndDate }}
               </p>
-              <p v-if="d.description" class="mt-1.5 text-[12.5px] text-ink-2">{{ d.description }}</p>
+              <p v-if="d.description" class="mt-1.5 text-[12px] text-ink-2">{{ d.description }}</p>
               <p v-if="d.approvedAt" class="mt-1 text-[12px] text-accent">
                 审批：{{ d.approver }} · {{ d.approveNote ?? '已通过' }}（{{ d.approvedAt.slice(0, 10) }}）
               </p>
@@ -270,7 +270,7 @@ async function remove(d: ProjectDelay) {
         申请将计划完成日由 <b class="t-num text-ink-1">{{ approving?.planEndDate }}</b> 顺延至
         <b class="t-num text-ink-1">{{ approving?.expectEndDate }}</b>（{{ approving?.days }} 天）。
       </p>
-      <p class="mt-1 text-[12.5px] text-ink-3">批准后项目计划完成日与相关阶段日期一起顺延，只往后不往前。</p>
+      <p class="mt-1 text-[12px] text-ink-3">批准后项目计划完成日与相关阶段日期一起顺延，只往后不往前。</p>
       <GlassField label="审批意见" class="mt-3">
         <GlassInput v-model="approveNote" type="textarea" :rows="2" placeholder="可选" />
       </GlassField>

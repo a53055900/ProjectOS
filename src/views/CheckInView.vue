@@ -255,9 +255,9 @@ onUnmounted(() => {
       <GlassCard padding="lg" class="mb-3">
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p class="text-[12.5px] text-ink-3">{{ dayText }}</p>
+            <p class="text-[12px] text-ink-3">{{ dayText }}</p>
             <p class="t-num mt-1 text-[34px] font-semibold leading-none text-ink-1">{{ clock }}</p>
-            <p class="mt-2 inline-flex items-center gap-1.5 text-[12.5px]" :class="geo.data.value ? 'text-ok' : 'text-warn'">
+            <p class="mt-2 inline-flex items-center gap-1.5 text-[12px]" :class="geo.data.value ? 'text-ok' : 'text-warn'">
               <MapPin class="h-3.5 w-3.5" />
               <span class="max-w-[420px] truncate">
                 {{ geo.loading.value ? '正在获取定位…' : geo.data.value ? geo.data.value.address : geo.error.value || '尚未定位' }}
@@ -327,7 +327,7 @@ onUnmounted(() => {
             <span class="min-w-0 flex-1">
               <span class="flex items-center gap-2">
                 <GlassBadge :label="kindText(r.kind)" :color="kindColor(r.kind)" size="xs" />
-                <span class="t-num text-[13.5px] font-medium text-ink-1">{{ r.date }} {{ timeOf(r.at) }}</span>
+                <span class="t-num text-[13px] font-medium text-ink-1">{{ r.date }} {{ timeOf(r.at) }}</span>
                 <span v-if="r.accuracy" class="text-[12px] text-ink-4">精度 {{ Math.round(r.accuracy) }}m</span>
               </span>
               <span class="mt-1 block truncate text-[12px] text-ink-3">{{ r.address || `${r.latitude}, ${r.longitude}` }}</span>
@@ -365,7 +365,7 @@ onUnmounted(() => {
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 class="t-display text-[15px] font-semibold text-ink-1">当日考勤</h3>
-              <p class="mt-0.5 text-[12.5px] text-ink-3">{{ fmtDate(adminDate) }} · {{ adminSummary.length }} 人有记录</p>
+              <p class="mt-0.5 text-[12px] text-ink-3">{{ fmtDate(adminDate) }} · {{ adminSummary.length }} 人有记录</p>
             </div>
             <div class="flex items-center gap-2">
               <div class="w-[150px]"><GlassInput v-model="adminDate" type="date" accessible-name="签到日期" size="sm" /></div>
@@ -398,7 +398,7 @@ onUnmounted(() => {
                 {{ s.out ? workSpan(s) : '在岗' }}
               </span>
             </div>
-            <div class="mt-2 flex items-center gap-4 text-[12.5px] text-ink-2">
+            <div class="mt-2 flex items-center gap-4 text-[12px] text-ink-2">
               <span class="t-num">上班 {{ timeOf(s.in?.at) }}</span>
               <span class="t-num">下班 {{ timeOf(s.out?.at) }}</span>
             </div>
@@ -433,7 +433,7 @@ onUnmounted(() => {
                   <img
                     v-if="thumbs[s.last?.photoId ?? '']"
                     :src="thumbs[s.last?.photoId ?? '']"
-                    class="h-9 w-9 rounded-[9px] object-cover"
+                    class="h-9 w-9 rounded-[12px] object-cover"
                     alt=""
                     @click="s.last && openDetail(s.last)"
                   />
@@ -469,8 +469,8 @@ onUnmounted(() => {
             class="flex items-center gap-3 rounded-[14px] bg-nv-1 p-2.5 text-left transition-colors hover:bg-nv-3"
             @click="openDetail(r)"
           >
-            <img v-if="thumbs[r.photoId ?? '']" :src="thumbs[r.photoId ?? '']" class="h-11 w-11 rounded-[10px] object-cover" alt="" />
-            <span v-else class="grid h-11 w-11 place-items-center rounded-[10px] bg-nv-2 text-ink-4"><Camera class="h-4 w-4" /></span>
+            <img v-if="thumbs[r.photoId ?? '']" :src="thumbs[r.photoId ?? '']" class="h-11 w-11 rounded-[12px] object-cover" alt="" />
+            <span v-else class="grid h-11 w-11 place-items-center rounded-[12px] bg-nv-2 text-ink-4"><Camera class="h-4 w-4" /></span>
             <span class="min-w-0 flex-1">
               <span class="flex items-center gap-2 text-[13px] text-ink-1">
                 <strong class="font-medium">{{ empName(r.employeeId) }}</strong>

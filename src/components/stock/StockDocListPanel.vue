@@ -151,7 +151,7 @@ function askVoid(d: StockDoc) {
         <td class="whitespace-nowrap px-4 py-3">
           <button
             type="button"
-            class="text-[12.5px] font-medium whitespace-nowrap text-accent hover:opacity-70"
+            class="text-[12px] font-medium whitespace-nowrap text-accent hover:opacity-70"
             @click.stop="emit('view', row)"
           >{{ row.code }}</button>
           <p class="mt-0.5 flex items-center gap-1.5 text-[12px] text-ink-4">
@@ -165,7 +165,7 @@ function askVoid(d: StockDoc) {
           </span>
         </td>
         <td class="px-4 py-3">
-          <p class="max-w-[240px] truncate text-[12.5px] text-ink-2">{{ docTarget(row) }}</p>
+          <p class="max-w-[240px] truncate text-[12px] text-ink-2">{{ docTarget(row) }}</p>
           <p class="max-w-[240px] truncate text-[12px] text-ink-4">{{ docSourceLabel(row) }}</p>
         </td>
         <td class="whitespace-nowrap px-4 py-3 text-right font-semibold" :class="row.voidedAt ? 'text-ink-4 line-through' : row.kind === 'in' ? 'text-ok' : 'text-risk'">

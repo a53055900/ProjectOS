@@ -115,7 +115,7 @@ function pick(key: 'cost' | 'photo' | 'report' | 'access') {
         v-for="a in expanded ? actions : []"
         :key="a.key"
         type="button"
-        class="glass mr-3 flex items-center gap-2 rounded-full px-3 py-2 text-[12.5px] text-ink-1 shadow-lg"
+        class="glass mr-3 flex items-center gap-2 rounded-full px-3 py-2 text-[12px] text-ink-1 shadow-lg"
         @click="pick(a.key as 'cost' | 'photo' | 'report' | 'access')"
       >
         <component :is="a.icon" class="h-4 w-4" />

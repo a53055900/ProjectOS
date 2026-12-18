@@ -301,7 +301,7 @@ const TAX_OPTS = [
           v-for="t in [{ id: 'quotes', label: '报价单' }, { id: 'rates', label: '计件标准' }]"
           :key="t.id"
           type="button"
-          class="rounded-full px-3.5 py-1.5 text-[12.5px] transition-all"
+          class="rounded-full px-3.5 py-1.5 text-[12px] transition-all"
           :class="tab === t.id ? 'tab-pill-active font-medium text-ink-1' : 'text-ink-3 hover:text-ink-1'"
           @click="tab = t.id as 'quotes' | 'rates'"
         >
@@ -338,7 +338,7 @@ const TAX_OPTS = [
           </div>
         </div>
 
-        <div v-if="loading" class="py-8 text-center text-[12.5px] text-ink-3">加载中…</div>
+        <div v-if="loading" class="py-8 text-center text-[12px] text-ink-3">加载中…</div>
         <GlassEmpty v-else-if="!shown.length" compact text="还没有报价单，点右上角「新建报价」开始" />
         <ul v-else class="grid gap-1.5">
           <li v-for="q in shown" :key="q.id">
@@ -349,19 +349,19 @@ const TAX_OPTS = [
                   <GlassBadge :label="statusOf(q.status).label" :tone="statusOf(q.status).tone" size="xs" :dot="false" />
                   <span class="truncate text-[13px] font-medium text-ink-1">{{ q.customerName }} · {{ q.projectName }}</span>
                 </span>
-                <span class="mt-0.5 block text-[11.5px] text-ink-4">
+                <span class="mt-0.5 block text-[12px] text-ink-4">
                   {{ q.date }} 报价 · {{ empName(q.ownerId) || '未填报价人' }} · 成本 {{ money(totalsOf(q).costTotal, true) }} · 毛利 {{ totalsOf(q).profitRate }}%
                 </span>
               </button>
               <span class="t-num shrink-0 text-[14px] font-semibold text-ink-1">{{ money(totalsOf(q).total, true) }}</span>
               <div v-if="canEdit('contract')" class="flex shrink-0 items-center gap-1">
-                <button v-if="q.status === 'draft'" type="button" class="rounded-full px-2 py-1 text-[11.5px] text-accent hover:bg-accent/10" @click="setStatus(q, 'sent')">
+                <button v-if="q.status === 'draft'" type="button" class="rounded-full px-2 py-1 text-[12px] text-accent hover:bg-accent/10" @click="setStatus(q, 'sent')">
                   <Send class="mr-0.5 inline h-3 w-3" />发出
                 </button>
-                <button v-if="q.status === 'sent'" type="button" class="rounded-full px-2 py-1 text-[11.5px] text-ok hover:bg-ok/10" @click="setStatus(q, 'accepted')">
+                <button v-if="q.status === 'sent'" type="button" class="rounded-full px-2 py-1 text-[12px] text-ok hover:bg-ok/10" @click="setStatus(q, 'accepted')">
                   <BadgeCheck class="mr-0.5 inline h-3 w-3" />成交
                 </button>
-                <button v-if="q.status === 'sent'" type="button" class="rounded-full px-2 py-1 text-[11.5px] text-risk hover:bg-risk/10" @click="setStatus(q, 'rejected')">
+                <button v-if="q.status === 'sent'" type="button" class="rounded-full px-2 py-1 text-[12px] text-risk hover:bg-risk/10" @click="setStatus(q, 'rejected')">
                   <XCircle class="mr-0.5 inline h-3 w-3" />未成交
                 </button>
                 <button type="button" class="rounded-full p-1 text-ink-3 hover:bg-nv-4" title="复制" @click="duplicate(q)">
@@ -382,15 +382,15 @@ const TAX_OPTS = [
       <GlassCard padding="md" subtitle="行业参考标准，可改；报价时按点位带入安装费">
         <div class="grid gap-4 lg:grid-cols-2">
           <div v-for="g in rateGroups" :key="g.category">
-            <p class="mb-1.5 text-[12.5px] font-medium text-ink-2">{{ g.category }}</p>
+            <p class="mb-1.5 text-[12px] font-medium text-ink-2">{{ g.category }}</p>
             <div class="grid gap-1">
               <div
                 v-for="r in g.items"
                 :key="r.id"
-                class="grid grid-cols-2 items-center gap-x-2 gap-y-1.5 rounded-[10px] px-1.5 py-2 hover:bg-nv-3 sm:grid-cols-[minmax(0,1fr)_auto_84px_104px] sm:gap-y-1 sm:py-1"
+                class="grid grid-cols-2 items-center gap-x-2 gap-y-1.5 rounded-[12px] px-1.5 py-2 hover:bg-nv-3 sm:grid-cols-[minmax(0,1fr)_auto_84px_104px] sm:gap-y-1 sm:py-1"
               >
-                <span class="col-span-2 min-w-0 truncate text-[12.5px] text-ink-1 sm:col-span-1">
-                  {{ r.name }}<span class="ml-1 text-[11.5px] text-ink-4">/{{ r.unit }}</span>
+                <span class="col-span-2 min-w-0 truncate text-[12px] text-ink-1 sm:col-span-1">
+                  {{ r.name }}<span class="ml-1 text-[12px] text-ink-4">/{{ r.unit }}</span>
                 </span>
                 <div class="min-w-0">
                   <GlassInput
@@ -428,7 +428,7 @@ const TAX_OPTS = [
                 v-for="c in customers"
                 :key="c.id"
                 type="button"
-                class="rounded-full bg-nv-2 px-2 py-0.5 text-[11.5px] text-ink-3 hover:bg-nv-4 hover:text-ink-1"
+                class="rounded-full bg-nv-2 px-2 py-0.5 text-[12px] text-ink-3 hover:bg-nv-4 hover:text-ink-1"
                 @click="editing.customerName = c.name"
               >
                 {{ c.name }}
@@ -447,7 +447,7 @@ const TAX_OPTS = [
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-nv-1 px-3 py-2">
-          <label class="flex items-center gap-2 text-[12.5px] text-ink-2">
+          <label class="flex items-center gap-2 text-[12px] text-ink-2">
             <GlassSwitch v-model="editing.taxFree" />
             不含税报价（整单税额为 0）
           </label>
@@ -472,36 +472,36 @@ const TAX_OPTS = [
             </div>
             <div class="mt-1.5 grid grid-cols-2 gap-1.5 min-[400px]:grid-cols-3 sm:grid-cols-4">
               <div>
-                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">单位</p>
+                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">单位</p>
                 <GlassInput v-model="it.unit" size="sm" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">数量</p>
+                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">数量</p>
                 <GlassInput v-model="it.qty" type="number" size="sm" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">报价单价</p>
+                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">报价单价</p>
                 <GlassInput v-model="it.price" type="number" size="sm" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">安装费/件</p>
+                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">安装费/件</p>
                 <GlassInput v-model="it.installFee" type="number" size="sm" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">成本单价</p>
+                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">成本单价</p>
                 <GlassInput v-model="it.cost" type="number" size="sm" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">折扣</p>
+                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">折扣</p>
                 <GlassInput :model-value="String(it.discount ?? 1)" :options="DISCOUNT_OPTS" size="sm" @update:model-value="(v) => (it.discount = Number(v) || 1)" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">税率</p>
+                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">税率</p>
                 <GlassInput :model-value="String(it.taxRate ?? 0)" :options="TAX_OPTS" size="sm" @update:model-value="(v) => (it.taxRate = Number(v) || 0)" />
               </div>
               <div v-if="it.remark">
-                <p class="mb-0.5 pl-1 text-[10.5px] text-ink-4">备注</p>
-                <p class="truncate pt-2 text-[11.5px] text-ink-3">{{ it.remark }}</p>
+                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">备注</p>
+                <p class="truncate pt-2 text-[12px] text-ink-3">{{ it.remark }}</p>
               </div>
             </div>
           </div>
@@ -511,27 +511,27 @@ const TAX_OPTS = [
         <!-- 合计 -->
         <div class="grid gap-2 rounded-[14px] bg-nv-1 p-3 sm:grid-cols-3">
           <div>
-            <p class="text-[11.5px] text-ink-4">设备合计</p>
+            <p class="text-[12px] text-ink-4">设备合计</p>
             <p class="t-num text-[14px] text-ink-1">{{ money(draftTotals.deviceTotal, true) }}</p>
           </div>
           <div>
-            <p class="text-[11.5px] text-ink-4">折扣金额</p>
+            <p class="text-[12px] text-ink-4">折扣金额</p>
             <p class="t-num text-[14px] text-warn">{{ money(draftTotals.discountAmount, true) }}</p>
           </div>
           <div>
-            <p class="text-[11.5px] text-ink-4">税额合计</p>
+            <p class="text-[12px] text-ink-4">税额合计</p>
             <p class="t-num text-[14px] text-ink-1">{{ money(draftTotals.taxTotal, true) }}</p>
           </div>
           <div>
-            <p class="text-[11.5px] text-ink-4">报价总额</p>
+            <p class="text-[12px] text-ink-4">报价总额</p>
             <p class="t-num text-[18px] font-semibold text-accent">{{ money(draftTotals.total, true) }}</p>
           </div>
           <div>
-            <p class="text-[11.5px] text-ink-4">成本合计</p>
+            <p class="text-[12px] text-ink-4">成本合计</p>
             <p class="t-num text-[14px] text-ink-2">{{ money(draftTotals.costTotal, true) }}</p>
           </div>
           <div>
-            <p class="text-[11.5px] text-ink-4">毛利 / 利润率</p>
+            <p class="text-[12px] text-ink-4">毛利 / 利润率</p>
             <p class="t-num text-[14px]" :class="draftTotals.profit >= 0 ? 'text-ok' : 'text-risk'">
               {{ money(draftTotals.profit, true) }} · {{ draftTotals.profitRate }}%
             </p>
@@ -575,10 +575,10 @@ const TAX_OPTS = [
           v-for="m in materials"
           :key="m.id"
           type="button"
-          class="flex items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-left hover:bg-nv-3"
+          class="flex items-center justify-between gap-2 rounded-[12px] px-2 py-1.5 text-left hover:bg-nv-3"
           @click="fromMaterial(m)"
         >
-          <span class="min-w-0 flex-1 truncate text-[12.5px] text-ink-1">{{ m.name }} <span class="text-ink-4">{{ m.spec }}</span></span>
+          <span class="min-w-0 flex-1 truncate text-[12px] text-ink-1">{{ m.name }} <span class="text-ink-4">{{ m.spec }}</span></span>
           <span class="t-num shrink-0 text-[12px] text-ink-3">{{ money(m.price ?? 0, true) }}</span>
         </button>
         <GlassEmpty v-if="!materials.length" compact text="物料档案还是空的" />
@@ -588,7 +588,7 @@ const TAX_OPTS = [
     <!-- 转合同 -->
     <GlassSheet :open="contractOpen" title="转成合同" size="auto" @close="contractOpen = false">
       <div class="grid gap-3">
-        <p class="text-[12.5px] text-ink-3">
+        <p class="text-[12px] text-ink-3">
           合同金额取当前报价总额 {{ money(draftTotals.total, true) }}，状态先落草稿，签订信息到合同页补。
         </p>
         <GlassField label="挂到哪个项目" required>

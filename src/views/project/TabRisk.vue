@@ -87,7 +87,7 @@ async function remove(r: Risk) {
         <li v-for="a in alerts" :key="a.id" class="flex flex-wrap items-center gap-2 rounded-[14px] bg-nv-1 px-3 py-2">
           <GlassBadge :label="a.kind === 'cost' ? '成本' : a.kind === 'schedule' ? '工期' : a.kind === 'purchase' ? '采购' : a.kind === 'issue' ? '问题' : '进度'" size="xs"
             :tone="a.level === 'severe' ? 'risk' : 'warn'" />
-          <span class="min-w-0 flex-1 truncate text-[12.5px] text-ink-1">{{ a.title }}</span>
+          <span class="min-w-0 flex-1 truncate text-[12px] text-ink-1">{{ a.title }}</span>
           <GlassButton size="sm" variant="ghost" @click="openCreate(a)">转风险</GlassButton>
         </li>
       </ul>
@@ -97,7 +97,7 @@ async function remove(r: Risk) {
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">风险台账</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">
+          <p class="mt-0.5 text-[12px] text-ink-3">
             共 {{ list.length }} 条 · 未关闭 {{ list.filter((r) => r.status !== 'closed').length }} · 高风险
             {{ list.filter((r) => r.level === 'high' || r.level === 'severe').length }}
           </p>
@@ -114,10 +114,10 @@ async function remove(r: Risk) {
               <div class="flex flex-wrap items-center gap-2">
                 <GlassBadge :label="labelOf(RISK_LEVEL, r.level)" size="xs" :tone="r.level === 'high' || r.level === 'severe' ? 'risk' : 'warn'" />
                 <GlassBadge :label="labelOf(RISK_STATUS, r.status)" size="xs" :dot="false" />
-                <span class="text-[13.5px] font-medium text-ink-1">{{ r.title }}</span>
+                <span class="text-[13px] font-medium text-ink-1">{{ r.title }}</span>
               </div>
               <p class="t-num mt-1 text-[12px] text-ink-4">发现 {{ r.foundAt }}<template v-if="r.dueDate"> · 应对期限 {{ r.dueDate }}</template></p>
-              <p v-if="r.description" class="mt-1.5 text-[12.5px] text-ink-2">{{ r.description }}</p>
+              <p v-if="r.description" class="mt-1.5 text-[12px] text-ink-2">{{ r.description }}</p>
               <p v-if="r.measure" class="mt-1 text-[12px] text-accent">措施：{{ r.measure }}</p>
             </div>
             <div class="flex items-center gap-1">

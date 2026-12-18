@@ -144,7 +144,7 @@ watch(() => props.options.length, () => { if (open.value) nextTick(place) })
   <div ref="triggerEl" class="relative">
     <button
       type="button"
-      class="focus-ring flex h-9 max-w-[min(86vw,300px)] items-center gap-1.5 rounded-full border px-3 text-[12.5px] transition-colors max-sm:h-8 max-sm:gap-1 max-sm:px-2.5 max-sm:text-[12px]"
+      class="focus-ring flex h-9 max-w-[min(86vw,300px)] items-center gap-1.5 rounded-full border px-3 text-[12px] transition-colors max-sm:h-8 max-sm:gap-1 max-sm:px-2.5 max-sm:text-[12px]"
       :class="selected.length
         ? 'border-accent/35 bg-accent/10 text-ink-1'
         : 'border-glass-line bg-nv-2/70 text-ink-2 hover:border-glass-line-2 hover:text-ink-1'"
@@ -162,7 +162,7 @@ watch(() => props.options.length, () => { if (open.value) nextTick(place) })
         <div
           v-if="open"
           ref="panelEl"
-          class="glass glass-strong dd-panel fixed z-[300] overflow-hidden rounded-[18px] p-1.5"
+          class="glass glass-strong dd-panel fixed z-[300] overflow-hidden rounded-[16px] p-1.5"
           :style="{ top: `${pos.top}px`, left: `${pos.left}px`, width: `${pos.width}px` }"
           role="listbox"
         >
@@ -170,7 +170,7 @@ watch(() => props.options.length, () => { if (open.value) nextTick(place) })
             <Search class="h-3.5 w-3.5 shrink-0 text-ink-4" />
             <input
               v-model="keyword"
-              class="h-8 w-full bg-transparent text-[12.5px] text-ink-1 placeholder:text-ink-4 focus:outline-none"
+              class="h-8 w-full bg-transparent text-[12px] text-ink-1 placeholder:text-ink-4 focus:outline-none"
               placeholder="搜索"
             />
           </div>
@@ -180,13 +180,13 @@ watch(() => props.options.length, () => { if (open.value) nextTick(place) })
               v-for="o in filtered"
               :key="o.value"
               type="button"
-              class="flex w-full items-center gap-2 rounded-[12px] px-2 py-2 text-left text-[12.5px] transition-colors hover:bg-nv-3/70"
+              class="flex w-full items-center gap-2 rounded-[12px] px-2 py-2 text-left text-[12px] transition-colors hover:bg-nv-3/70"
               :class="isOn(o.value) ? 'text-ink-1 font-medium' : 'text-ink-2'"
               :title="o.label"
               @click="pick(o.value)"
             >
               <span
-                class="grid h-4 w-4 shrink-0 place-items-center rounded-[5px] border transition-colors"
+                class="grid h-4 w-4 shrink-0 place-items-center rounded-[8px] border transition-colors"
                 :class="isOn(o.value) ? 'border-accent bg-accent text-white' : 'border-glass-line-2 bg-nv-1/60'"
               >
                 <Check v-if="isOn(o.value)" class="h-3 w-3" :stroke-width="3" />

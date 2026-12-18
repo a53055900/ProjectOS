@@ -191,7 +191,7 @@ async function doSave() {
   <div class="anim-in mx-auto w-full max-w-[1100px] px-3 pb-6 sm:px-1">
     <button
       type="button"
-      class="focus-ring mb-3 inline-flex items-center gap-1.5 text-[12.5px] text-ink-3 transition-colors hover:text-ink-1"
+      class="focus-ring mb-3 inline-flex items-center gap-1.5 text-[12px] text-ink-3 transition-colors hover:text-ink-1"
       @click="router.push('/projects')"
     >
       <ArrowLeft class="h-4 w-4" />项目管理
@@ -212,7 +212,7 @@ async function doSave() {
             <p class="text-[12px] text-ink-3">{{ template.description }}</p>
           </div>
         </div>
-        <div class="ml-auto flex items-center gap-3 text-[12.5px] text-ink-2">
+        <div class="ml-auto flex items-center gap-3 text-[12px] text-ink-2">
           <span><b class="text-ink-1">{{ tplStats.phases }}</b> 阶段</span>
           <span class="text-hairline">·</span>
           <span><b class="text-ink-1">{{ tplStats.tasks }}</b> 任务</span>

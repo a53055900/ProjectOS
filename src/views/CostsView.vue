@@ -214,7 +214,7 @@ async function remove(c: ProjectCost) {
       <div v-if="alertsLoading" class="grid gap-2">
         <div v-for="i in 2" :key="i" class="h-14 animate-pulse rounded-[14px] bg-nv-2/70" />
       </div>
-      <p v-else-if="!alerts.length" class="flex items-center gap-2 rounded-[14px] bg-ok/8 px-3 py-3 text-[12.5px] text-ink-2">
+      <p v-else-if="!alerts.length" class="flex items-center gap-2 rounded-[14px] bg-ok/8 px-3 py-3 text-[12px] text-ink-2">
         <ShieldCheck class="h-4 w-4 shrink-0 text-ok" />
         没有发现异常：毛利率、预算、科目、回款都在正常区间。
       </p>
@@ -280,9 +280,9 @@ async function remove(c: ProjectCost) {
           </td>
         </template>
         <template #card="{ row }">
-          <div class="glass rounded-[18px] p-3.5">
+          <div class="glass rounded-[16px] p-3.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="truncate text-[13.5px] font-medium text-ink-1">{{ row.title }}</span>
+              <span class="truncate text-[13px] font-medium text-ink-1">{{ row.title }}</span>
               <span class="t-num text-[13px] font-medium text-ink-1">{{ money(row.amount) }}</span>
             </div>
             <div class="mt-1.5 flex items-center gap-2 text-[12px] text-ink-3">

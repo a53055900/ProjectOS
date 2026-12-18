@@ -51,17 +51,17 @@ onMounted(async () => {
           <dt class="flex items-center gap-1.5 text-[12px] text-ink-3"><UserRound class="h-3.5 w-3.5" />项目负责人</dt>
           <dd class="mt-1 flex items-center gap-2">
             <GlassAvatar :name="empName(project.ownerId)" :hue="empOf(project.ownerId)?.avatarHue ?? 210" :size="24" />
-            <span class="text-[13.5px] text-ink-1">{{ empName(project.ownerId) }}</span>
+            <span class="text-[13px] text-ink-1">{{ empName(project.ownerId) }}</span>
             <span class="text-[12px] text-ink-4">{{ empOf(project.ownerId)?.position }}</span>
           </dd>
         </div>
         <div>
           <dt class="flex items-center gap-1.5 text-[12px] text-ink-3"><Building2 class="h-3.5 w-3.5" />建设单位</dt>
-          <dd class="mt-1 text-[13.5px] text-ink-1">{{ project.customer }}</dd>
+          <dd class="mt-1 text-[13px] text-ink-1">{{ project.customer }}</dd>
         </div>
         <div>
           <dt class="text-[12px] text-ink-3">施工单位</dt>
-          <dd class="mt-1 text-[13.5px] text-ink-1">{{ project.contractor }}</dd>
+          <dd class="mt-1 text-[13px] text-ink-1">{{ project.contractor }}</dd>
         </div>
         <div>
           <dt class="text-[12px] text-ink-3">项目类型</dt>
@@ -71,17 +71,17 @@ onMounted(async () => {
         </div>
         <div class="sm:col-span-2">
           <dt class="flex items-center gap-1.5 text-[12px] text-ink-3"><MapPin class="h-3.5 w-3.5" />项目地址</dt>
-          <dd class="mt-1 text-[13.5px] text-ink-1">{{ project.address }}</dd>
+          <dd class="mt-1 text-[13px] text-ink-1">{{ project.address }}</dd>
         </div>
         <div>
           <dt class="text-[12px] text-ink-3">项目周期</dt>
-          <dd class="t-num mt-1 text-[13.5px] text-ink-1">
+          <dd class="t-num mt-1 text-[13px] text-ink-1">
             {{ fmtDate(project.startDate) }} → {{ fmtDate(project.endDate) }}
           </dd>
         </div>
         <div>
           <dt class="flex items-center gap-1.5 text-[12px] text-ink-3"><Wallet class="h-3.5 w-3.5" />合同金额</dt>
-          <dd class="t-num mt-1 text-[13.5px] font-medium text-ink-1">{{ money(project.contractAmount) }}</dd>
+          <dd class="t-num mt-1 text-[13px] font-medium text-ink-1">{{ money(project.contractAmount) }}</dd>
         </div>
         <div class="sm:col-span-2">
           <dt class="text-[12px] text-ink-3">项目说明</dt>
@@ -90,7 +90,7 @@ onMounted(async () => {
       </dl>
 
       <div class="hairline-t mt-5 pt-4">
-        <p class="mb-2.5 flex items-center gap-1.5 text-[12.5px] font-medium text-ink-2">
+        <p class="mb-2.5 flex items-center gap-1.5 text-[12px] font-medium text-ink-2">
           <Phone class="h-3.5 w-3.5" />项目联系人
         </p>
         <div class="flex flex-wrap gap-2">
@@ -101,7 +101,7 @@ onMounted(async () => {
           >
             <GlassAvatar :name="c.name" :hue="(c.name.charCodeAt(0) * 31) % 360" :size="24" :ring="false" />
             <div class="min-w-0">
-              <p class="text-[12.5px] text-ink-1">{{ c.name }}</p>
+              <p class="text-[12px] text-ink-1">{{ c.name }}</p>
               <p class="t-num text-[12px] text-ink-3">{{ c.phone }}</p>
             </div>
             <GlassBadge :label="labelOf(CONTACT_CATEGORY, c.category)" size="xs" :dot="false" />
@@ -132,19 +132,19 @@ onMounted(async () => {
       <GlassCard title="成本概览" padding="lg">
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-[12.5px] text-ink-3">累计人工工时</span>
+            <span class="text-[12px] text-ink-3">累计人工工时</span>
             <span class="t-num text-[15px] font-medium text-ink-1">{{ Math.round(summary?.hours ?? 0) }} 小时</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-[12.5px] text-ink-3">人工成本</span>
+            <span class="text-[12px] text-ink-3">人工成本</span>
             <span class="t-num text-[15px] font-medium text-ok">{{ money(summary?.laborCost ?? 0) }}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-[12.5px] text-ink-3">项目总成本</span>
+            <span class="text-[12px] text-ink-3">项目总成本</span>
             <span class="t-num text-[15px] font-medium text-ink-1">{{ money(summary?.totalCost ?? 0) }}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-[12.5px] text-ink-3">合同收入</span>
+            <span class="text-[12px] text-ink-3">合同收入</span>
             <span class="t-num text-[15px] font-medium text-accent">{{ money(project.contractAmount) }}</span>
           </div>
         </div>

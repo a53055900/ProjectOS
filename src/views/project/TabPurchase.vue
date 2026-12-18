@@ -55,7 +55,7 @@ const progressOf = (o: PurchaseOrder) => {
   <GlassCard padding="lg">
     <div class="mb-3">
       <h3 class="t-display text-[15px] font-semibold text-ink-1">项目采购</h3>
-      <p class="mt-0.5 text-[12.5px] text-ink-3">
+      <p class="mt-0.5 text-[12px] text-ink-3">
         共 {{ orders.length }} 张采购单 · 到货后自动回写设备清单到货率
       </p>
     </div>
@@ -63,17 +63,17 @@ const progressOf = (o: PurchaseOrder) => {
     <GlassEmpty v-if="loading || !orders.length" text="暂无采购单" hint="可在「采购管理」中按项目新建" />
 
     <div v-else class="space-y-2.5">
-      <div v-for="o in orders" :key="o.id" class="rounded-[18px] bg-nv-1 p-3.5">
+      <div v-for="o in orders" :key="o.id" class="rounded-[16px] bg-nv-1 p-3.5">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0">
-            <p class="text-[13.5px] font-medium text-ink-1">{{ o.code }} · {{ o.supplierName }}</p>
+            <p class="text-[13px] font-medium text-ink-1">{{ o.code }} · {{ o.supplierName }}</p>
             <p class="t-num mt-0.5 text-[12px] text-ink-4">
               {{ o.orderDate }} · 要求到货 {{ o.expectDate || '—' }} · {{ (itemsMap[o.id] ?? []).length }} 项
             </p>
           </div>
           <div class="flex items-center gap-2">
             <GlassBadge :label="labelOf(PURCHASE_STATUS, o.status)" size="xs" />
-            <span class="t-num text-[13.5px] font-semibold text-ink-1">{{ money(o.amount, true) }}</span>
+            <span class="t-num text-[13px] font-semibold text-ink-1">{{ money(o.amount, true) }}</span>
           </div>
         </div>
 

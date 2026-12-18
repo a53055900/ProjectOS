@@ -534,7 +534,7 @@ async function doExport() {
         <td class="py-3 pl-4 pr-1">
           <input
             type="checkbox"
-            class="h-4 w-4 cursor-pointer rounded-[5px] accent-[var(--color-accent)]"
+            class="h-4 w-4 cursor-pointer rounded-[8px] accent-[var(--color-accent)]"
             :checked="selected.has(row.id)"
             :aria-label="`选择任务 ${row.name}`"
             @click.stop
@@ -543,7 +543,7 @@ async function doExport() {
         </td>
         <td class="px-4 py-3">
           <div class="flex items-center gap-2">
-            <span class="text-[13.5px] font-medium text-ink-1">{{ row.name }}</span>
+            <span class="text-[13px] font-medium text-ink-1">{{ row.name }}</span>
             <span
               v-if="overdue(row)"
               class="rounded-full bg-risk/18 px-2 py-0.5 text-[12px] text-risk"
@@ -576,7 +576,7 @@ async function doExport() {
           <button
             v-if="canManageTasks"
             type="button"
-            class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
+            class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
             @click.stop="remove(row)"
           >
             <Trash2 class="h-3.5 w-3.5" />
@@ -585,14 +585,14 @@ async function doExport() {
       </template>
       <template #card="{ row }: { row: Task }">
         <div
-          class="glass rounded-[18px] p-3.5 transition-shadow"
+          class="glass rounded-[16px] p-3.5 transition-shadow"
           :class="selectMode && selected.has(row.id) ? 'ring-2 ring-accent/70' : ''"
           @click="selectMode ? toggleSel(row.id) : openEdit(row)"
         >
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span class="text-[13.5px] font-medium text-ink-1">{{ row.name }}</span>
+                <span class="text-[13px] font-medium text-ink-1">{{ row.name }}</span>
                 <span v-if="overdue(row)" class="rounded-full bg-risk/18 px-2 py-0.5 text-[12px] text-risk">逾期</span>
               </div>
               <p class="mt-0.5 text-[12px] text-ink-3">{{ projName(row.projectId) }}</p>
@@ -609,14 +609,14 @@ async function doExport() {
             <div v-else-if="canManageTasks" class="flex shrink-0 items-center gap-1">
               <button
                 type="button"
-                class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+                class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
                 @click.stop="openEdit(row)"
               >
                 <Pencil class="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
-                class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
+                class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
                 @click.stop="remove(row)"
               >
                 <Trash2 class="h-3.5 w-3.5" />
@@ -644,17 +644,17 @@ async function doExport() {
         class="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 z-[88] w-[min(680px,calc(100vw-24px))] -translate-x-1/2 lg:bottom-6"
       >
         <div
-          class="flex flex-col gap-2 rounded-[18px] border border-glass-line px-3 py-2.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:flex-row sm:items-center"
+          class="flex flex-col gap-2 rounded-[16px] border border-glass-line px-3 py-2.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:flex-row sm:items-center"
           style="background: var(--dropdown-bg)"
         >
           <div class="flex items-center gap-2">
             <span class="text-[13px] text-ink-1">已选 <span class="t-num font-semibold">{{ selCount }}</span> 项</span>
-            <button type="button" class="text-[12.5px] text-accent" @click="toggleSelAll">
+            <button type="button" class="text-[12px] text-accent" @click="toggleSelAll">
               {{ selCount === filtered.length ? '取消全选' : '全选本页' }}
             </button>
             <button
               type="button"
-              class="ml-auto text-[12.5px] text-ink-3 hover:text-ink-1 sm:hidden"
+              class="ml-auto text-[12px] text-ink-3 hover:text-ink-1 sm:hidden"
               @click="clearSel"
             >
               取消选择
@@ -670,7 +670,7 @@ async function doExport() {
             <GlassButton size="sm" variant="ghost" @click="askBatch('remove')">删除</GlassButton>
             <button
               type="button"
-              class="ml-auto hidden text-[12.5px] text-ink-3 hover:text-ink-1 sm:block"
+              class="ml-auto hidden text-[12px] text-ink-3 hover:text-ink-1 sm:block"
               @click="clearSel"
             >
               取消选择

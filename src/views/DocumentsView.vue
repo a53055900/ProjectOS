@@ -190,10 +190,10 @@ async function submitUpload() {
       <div
         v-for="d in filtered"
         :key="d.id"
-        class="group flex items-center gap-2.5 rounded-[18px] bg-nv-1 p-3 transition-colors hover:bg-nv-3 sm:gap-3 sm:p-3.5"
+        class="group flex items-center gap-2.5 rounded-[16px] bg-nv-1 p-3 transition-colors hover:bg-nv-3 sm:gap-3 sm:p-3.5"
       >
         <span
-          class="relative grid h-10 w-10 shrink-0 place-items-center rounded-[12px] sm:h-11 sm:w-11 sm:rounded-[13px]"
+          class="relative grid h-10 w-10 shrink-0 place-items-center rounded-[12px] sm:h-11 sm:w-11 sm:rounded-[14px]"
           :style="{ background: colorFor(d) + '1f', color: colorFor(d) }"
         >
           <component :is="iconFor(d)" class="h-5 w-5" />
@@ -204,7 +204,7 @@ async function submitUpload() {
           >
         </span>
         <button type="button" class="min-w-0 flex-1 text-left" @click="openPreview(d)">
-          <p class="truncate text-[13.5px] font-medium text-ink-1">{{ d.name }}</p>
+          <p class="truncate text-[13px] font-medium text-ink-1">{{ d.name }}</p>
           <p class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-3">
             <GlassBadge :label="labelOf(DOC_CATEGORY, d.category)" :color="colorOf(DOC_CATEGORY, d.category)" size="xs" />
             <span>{{ formatBytes(d.size) }}</span>

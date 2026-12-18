@@ -217,14 +217,14 @@ const toneOf = (s: string) => (s === 'scrapped' ? 'risk' : s === 'stock' ? 'acce
         <div v-for="d in filtered" :key="d.id" class="rounded-[14px] border border-glass-line/70 bg-nv-1 p-3">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <p class="truncate text-[13.5px] font-medium text-ink-1">{{ d.name }}</p>
-              <p class="t-num mt-0.5 truncate text-[11.5px] text-ink-4">
+              <p class="truncate text-[13px] font-medium text-ink-1">{{ d.name }}</p>
+              <p class="t-num mt-0.5 truncate text-[12px] text-ink-4">
                 {{ d.code }}<span v-if="d.ip"> · {{ d.ip }}</span>
               </p>
             </div>
             <GlassBadge :label="statusLabel(d.status)" :tone="toneOf(d.status)" size="xs" />
           </div>
-          <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11.5px]">
+          <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
             <div class="min-w-0">
               <dt class="text-ink-4">序列号</dt>
               <dd class="truncate" :class="d.serial ? 'text-ink-2' : 'text-warn'">{{ d.serial || '缺厂商 SN' }}</dd>

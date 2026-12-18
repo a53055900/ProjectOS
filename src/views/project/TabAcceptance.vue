@@ -100,7 +100,7 @@ function onMember(val: string | number | undefined) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">验收记录</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">{{ list.length }} 次验收</p>
+          <p class="mt-0.5 text-[12px] text-ink-3">{{ list.length }} 次验收</p>
         </div>
         <GlassButton variant="primary" size="sm" @click="openCreate">
           <Plus class="h-4 w-4" :stroke-width="2.4" />新建验收
@@ -114,7 +114,7 @@ function onMember(val: string | number | undefined) {
       <li
         v-for="a in list"
         :key="a.id"
-        class="rounded-[18px] bg-nv-1 p-4 transition-colors hover:bg-nv-3"
+        class="rounded-[16px] bg-nv-1 p-4 transition-colors hover:bg-nv-3"
       >
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0 flex-1">
@@ -135,7 +135,7 @@ function onMember(val: string | number | undefined) {
               </span>
             </div>
 
-            <p v-if="a.opinion" class="mt-2 text-[12.5px] leading-relaxed text-ink-3">意见：{{ a.opinion }}</p>
+            <p v-if="a.opinion" class="mt-2 text-[12px] leading-relaxed text-ink-3">意见：{{ a.opinion }}</p>
 
             <div v-if="a.rectifications.length" class="mt-2 flex flex-wrap gap-1.5">
               <span
@@ -151,14 +151,14 @@ function onMember(val: string | number | undefined) {
           <div class="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+              class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
               v-if="!a.bomItemId" @click="openEdit(a)"
             >
               <Pencil class="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
-              class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
+              class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
               v-if="!a.bomItemId" @click="remove(a)"
             >
               <Trash2 class="h-3.5 w-3.5" />

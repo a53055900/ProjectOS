@@ -78,7 +78,7 @@ watch(() => [props.modelValue, props.options.length], () =>
   >
     <span
       v-if="indicator.ready"
-      class="seg-thumb pointer-events-none absolute top-1 rounded-full transition-[left,width,background-color] duration-[380ms] ease-[cubic-bezier(0.22,1.18,0.36,1)]"
+      class="seg-thumb pointer-events-none absolute top-1 rounded-full transition-[left,width,background-color] duration-[380ms] ease-[cubic-bezier(0.22,1.06,0.36,1)]"
       :style="{
         left: indicator.left + 'px',
         width: indicator.width + 'px',
@@ -94,7 +94,7 @@ watch(() => [props.modelValue, props.options.length], () =>
       :class="[
         fill ? 'min-w-0 flex-1 basis-0 truncate text-center' : 'shrink-0 whitespace-nowrap',
         fill ? 'max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0 max-sm:px-1 max-sm:text-center' : 'flex-none',
-        size === 'sm' ? 'h-8 px-2 text-[12px] sm:px-3 sm:text-[12.5px]' : 'h-9 px-3 text-[13px] sm:px-4 sm:text-[13.5px]',
+        size === 'sm' ? 'h-8 px-2 text-[12px] sm:px-3 sm:text-[12px]' : 'h-9 px-3 text-[13px] sm:px-4 sm:text-[13px]',
         fill ? '!px-1' : '',
         modelValue === o.value ? 'text-ink-1' : 'text-ink-2 hover:text-ink-1',
       ]"

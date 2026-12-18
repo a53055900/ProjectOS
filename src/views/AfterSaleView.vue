@@ -124,7 +124,7 @@ async function remove(t: ServiceTicket) {
         </div>
 
         <h3 class="mt-2 text-[14px] font-medium text-ink-1">{{ t.customerName }}</h3>
-        <p class="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-ink-3">{{ t.problem }}</p>
+        <p class="mt-1 line-clamp-2 text-[12px] leading-relaxed text-ink-3">{{ t.problem }}</p>
 
         <dl class="mt-3 space-y-1.5 text-[12px]">
           <div class="flex justify-between gap-3"><dt class="text-ink-3">处理人</dt><dd class="text-ink-1">{{ empName(t.handlerId) }}</dd></div>

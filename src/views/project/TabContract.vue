@@ -129,7 +129,7 @@ const totalReceived = () => n2(payments.value.reduce((a, p) => a + p.received, 0
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">合同与回款</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">
+          <p class="mt-0.5 text-[12px] text-ink-3">
             应收 {{ money(totalAmount(), true) }} · 已收 {{ money(totalReceived(), true) }} · 未收
             <span class="text-warn">{{ money(totalAmount() - totalReceived(), true) }}</span>
           </p>
@@ -139,10 +139,10 @@ const totalReceived = () => n2(payments.value.reduce((a, p) => a + p.received, 0
 
       <GlassEmpty v-if="loading || !contracts.length" text="暂无合同" hint="登记合同后可拆分回款计划" />
       <div v-else class="space-y-2.5">
-        <div v-for="c in contracts" :key="c.id" class="rounded-[18px] bg-nv-1 p-3.5">
+        <div v-for="c in contracts" :key="c.id" class="rounded-[16px] bg-nv-1 p-3.5">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div class="min-w-0">
-              <p class="text-[13.5px] font-medium text-ink-1">{{ c.name }}</p>
+              <p class="text-[13px] font-medium text-ink-1">{{ c.name }}</p>
               <p class="t-num mt-0.5 text-[12px] text-ink-4">{{ c.code }} · {{ c.customerName }} · {{ c.signDate }}</p>
             </div>
             <div class="flex items-center gap-2">
@@ -174,7 +174,7 @@ const totalReceived = () => n2(payments.value.reduce((a, p) => a + p.received, 0
       <ul v-else class="space-y-2">
         <li v-for="p in payments" :key="p.id" class="flex flex-wrap items-center gap-2 rounded-[16px] bg-nv-1 px-3.5 py-2.5">
           <GlassBadge :label="labelOf(PAYMENT_KIND, p.kind)" size="xs" :dot="false" />
-          <span class="t-num text-[12.5px] text-ink-2">计划 {{ p.planDate }}</span>
+          <span class="t-num text-[12px] text-ink-2">计划 {{ p.planDate }}</span>
           <span class="t-num flex-1 text-right text-[13px] text-ink-1">{{ money(p.received) }} / {{ money(p.amount) }}</span>
           <GlassButton v-if="p.received < p.amount" size="sm" variant="secondary" @click="receive(p)">登记收款</GlassButton>
           <GlassBadge v-else label="已收讫" tone="ok" size="xs" />

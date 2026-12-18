@@ -182,11 +182,11 @@ const ACTION_LABEL: Record<string, string> = { new: '新增', update: '更新计
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">材料预算 · 四段看板</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">计划 → 采购到货 → 安装 → 验收，缺口一眼看清</p>
+          <p class="mt-0.5 text-[12px] text-ink-3">计划 → 采购到货 → 安装 → 验收，缺口一眼看清</p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           <GlassButton size="sm" variant="ghost" @click="downloadTemplate"><Download class="h-3.5 w-3.5" />导入模版</GlassButton>
-          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-nv-2 px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-nv-3">
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-nv-2 px-3 py-1.5 text-[12px] text-ink-2 hover:bg-nv-3">
             <Upload class="h-3.5 w-3.5" />{{ impBusy ? '读取中…' : '导入 Excel' }}
             <input ref="fileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" :disabled="impBusy" @change="onFile" />
           </label>
@@ -202,7 +202,7 @@ const ACTION_LABEL: Record<string, string> = { new: '新增', update: '更新计
             <p class="t-num text-[12px]" :style="{ color: s.color }">{{ s.rate }}%</p>
           </div>
           <p class="t-num mt-1 text-[20px] font-semibold leading-none" :style="{ color: s.color }">{{ s.qty }}</p>
-          <p class="t-num mt-1 text-[11.5px] text-ink-4">
+          <p class="t-num mt-1 text-[12px] text-ink-4">
             <template v-if="s.gap > 0">缺口 {{ s.gap }} · {{ s.tip }}</template>
             <template v-else>{{ s.tip }}</template>
           </p>
@@ -210,7 +210,7 @@ const ACTION_LABEL: Record<string, string> = { new: '新增', update: '更新计
         </div>
       </div>
 
-      <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-[14px] bg-nv-1 px-3 py-2 text-[12.5px] text-ink-3">
+      <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-[14px] bg-nv-1 px-3 py-2 text-[12px] text-ink-3">
         <span>预算金额 <b class="t-num text-ink-1">{{ money(planAmount) }}</b></span>
         <span>合同额 <b class="t-num text-ink-1">{{ contractAmount ? money(contractAmount) : '未签合同' }}</b></span>
         <span v-if="contractAmount">预算占合同 <b class="t-num" :class="planAmount / contractAmount > 0.6 ? 'text-risk' : 'text-ink-1'">{{ contractAmount ? n2((planAmount / contractAmount) * 100) : 0 }}%</b></span>
@@ -229,7 +229,7 @@ const ACTION_LABEL: Record<string, string> = { new: '新增', update: '更新计
 
       <!-- 桌面表格 -->
       <div v-else class="scroll-thin hidden overflow-x-auto sm:block">
-        <table class="w-full min-w-[900px] text-[12.5px]">
+        <table class="w-full min-w-[900px] text-[12px]">
           <thead>
             <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
               <th class="px-4 py-2.5">名称</th>
@@ -281,18 +281,18 @@ const ACTION_LABEL: Record<string, string> = { new: '新增', update: '更新计
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="truncate text-[13px] text-ink-1">{{ b.name }}<span v-if="b.critical" class="ml-1 text-[11px] text-risk">关键</span></p>
-              <p class="text-[11.5px] text-ink-4">{{ [b.brand, b.model, b.spec].filter(Boolean).join(' ') || (b.kind === 'device' ? '设备' : '材料') }}</p>
+              <p class="text-[12px] text-ink-4">{{ [b.brand, b.model, b.spec].filter(Boolean).join(' ') || (b.kind === 'device' ? '设备' : '材料') }}</p>
             </div>
             <div class="flex shrink-0 gap-1">
-              <button class="rounded-full bg-nv-2 px-2 py-1 text-[11.5px] text-ink-2" @click="openEdit(b)">编辑</button>
-              <button class="rounded-full bg-nv-2 px-2 py-1 text-[11.5px] text-risk" @click="remove(b)">删除</button>
+              <button class="rounded-full bg-nv-2 px-2 py-1 text-[12px] text-ink-2" @click="openEdit(b)">编辑</button>
+              <button class="rounded-full bg-nv-2 px-2 py-1 text-[12px] text-risk" @click="remove(b)">删除</button>
             </div>
           </div>
           <div class="mt-1.5 grid grid-cols-4 gap-1 text-center">
-            <div><p class="text-[10.5px] text-ink-4">计划</p><p class="t-num text-[13px] text-ink-1">{{ b.planQty }}</p></div>
-            <div><p class="text-[10.5px] text-ink-4">到货</p><p class="t-num text-[13px]" :class="b.arrivedQty < b.planQty ? 'text-warn' : 'text-ink-1'">{{ b.arrivedQty }}</p></div>
-            <div><p class="text-[10.5px] text-ink-4">安装</p><p class="t-num text-[13px] text-ink-1">{{ b.installedQty }}</p></div>
-            <div><p class="text-[10.5px] text-ink-4">验收</p><p class="t-num text-[13px] text-ink-1">{{ b.acceptedQty }}</p></div>
+            <div><p class="text-[11px] text-ink-4">计划</p><p class="t-num text-[13px] text-ink-1">{{ b.planQty }}</p></div>
+            <div><p class="text-[11px] text-ink-4">到货</p><p class="t-num text-[13px]" :class="b.arrivedQty < b.planQty ? 'text-warn' : 'text-ink-1'">{{ b.arrivedQty }}</p></div>
+            <div><p class="text-[11px] text-ink-4">安装</p><p class="t-num text-[13px] text-ink-1">{{ b.installedQty }}</p></div>
+            <div><p class="text-[11px] text-ink-4">验收</p><p class="t-num text-[13px] text-ink-1">{{ b.acceptedQty }}</p></div>
           </div>
         </div>
       </div>
@@ -342,7 +342,7 @@ const ACTION_LABEL: Record<string, string> = { new: '新增', update: '更新计
     <!-- 导入差异预览 -->
     <GlassModal :open="impOpen" title="导入预览" :subtitle="impFileName" width="760px" @close="impOpen = false">
       <div v-if="diff" class="space-y-2.5">
-        <div class="flex flex-wrap items-center gap-2 text-[12.5px]">
+        <div class="flex flex-wrap items-center gap-2 text-[12px]">
           <GlassBadge :label="`新增 ${diff.add}`" tone="ok" size="xs" />
           <GlassBadge :label="`更新 ${diff.update}`" tone="accent" size="xs" />
           <GlassBadge :label="`无变化 ${diff.same}`" tone="idle" size="xs" />

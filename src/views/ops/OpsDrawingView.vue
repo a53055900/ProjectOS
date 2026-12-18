@@ -674,7 +674,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   <div class="page-surface anim-in">
     <PageHeader title="图纸算量" subtitle="在平面图上画路由算长度、贴点位算设备数量，结果一起进材料预算">
       <template #actions>
-        <label class="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-white/12">
+        <label class="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5 text-[12px] text-ink-2 hover:bg-white/12">
           <Upload class="h-3.5 w-3.5" />{{ uploading ? '上传中…' : '上传图纸' }}
           <input type="file" accept="image/*,.pdf,.dxf,.dwg" class="hidden" :disabled="uploading" @change="onUpload" />
         </label>
@@ -743,7 +743,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               class="w-[132px]"
               @update:model-value="(v) => switchPage(Number(v))"
             />
-            <span class="text-[11.5px] text-ink-4">共 {{ pageCount }} 页 · 每页单独画线贴点位，汇总不分页</span>
+            <span class="text-[12px] text-ink-4">共 {{ pageCount }} 页 · 每页单独画线贴点位，汇总不分页</span>
           </div>
         </GlassCard>
 
@@ -751,14 +751,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <GlassCard padding="sm" :class="isNarrow ? 'order-3' : ''">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-1">
             <h3 class="text-[13px] font-medium text-ink-1">点位符号库</h3>
-            <span class="hidden text-[11.5px] text-ink-4 lg:inline">选一个符号 → 点图面放置；图上点符号可选中</span>
+            <span class="hidden text-[12px] text-ink-4 lg:inline">选一个符号 → 点图面放置；图上点符号可选中</span>
             <GlassButton v-if="isNarrow" size="xs" variant="ghost" @click="symOpen = !symOpen">
               {{ symOpen ? '收起' : '选符号' }}
             </GlassButton>
           </div>
           <div v-show="!isNarrow || symOpen" class="space-y-1.5">
             <div v-for="g in SYMBOL_GROUPS" :key="g.system" class="flex flex-wrap items-center gap-1.5">
-              <span class="w-[52px] shrink-0 text-[11.5px]" :style="{ color: systemColor(g.system) }">{{ g.system }}</span>
+              <span class="w-[52px] shrink-0 text-[12px]" :style="{ color: systemColor(g.system) }">{{ g.system }}</span>
               <button
                 v-for="d in g.items"
                 :key="d.code"
@@ -767,7 +767,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 :class="placeCode === d.code && mode === 'place' ? 'border-accent/60 bg-accent/12 text-ink-1' : 'border-hairline text-ink-2 hover:bg-white/8'"
                 @click="startPlace(d.code)"
               >
-                <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-semibold text-white" :style="{ background: systemColor(d.system) }">{{ d.short }}</span>
+                <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" :style="{ background: systemColor(d.system) }">{{ d.short }}</span>
                 {{ d.name }}
                 <span v-if="symbols.filter((x) => x.code === d.code).length" class="t-num text-[11px] text-accent">{{ symbols.filter((x) => x.code === d.code).length }}</span>
               </button>
@@ -789,8 +789,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <GlassButton v-if="draft.length >= 2" size="xs" variant="primary" @click="finishPath">完成这条</GlassButton>
               <GlassButton size="xs" variant="ghost" @click="cancelDraw">取消</GlassButton>
             </template>
-            <span v-if="mode === 'draw'" class="hidden text-[11.5px] text-ink-4 lg:inline">单击加点 · Ctrl/⌘+Z 撤点 · Esc 取消</span>
-            <span v-else-if="mode !== 'place' && isNarrow" class="text-[11.5px] text-ink-4">点「画路由」开始量线</span>
+            <span v-if="mode === 'draw'" class="hidden text-[12px] text-ink-4 lg:inline">单击加点 · Ctrl/⌘+Z 撤点 · Esc 取消</span>
+            <span v-else-if="mode !== 'place' && isNarrow" class="text-[12px] text-ink-4">点「画路由」开始量线</span>
           </div>
 
           <div
@@ -832,8 +832,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 {{ tx.text }}
               </text>
             </svg>
-            <div v-else-if="previewLoading" class="grid h-[320px] place-items-center text-[12.5px] text-ink-4">图纸加载中…</div>
-            <div v-else-if="active" class="grid h-[320px] place-items-center text-[12.5px] text-ink-4">
+            <div v-else-if="previewLoading" class="grid h-[320px] place-items-center text-[12px] text-ink-4">图纸加载中…</div>
+            <div v-else-if="active" class="grid h-[320px] place-items-center text-[12px] text-ink-4">
               这张图纸没有可显示的图面
             </div>
 
@@ -920,15 +920,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <!-- 选中某个点位后，就地给操作，手机端不用滚到右边清单 -->
           <div v-if="selected" class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent/8 px-2.5 py-1.5">
             <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" :style="{ background: systemColor(selected.system) }">{{ symbolDef(selected.code)?.short ?? '·' }}</span>
-            <span class="text-[12.5px] font-medium text-ink-1">{{ selected.name }}</span>
-            <span class="text-[11.5px] text-ink-4">{{ symbolDef(selected.code)?.name }} · {{ selected.system }}</span>
+            <span class="text-[12px] font-medium text-ink-1">{{ selected.name }}</span>
+            <span class="text-[12px] text-ink-4">{{ symbolDef(selected.code)?.name }} · {{ selected.system }}</span>
             <span class="flex-1" />
             <GlassButton size="xs" variant="ghost" @click="rotateSymbol(selected)"><RotateCw class="h-3.5 w-3.5" />转 90°</GlassButton>
             <GlassButton size="xs" variant="ghost" @click="renameSymbol(selected)">重命名</GlassButton>
             <GlassButton size="xs" variant="ghost" @click="removeSymbol(selected)"><Trash2 class="h-3.5 w-3.5" />删除</GlassButton>
             <GlassButton size="xs" variant="ghost" @click="selectedSymbolId = ''">取消选中</GlassButton>
           </div>
-          <p class="mt-2 text-[11.5px] leading-relaxed text-ink-4">
+          <p class="mt-2 text-[12px] leading-relaxed text-ink-4">
             <template v-if="isCad">
               CAD 图按图纸真实单位换算（不用标比例尺），斜线自动按直线距离累计，拐弯处多点几下即可。
               点位按符号类型统计数量，写预算时按「台 / 个 / 只」出量。
@@ -955,10 +955,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
                   <span class="h-2 w-2 rounded-full" :style="{ background: p.color }" />
-                  <span class="truncate text-[12.5px] text-ink-1">{{ p.name }}</span>
+                  <span class="truncate text-[12px] text-ink-1">{{ p.name }}</span>
                   <span v-if="pageCount > 1" class="rounded bg-white/8 px-1 text-[10px] text-ink-4">P{{ p.page ?? 1 }}</span>
                 </div>
-                <span class="t-num text-[11.5px] text-ink-4">
+                <span class="t-num text-[12px] text-ink-4">
                   {{ p.lengthM.toFixed(2) }} m{{ isCad ? '' : ` · ${p.lengthPx.toFixed(0)} px` }}
                 </span>
               </div>
@@ -980,14 +980,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <div
               v-for="s2 in pageSymbols"
               :key="s2.id"
-              class="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] border px-2 py-1"
+              class="flex cursor-pointer items-center justify-between gap-2 rounded-[12px] border px-2 py-1"
               :class="selectedSymbolId === s2.id ? 'border-accent/50 bg-accent/8' : 'border-hairline'"
               @click="selectSymbol(s2)"
               @dblclick="renameSymbol(s2)"
             >
               <div class="flex min-w-0 items-center gap-1.5">
-                <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-semibold text-white" :style="{ background: systemColor(s2.system) }">{{ symbolDef(s2.code)?.short ?? '·' }}</span>
-                <span class="truncate text-[12.5px] text-ink-1" :title="s2.name">{{ s2.name }}</span>
+                <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" :style="{ background: systemColor(s2.system) }">{{ symbolDef(s2.code)?.short ?? '·' }}</span>
+                <span class="truncate text-[12px] text-ink-1" :title="s2.name">{{ s2.name }}</span>
               </div>
               <div class="flex shrink-0 items-center gap-0.5">
                 <button type="button" class="focus-ring grid h-6 w-6 place-items-center rounded-md text-ink-4 hover:bg-white/10 hover:text-ink-1" title="旋转 90°" @click.stop="rotateSymbol(s2)">
@@ -1005,7 +1005,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <GlassEmpty v-if="!summary.length && !symbolSummary.length" compact text="暂无工程量" hint="画路由算线缆，贴点位算设备" />
           <div v-else class="space-y-2">
             <div v-for="s in summary" :key="s.kind" class="rounded-xl border border-hairline p-2">
-              <div class="flex items-center justify-between text-[12.5px]">
+              <div class="flex items-center justify-between text-[12px]">
                 <span class="text-ink-1">{{ s.kind }}</span>
                 <span class="t-num text-ink-2">{{ s.count }} 段</span>
               </div>
@@ -1015,11 +1015,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               </div>
               <div v-if="s.boxes" class="mt-0.5 text-[12px] text-accent">需 {{ s.boxes }} 箱（{{ active?.boxMeters }} m/箱）</div>
             </div>
-            <div v-if="summary.length" class="hairline-t pt-2 text-[12.5px]">
+            <div v-if="summary.length" class="hairline-t pt-2 text-[12px]">
               <div class="flex items-center justify-between"><span class="text-ink-3">总净长</span><span class="t-num text-ink-1">{{ totalMeters.toFixed(2) }} m</span></div>
               <div class="flex items-center justify-between"><span class="text-ink-3">含损耗</span><span class="t-num text-ink-1">{{ totalWithWaste.toFixed(2) }} m</span></div>
             </div>
-            <div v-if="symbolSummary.length" class="hairline-t space-y-1 pt-2 text-[12.5px]">
+            <div v-if="symbolSummary.length" class="hairline-t space-y-1 pt-2 text-[12px]">
               <div class="flex items-center justify-between">
                 <span class="text-ink-3">设备合计</span>
                 <span class="t-num text-ink-1">{{ symbolTotal }} 台/个</span>
@@ -1096,13 +1096,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <div class="mb-2 flex items-center gap-2">
         <GlassButton size="xs" variant="ghost" @click="toggleAllLayers(true)">全部显示</GlassButton>
         <GlassButton size="xs" variant="ghost" @click="toggleAllLayers(false)">全部隐藏</GlassButton>
-        <span class="text-[11.5px] text-ink-4">已隐藏 {{ hiddenLayers.length }} 个</span>
+        <span class="text-[12px] text-ink-4">已隐藏 {{ hiddenLayers.length }} 个</span>
       </div>
       <div class="max-h-[46vh] space-y-1 overflow-auto pr-1">
         <label
           v-for="l in dxf?.layers ?? []"
           :key="l"
-          class="flex cursor-pointer items-center gap-2 rounded-lg border border-hairline px-2 py-1.5 text-[12.5px]"
+          class="flex cursor-pointer items-center gap-2 rounded-lg border border-hairline px-2 py-1.5 text-[12px]"
         >
           <input type="checkbox" :checked="!hiddenLayers.includes(l)" @change="toggleLayer(l)" />
           <span class="truncate text-ink-2">{{ l }}</span>

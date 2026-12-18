@@ -273,7 +273,7 @@ const CABLE_SPEC = [
           </div>
           <GlassButton size="xs" variant="ghost" class="mt-1" @click="copy(`${info.cidr} 掩码 ${info.mask} 可用 ${info.firstHost}-${info.lastHost}`)">复制结论</GlassButton>
         </div>
-        <p v-else class="mt-4 text-[12.5px] text-risk">IP 格式不正确，请检查后重输（例：192.168.10.0/24）</p>
+        <p v-else class="mt-4 text-[12px] text-risk">IP 格式不正确，请检查后重输（例：192.168.10.0/24）</p>
       </GlassCard>
 
       <div class="space-y-3">
@@ -296,7 +296,7 @@ const CABLE_SPEC = [
           <div class="t-num flex flex-wrap gap-1.5">
             <span v-for="h in hostPreview" :key="h" class="rounded-lg bg-white/6 px-2 py-1 text-[12px] text-ink-2">{{ h }}</span>
           </div>
-          <p class="mt-2 text-[11.5px] text-ink-4">网段大于 /20 时只做预览，避免一次渲染上万行。</p>
+          <p class="mt-2 text-[12px] text-ink-4">网段大于 /20 时只做预览，避免一次渲染上万行。</p>
         </GlassCard>
       </div>
     </div>
@@ -320,7 +320,7 @@ const CABLE_SPEC = [
       <GlassCard v-if="planResult.length">
         <h3 class="mb-2 text-[13px] font-medium text-ink-1">分配方案（按主机数就近取块，自动顺延不重叠）</h3>
         <div class="overflow-x-auto">
-          <table class="w-full min-w-[640px] text-[12.5px]">
+          <table class="w-full min-w-[640px] text-[12px]">
             <thead class="text-ink-3">
               <tr class="hairline-b">
                 <th class="px-2 py-1.5 text-left">部门</th><th class="px-2 py-1.5 text-left">需求</th><th class="px-2 py-1.5 text-left">网段</th>
@@ -481,7 +481,7 @@ const CABLE_SPEC = [
         <div v-for="r in rtspResult" :key="r.label" class="mb-3 last:mb-0">
           <div class="mb-1 flex items-center justify-between">
             <span class="text-[12px] text-ink-3">{{ r.label }}</span>
-            <button type="button" class="text-[11.5px] text-accent hover:underline" @click="copy(r.url, r.label)">复制</button>
+            <button type="button" class="text-[12px] text-accent hover:underline" @click="copy(r.url, r.label)">复制</button>
           </div>
           <p class="t-num break-all rounded-xl bg-white/6 p-2 text-[12px] text-ink-1">{{ r.url }}</p>
         </div>
@@ -496,7 +496,7 @@ const CABLE_SPEC = [
       <GlassCard>
         <h3 class="mb-2 text-[13px] font-medium text-ink-1">常用端口</h3>
         <div class="space-y-1.5">
-          <div v-for="p in PORTS" :key="p[0]" class="flex items-start justify-between gap-3 text-[12.5px]">
+          <div v-for="p in PORTS" :key="p[0]" class="flex items-start justify-between gap-3 text-[12px]">
             <span class="t-num w-[110px] shrink-0 text-ink-1">{{ p[0] }}</span>
             <span class="w-[120px] shrink-0 text-ink-3">{{ p[1] }}</span>
             <span class="text-ink-4">{{ p[2] }}</span>
@@ -506,7 +506,7 @@ const CABLE_SPEC = [
       <GlassCard>
         <h3 class="mb-2 text-[13px] font-medium text-ink-1">线缆 / 光纤规格</h3>
         <div class="space-y-1.5">
-          <div v-for="c in CABLE_SPEC" :key="c[0]" class="flex items-start justify-between gap-3 text-[12.5px]">
+          <div v-for="c in CABLE_SPEC" :key="c[0]" class="flex items-start justify-between gap-3 text-[12px]">
             <span class="w-[86px] shrink-0 text-ink-1">{{ c[0] }}</span>
             <span class="w-[130px] shrink-0 text-ink-3">{{ c[1] }}</span>
             <span class="w-[92px] shrink-0 text-ink-3">{{ c[2] }}</span>

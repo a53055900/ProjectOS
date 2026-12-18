@@ -345,7 +345,7 @@ const subnetUsage = computed(() =>
     </div>
 
     <GlassCard v-if="dupSet.size" padding="sm" class="mt-3 border-risk/40">
-      <p class="text-[12.5px] text-risk">
+      <p class="text-[12px] text-risk">
         检测到 {{ dupSet.size }} 个重复 IP：{{ [...dupSet].slice(0, 6).join('、') }}{{ dupSet.size > 6 ? ' 等' : '' }}
         —— 同一项目内 IP 不可重复，请及时合并或改状态为「冲突」。
       </p>
@@ -376,7 +376,7 @@ const subnetUsage = computed(() =>
       <div class="min-w-0">
         <GlassEmpty v-if="!loading && !filtered.length" text="还没有 IP 记录" hint="点右上角「登记 IP」，或用「批量导入」一次贴入整段网段" />
         <div v-else class="space-y-2">
-          <div v-for="r in filtered" :key="r.id" class="glass glass-hover rounded-[18px] px-3.5 py-3">
+          <div v-for="r in filtered" :key="r.id" class="glass glass-hover rounded-[16px] px-3.5 py-3">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
@@ -385,7 +385,7 @@ const subnetUsage = computed(() =>
                   </button>
                   <GlassBadge :label="statusMeta(r.status).label" :tone="statusMeta(r.status).tone" size="xs" dot />
                   <GlassBadge v-if="r.vlan" :label="`VLAN ${r.vlan}`" tone="violet" size="xs" />
-                  <span v-if="dupSet.has(r.ip)" class="text-[11.5px] text-risk">重复</span>
+                  <span v-if="dupSet.has(r.ip)" class="text-[12px] text-risk">重复</span>
                 </div>
                 <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-4">
                   <span class="text-ink-2">{{ r.deviceName || '未命名设备' }}</span>
@@ -454,7 +454,7 @@ const subnetUsage = computed(() =>
           <div v-if="typeAdding" class="mt-1.5 flex items-center gap-1.5">
             <input
               v-model="newTypeName"
-              class="focus-ring h-8 min-w-0 flex-1 rounded-[10px] border border-glass-line bg-nv-2 px-2.5 text-[12.5px] text-ink-1 placeholder:text-ink-4"
+              class="focus-ring h-8 min-w-0 flex-1 rounded-[12px] border border-glass-line bg-nv-2 px-2.5 text-[12px] text-ink-1 placeholder:text-ink-4"
               placeholder="新类型名称"
               @keyup.enter="saveNewType"
             />
@@ -481,7 +481,7 @@ const subnetUsage = computed(() =>
         <GlassInput v-model="form.switchPort" label="交换机端口" placeholder="Gi1/0/21" />
         <GlassInput v-model="form.remark" label="备注" type="textarea" :rows="2" class="sm:col-span-2" placeholder="用途 / 变更记录" />
       </div>
-      <p v-if="formError" class="mt-2 text-[12.5px] text-risk">{{ formError }}</p>
+      <p v-if="formError" class="mt-2 text-[12px] text-risk">{{ formError }}</p>
       <p v-if="form.subnet" class="mt-2 text-[12px] text-ink-4">
         网段容量：{{ subnetInfo(form.subnet)?.hostCount ?? 0 }} 个可用地址 · 掩码 {{ subnetInfo(form.subnet)?.mask ?? '—' }}
       </p>
@@ -504,7 +504,7 @@ const subnetUsage = computed(() =>
         <textarea
           v-model="importText"
           rows="7"
-          class="w-full rounded-2xl border border-hairline bg-surface-1 p-3 text-[12.5px] text-ink-1 outline-none focus:border-accent/60"
+          class="w-full rounded-2xl border border-hairline bg-surface-1 p-3 text-[12px] text-ink-1 outline-none focus:border-accent/60"
           placeholder="192.168.10.21,一层大厅球机,网络摄像机,10,192.168.10.0/24,张工,used,核心交换机,Gi1/0/21"
           @input="onImportText"
           @paste="onImportText"

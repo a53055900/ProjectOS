@@ -163,7 +163,7 @@ async function remove(i: Issue) {
                 class="h-4 w-4 shrink-0"
                 :style="{ color: PRIORITY.find((p) => p.value === i.priority)?.color }"
               />
-              <span class="text-[14.5px] font-medium text-ink-1">{{ i.title }}</span>
+              <span class="text-[14px] font-medium text-ink-1">{{ i.title }}</span>
               <GlassBadge :label="labelOf(ISSUE_STATUS, i.status)" :tone="ISSUE_STATUS.find((s) => s.value === i.status)?.tone" size="xs" dot />
               <GlassBadge :label="`${labelOf(PRIORITY, i.priority)}优先`" :tone="PRIORITY.find((p) => p.value === i.priority)?.tone" size="xs" />
             </div>
@@ -174,8 +174,8 @@ async function remove(i: Issue) {
               <span class="t-num">发现于 {{ fmtDate(i.foundAt) }}（{{ relativeDay(i.foundAt) }}）</span>
               <span v-if="i.solvedAt" class="t-num text-ok">闭环 {{ daysBetween(i.foundAt, i.solvedAt) }} 天</span>
             </div>
-            <p class="mt-2 line-clamp-2 text-[12.5px] leading-relaxed text-ink-2">{{ i.description }}</p>
-            <p v-if="i.solution" class="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-ink-3">
+            <p class="mt-2 line-clamp-2 text-[12px] leading-relaxed text-ink-2">{{ i.description }}</p>
+            <p v-if="i.solution" class="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-ink-3">
               <span class="text-ink-4">处理方案：</span>{{ i.solution }}
             </p>
           </div>

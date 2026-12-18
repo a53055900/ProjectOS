@@ -300,7 +300,7 @@ const byCategory = computed(() => {
           />
         </GlassField>
         <div class="flex flex-wrap items-center gap-2">
-          <label class="cursor-pointer rounded-[12px] bg-nv-3 px-3 py-2 text-[12.5px] text-ink-2 hover:text-ink-1">
+          <label class="cursor-pointer rounded-[12px] bg-nv-3 px-3 py-2 text-[12px] text-ink-2 hover:text-ink-1">
             选择 CSV 文件
             <input type="file" accept=".csv,.txt,.tsv,text/csv" class="hidden" @change="onPickFile" />
           </label>
@@ -318,7 +318,7 @@ const byCategory = computed(() => {
           :class="c.id === projectId ? 'border-accent/50 bg-accent/5' : 'border-glass-line-2/60 bg-nv-2/50'"
           @click="projectId = c.id"
         >
-          <div class="text-[12.5px] font-medium text-ink-1">{{ c.name }}</div>
+          <div class="text-[12px] font-medium text-ink-1">{{ c.name }}</div>
           <div class="t-num mt-1 text-[12px] text-ink-4">合同 {{ money(c.contract) }}</div>
           <div class="t-num text-[12px] text-ink-4">已发生 {{ money(c.cost) }}</div>
           <div class="mt-1.5">
@@ -333,7 +333,7 @@ const byCategory = computed(() => {
 
       <div class="mt-3 rounded-[14px] bg-nv-2/50 p-3">
         <div class="mb-1.5 flex items-baseline justify-between">
-          <b class="text-[12.5px] text-ink-1">当前项目成本结构</b>
+          <b class="text-[12px] text-ink-1">当前项目成本结构</b>
           <span class="text-[12px] text-ink-4">毛利 {{ money((cur?.contract ?? 0) - (cur?.cost ?? 0)) }} · 毛利率 {{ cur?.margin ?? 0 }}%</span>
         </div>
         <div v-if="!byCategory.length" class="text-[12px] text-ink-4">还没有成本记录</div>

@@ -125,7 +125,7 @@ onUnmounted(() => {
         <div class="flex items-start gap-3">
           <span
             v-if="icon"
-            class="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] text-white"
+            class="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] text-white"
             :style="{
               backgroundColor: TONE[tone],
               backgroundImage:
@@ -135,13 +135,13 @@ onUnmounted(() => {
           >
             <component :is="icon" class="h-5 w-5" :stroke-width="2" />
           </span>
-          <span class="min-w-0 flex-1 pt-0.5 text-[12.5px] font-medium text-ink-3">{{ label }}</span>
+          <span class="min-w-0 flex-1 pt-0.5 text-[12px] font-medium text-ink-3">{{ label }}</span>
           <span
             v-if="trend !== undefined"
             class="t-num shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-medium"
             :style="{
-              color: trend >= 0 ? '#5EE08A' : '#FF7A72',
-              background: trend >= 0 ? 'rgba(48,209,88,0.14)' : 'rgba(255,69,58,0.14)',
+              color: trend >= 0 ? 'var(--badge-ok-fg)' : 'var(--badge-risk-fg)',
+              background: trend >= 0 ? 'var(--badge-ok-bg)' : 'var(--badge-risk-bg)',
             }"
           >
             {{ trend >= 0 ? '+' : '' }}{{ trend }}%
@@ -158,7 +158,7 @@ onUnmounted(() => {
           >
             {{ value }}
           </span>
-          <span v-if="unit" class="pb-1 text-[12.5px] text-ink-3">{{ unit }}</span>
+          <span v-if="unit" class="pb-1 text-[12px] text-ink-3">{{ unit }}</span>
         </div>
 
         <div class="mt-2 flex items-end justify-between gap-3">
@@ -197,7 +197,7 @@ onUnmounted(() => {
                   <span class="t-num t-display text-[52px] font-semibold leading-none text-ink-1 sm:text-[64px]">{{ value }}</span>
                   <span v-if="unit" class="pb-2 text-[15px] text-ink-3">{{ unit }}</span>
                 </div>
-                <p v-if="trend !== undefined" class="mt-2 text-[12.5px]" :class="trend >= 0 ? 'text-ok' : 'text-risk'">
+                <p v-if="trend !== undefined" class="mt-2 text-[12px]" :class="trend >= 0 ? 'text-ok' : 'text-risk'">
                   环比 {{ trend >= 0 ? '+' : '' }}{{ trend }}%
                 </p>
               </div>
@@ -213,7 +213,7 @@ onUnmounted(() => {
               </button>
             </div>
 
-            <p class="mt-4 text-[13.5px] leading-relaxed text-ink-2">{{ hint ?? '这个指标暂时没有更多说明。' }}</p>
+            <p class="mt-4 text-[13px] leading-relaxed text-ink-2">{{ hint ?? '这个指标暂时没有更多说明。' }}</p>
 
             <div v-if="spark && spark.length" class="mt-6 rounded-2xl border border-glass-line bg-nv-1 p-4">
               <p class="mb-2 text-[12px] text-ink-4">近 {{ spark.length }} 期走势</p>
@@ -233,13 +233,13 @@ onUnmounted(() => {
             <div class="mt-5 grid flex-1 grid-cols-1 gap-3 content-start sm:grid-cols-2">
               <div class="rounded-2xl border border-glass-line bg-nv-1 p-4">
                 <p class="text-[12px] text-ink-4">统计口径</p>
-                <p class="mt-1 text-[12.5px] leading-relaxed text-ink-2">
+                <p class="mt-1 text-[12px] leading-relaxed text-ink-2">
                   按当前工作区实时汇总，已排除已删除与（若已隐藏）演示数据。
                 </p>
               </div>
               <div class="rounded-2xl border border-glass-line bg-nv-1 p-4">
                 <p class="text-[12px] text-ink-4">数据来源</p>
-                <p class="mt-1 text-[12.5px] leading-relaxed text-ink-2">
+                <p class="mt-1 text-[12px] leading-relaxed text-ink-2">
                   服务器数据库 {{ new Date().toLocaleDateString('zh-CN') }} 实时查询，刷新页面即更新。
                 </p>
               </div>

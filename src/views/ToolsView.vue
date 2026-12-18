@@ -301,7 +301,7 @@ async function remove(t: Tool) {
           </td>
         </template>
         <template #card="{ row }">
-          <div class="glass rounded-[18px] p-3.5" @click="openEdit(row)">
+          <div class="glass rounded-[16px] p-3.5" @click="openEdit(row)">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="truncate text-[14px] font-medium text-ink-1">{{ row.name }}</div>
@@ -343,7 +343,7 @@ async function remove(t: Tool) {
           </td>
         </template>
         <template #card="{ row }">
-          <div class="glass rounded-[18px] p-3.5">
+          <div class="glass rounded-[16px] p-3.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="truncate text-[14px] font-medium text-ink-1">{{ toolName(row.toolId) }}</div>

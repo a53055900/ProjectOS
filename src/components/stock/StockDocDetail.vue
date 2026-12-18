@@ -76,7 +76,7 @@ const title = computed(() => (props.doc ? `${props.doc.kind === 'in' ? '入库�
 
       <div class="rounded-[16px] border border-glass-line bg-nv-1/50 p-3">
         <p class="mb-2 text-[12px] font-medium text-ink-2">来源链路</p>
-        <ul class="space-y-1.5 text-[12.5px] text-ink-2">
+        <ul class="space-y-1.5 text-[12px] text-ink-2">
           <li class="flex items-center gap-1.5">
             <span class="text-ink-4">单据</span>
             <span class="font-medium text-ink-1">{{ doc.code }}</span>

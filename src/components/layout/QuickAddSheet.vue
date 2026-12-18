@@ -87,12 +87,12 @@ function run(a: Action) {
         v-for="a in actions"
         :key="a.label"
         type="button"
-        class="focus-ring group m-drop flex flex-col items-center gap-2 rounded-[18px] p-2 transition-transform active:scale-95"
+        class="focus-ring group m-drop flex flex-col items-center gap-2 rounded-[16px] p-2 transition-transform active:scale-95"
         :style="{ animationDelay: `${actions.indexOf(a) * 26}ms` }"
         @click="run(a)"
       >
         <span
-          class="grid h-[52px] w-[52px] place-items-center rounded-[18px] transition-transform duration-200 group-hover:scale-105"
+          class="grid h-[52px] w-[52px] place-items-center rounded-[16px] transition-transform duration-200 group-hover:scale-105"
           :style="{ background: a.color + '1F', boxShadow: `0 8px 20px -10px ${a.color}90` }"
         >
           <component :is="a.icon" class="h-5.5 w-5.5" :style="{ color: a.color }" :stroke-width="1.9" />

@@ -141,6 +141,29 @@
   --arrow: rgba(120, 124, 134, 0.9);
   --critical: #e2372d;
 
+  /* ---- 状态徽章：前景取同色相深色（白底对比度 ≥5.5:1），底色取同色相 12% ---- */
+  --badge-accent-fg: #0a5ac2;
+  --badge-accent-bg: rgba(10, 90, 194, 0.12);
+  --badge-ok-fg: #0b6b2e;
+  --badge-ok-bg: rgba(11, 107, 46, 0.12);
+  --badge-warn-fg: #7a4a00;
+  --badge-warn-bg: rgba(122, 74, 0, 0.12);
+  --badge-risk-fg: #a81c14;
+  --badge-risk-bg: rgba(168, 28, 20, 0.12);
+  --badge-idle-fg: #56565b;
+  --badge-idle-bg: rgba(86, 86, 91, 0.1);
+  --badge-violet-fg: #6b23a8;
+  --badge-violet-bg: rgba(107, 35, 168, 0.12);
+  --badge-teal-fg: #07596b;
+  --badge-teal-bg: rgba(7, 89, 107, 0.12);
+  --badge-pink-fg: #a31239;
+  --badge-pink-bg: rgba(163, 18, 57, 0.12);
+  --badge-indigo-fg: #33309b;
+  --badge-indigo-bg: rgba(51, 48, 155, 0.12);
+  /* 自定义色徽章：浅色主题下向黑混合压深 */
+  --badge-mix: #000000;
+  --badge-mix-pct: 34%;
+
   /* ---- 图表（ECharts）配色，随主题切换 ---- */
   --chart-text: rgba(60, 64, 74, 0.62);
   --chart-text-dim: rgba(60, 64, 74, 0.4);
@@ -170,6 +193,28 @@
   --dropdown-fg: #ffffff;
   --arrow: rgba(174, 178, 188, 0.9);
   --critical: #ff453a;
+
+  /* ---- 状态徽章：深色下前景提亮，保证在 #1c1c1e 卡片上 ≥5:1 ---- */
+  --badge-accent-fg: #82c0ff;
+  --badge-accent-bg: rgba(10, 132, 255, 0.16);
+  --badge-ok-fg: #6fe89a;
+  --badge-ok-bg: rgba(48, 209, 88, 0.16);
+  --badge-warn-fg: #ffc164;
+  --badge-warn-bg: rgba(255, 159, 10, 0.16);
+  --badge-risk-fg: #ff918a;
+  --badge-risk-bg: rgba(255, 69, 58, 0.16);
+  --badge-idle-fg: #b8b8bd;
+  --badge-idle-bg: rgba(142, 142, 147, 0.18);
+  --badge-violet-fg: #dda6ff;
+  --badge-violet-bg: rgba(191, 90, 242, 0.16);
+  --badge-teal-fg: #7de3f5;
+  --badge-teal-bg: rgba(64, 200, 224, 0.16);
+  --badge-pink-fg: #ff8399;
+  --badge-pink-bg: rgba(255, 55, 95, 0.16);
+  --badge-indigo-fg: #a5a3ff;
+  --badge-indigo-bg: rgba(94, 92, 230, 0.16);
+  --badge-mix: #ffffff;
+  --badge-mix-pct: 14%;
 
   /* ---- 图表（ECharts）配色 ---- */
   --chart-text: rgba(236, 240, 247, 0.62);
@@ -741,7 +786,7 @@ body {
   --lg-dur-lg: 480ms;
   --lg-ease-out: cubic-bezier(0.32, 0.72, 0, 1); /* iOS 标准 */
   --lg-ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
-  --lg-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lg-ease-spring: cubic-bezier(0.34, 1.08, 0.64, 1);
   --lg-stagger: 30ms; /* 列表交错 */
 
   /* ---- 对比度修正（UI-09，实测：4.37:1 → 5.38:1）----

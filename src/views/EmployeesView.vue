@@ -493,7 +493,7 @@ async function doExport() {
           </td>
         </template>
         <template #card="{ row }">
-          <div class="glass rounded-[18px] p-3.5" @click="router.push(`/employees/${row.id}`)">
+          <div class="glass rounded-[16px] p-3.5" @click="router.push(`/employees/${row.id}`)">
             <div class="flex items-center gap-3">
               <GlassAvatar :name="row.name" :hue="row.avatarHue" :file-id="row.avatarFileId" :size="38" />
               <div class="min-w-0 flex-1">
@@ -562,7 +562,7 @@ async function doExport() {
           <select
             multiple
             :value="form.projectIds ?? []"
-            class="focus-ring min-h-[88px] w-full rounded-[14px] border border-glass-line bg-nv-2 px-3.5 py-2.5 text-[13.5px] text-ink-1 transition-colors hover:border-glass-line-2"
+            class="focus-ring min-h-[88px] w-full rounded-[14px] border border-glass-line bg-nv-2 px-3.5 py-2.5 text-[13px] text-ink-1 transition-colors hover:border-glass-line-2"
             @change="updateProjectIds"
           >
             <option v-for="project in projOptions()" :key="project.value" :value="project.value" class="bg-[var(--dropdown-bg)] text-[var(--dropdown-fg)]">

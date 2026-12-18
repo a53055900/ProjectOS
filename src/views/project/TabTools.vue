@@ -55,7 +55,7 @@ async function returnLoan(l: ToolLoan) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">工具借用</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">
+          <p class="mt-0.5 text-[12px] text-ink-3">
             {{ loans.length }} 条记录 · 在借 {{ active.length }} 件<span v-if="overdue.length" class="text-risk">
               · 超期 {{ overdue.length }} 件</span
             >
@@ -77,12 +77,12 @@ async function returnLoan(l: ToolLoan) {
         class="flex items-center gap-3 rounded-[16px] bg-nv-1 px-3.5 py-3"
       >
         <span
-          class="grid h-9 w-9 shrink-0 place-items-center rounded-[13px]"
-          :style="{ background: (l.actualReturnAt ? '#30D158' : isOverdue(l.expectReturnAt) ? '#FF453A' : '#0A84FF') + '1F' }"
+          class="grid h-9 w-9 shrink-0 place-items-center rounded-[14px]"
+          :style="{ background: l.actualReturnAt ? 'var(--badge-ok-bg)' : isOverdue(l.expectReturnAt) ? 'var(--badge-risk-bg)' : 'var(--badge-accent-bg)' }"
         >
           <Wrench
             class="h-4 w-4"
-            :style="{ color: l.actualReturnAt ? '#5EE08A' : isOverdue(l.expectReturnAt) ? '#FF7A72' : '#4DA3FF' }"
+            :style="{ color: l.actualReturnAt ? 'var(--badge-ok-fg)' : isOverdue(l.expectReturnAt) ? 'var(--badge-risk-fg)' : 'var(--badge-accent-fg)' }"
             :stroke-width="1.9"
           />
         </span>

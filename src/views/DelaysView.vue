@@ -91,12 +91,12 @@ function openProject(id: string) {
               <GlassBadge :label="label(STATUS, d.status)" size="xs" :tone="d.status === 'approved' ? 'ok' : d.status === 'rejected' ? 'risk' : d.status === 'revoked' ? 'idle' : 'warn'" />
               <GlassBadge :label="label(REASON, d.reason)" size="xs" />
               <GlassBadge :label="`责任：${label(RESP, d.responsible)}`" size="xs" :dot="false" />
-              <span class="text-[13.5px] font-medium text-ink-1">{{ projName[d.projectId] ?? d.projectId }}</span>
+              <span class="text-[13px] font-medium text-ink-1">{{ projName[d.projectId] ?? d.projectId }}</span>
             </div>
             <p class="t-num mt-1 text-[12px] text-ink-4">
               原计划 {{ d.planEndDate }} → 延期至 {{ d.expectEndDate }} · 顺延 {{ d.days }} 天
             </p>
-            <p v-if="d.description" class="mt-1 text-[12.5px] text-ink-2">{{ d.description }}</p>
+            <p v-if="d.description" class="mt-1 text-[12px] text-ink-2">{{ d.description }}</p>
           </div>
           <div v-if="d.status === 'pending'" class="flex items-center gap-1" @click.stop>
             <GlassButton size="sm" tone="ok" @click="approve(d, true)">批准</GlassButton>

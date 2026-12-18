@@ -143,7 +143,7 @@ function openScope(a: AccessAccount) {
 
 <template>
   <GlassModal :open="open" title="账号与权限" subtitle="角色决定能看/能改哪些模块，项目范围决定能看哪些项目" width="660px" @close="emit('close')">
-    <div v-if="loading" class="py-8 text-center text-[12.5px] text-ink-4">读取中…</div>
+    <div v-if="loading" class="py-8 text-center text-[12px] text-ink-4">读取中…</div>
 
     <template v-else>
       <div class="mb-3 flex flex-wrap gap-1.5">
@@ -162,7 +162,7 @@ function openScope(a: AccessAccount) {
 
       <div v-if="issued.length" class="mb-3 rounded-[14px] border border-accent/30 bg-accent/5 px-3 py-2.5">
         <div class="mb-1.5 flex items-center justify-between gap-2">
-          <div class="text-[12.5px] font-medium text-ink-1">激活码清单（{{ issued.length }} 条，离开本页即不再显示）</div>
+          <div class="text-[12px] font-medium text-ink-1">激活码清单（{{ issued.length }} 条，离开本页即不再显示）</div>
           <div class="flex gap-1.5">
             <GlassButton variant="ghost" size="sm" @click="copyCodes">复制</GlassButton>
             <GlassButton variant="ghost" size="sm" @click="exportCodes">导出 CSV</GlassButton>
@@ -170,9 +170,9 @@ function openScope(a: AccessAccount) {
           </div>
         </div>
         <div class="space-y-1">
-          <div v-for="c in issued" :key="c.employeeId" class="flex items-center justify-between gap-2 rounded-[10px] bg-nv-3/70 px-2 py-1 text-[12px]">
+          <div v-for="c in issued" :key="c.employeeId" class="flex items-center justify-between gap-2 rounded-[12px] bg-nv-3/70 px-2 py-1 text-[12px]">
             <span class="text-ink-2">{{ c.name }}<span class="ml-1 text-ink-4">{{ c.username }}</span></span>
-            <code class="rounded bg-nv-2 px-1.5 py-0.5 text-[12.5px] font-semibold tracking-wide text-accent">{{ c.code }}</code>
+            <code class="rounded bg-nv-2 px-1.5 py-0.5 text-[12px] font-semibold tracking-wide text-accent">{{ c.code }}</code>
           </div>
         </div>
       </div>
@@ -196,7 +196,7 @@ function openScope(a: AccessAccount) {
             </div>
             <div class="flex items-center gap-1.5">
               <select
-                class="rounded-[10px] border border-glass-line-2 bg-nv-3 px-2 py-1.5 text-[12.5px] text-ink-1"
+                class="rounded-[12px] border border-glass-line-2 bg-nv-3 px-2 py-1.5 text-[12px] text-ink-1"
                 :value="roleOf(a)"
                 :disabled="!a.account || saving === a.employeeId"
                 @change="changeRole(a, ($event.target as HTMLSelectElement).value)"
@@ -223,7 +223,7 @@ function openScope(a: AccessAccount) {
               <button
                 v-for="p in projects"
                 :key="p.id"
-                class="rounded-[10px] px-2 py-1 text-[12px]"
+                class="rounded-[12px] px-2 py-1 text-[12px]"
                 :class="(draftScope[a.employeeId] ?? []).includes(p.id) ? 'bg-accent/15 text-accent' : 'bg-nv-3 text-ink-3'"
                 @click="toggleProject(a.employeeId, p.id)"
               >

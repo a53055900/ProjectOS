@@ -75,7 +75,7 @@ watch(id, load)
               <GlassBadge :label="emp.position || '未设置岗位'" tone="accent" size="xs" />
             </div>
             <!-- 档案信息：手机上一行一条，平板以上横向排布；每行内部允许换行，避免长内容把文字挤成一列 -->
-            <div class="mt-2 grid gap-1.5 text-[12.5px] leading-5 text-ink-3 sm:flex sm:flex-wrap sm:items-start sm:gap-x-4 sm:gap-y-1.5">
+            <div class="mt-2 grid gap-1.5 text-[12px] leading-5 text-ink-3 sm:flex sm:flex-wrap sm:items-start sm:gap-x-4 sm:gap-y-1.5">
               <span class="flex items-start gap-1.5">
                 <Building2 class="mt-[3px] h-3.5 w-3.5 shrink-0" /><span class="min-w-0">{{ emp.department || '—' }}</span>
               </span>
@@ -116,7 +116,7 @@ watch(id, load)
                 <IdCard class="mt-[3px] h-3.5 w-3.5 shrink-0" /><span class="t-num min-w-0">工号 {{ emp.code || '—' }}</span>
               </span>
             </div>
-            <p v-if="emp.remark" class="mt-2 text-[12.5px] leading-relaxed text-ink-4">{{ emp.remark }}</p>
+            <p v-if="emp.remark" class="mt-2 text-[12px] leading-relaxed text-ink-4">{{ emp.remark }}</p>
           </div>
           <div class="hidden text-right sm:block">
             <div class="text-[12px] text-ink-4">工号</div>
@@ -142,10 +142,10 @@ watch(id, load)
               v-for="p in profile.projectIds"
               :key="p"
               type="button"
-              class="focus-ring w-full rounded-[18px] bg-nv-1 p-3.5 text-left transition-colors hover:bg-nv-3"
+              class="focus-ring w-full rounded-[16px] bg-nv-1 p-3.5 text-left transition-colors hover:bg-nv-3"
               @click="router.push(`/projects/${p}`)"
             >
-              <div class="truncate text-[13.5px] font-medium text-ink-1">{{ projName(p) }}</div>
+              <div class="truncate text-[13px] font-medium text-ink-1">{{ projName(p) }}</div>
               <div class="mt-1.5 flex items-center gap-2">
                 <span class="min-w-0 flex-1 truncate text-[12px] text-ink-4">{{ projOf(p)?.customer || '—' }}</span>
                 <GlassProgress :value="projOf(p)?.progress ?? 0" size="thin" class="w-20 shrink-0" />
@@ -161,10 +161,10 @@ watch(id, load)
             <div
               v-for="t in profile.tasks"
               :key="t.id"
-              class="rounded-[18px] bg-nv-1 p-3.5 transition-colors hover:bg-nv-3"
+              class="rounded-[16px] bg-nv-1 p-3.5 transition-colors hover:bg-nv-3"
             >
               <div class="flex items-start justify-between gap-2">
-                <span class="min-w-0 flex-1 truncate text-[13.5px] font-medium text-ink-1">{{ t.name }}</span>
+                <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink-1">{{ t.name }}</span>
                 <GlassBadge
                   :label="labelOf(TASK_STATUS, t.status)"
                   :tone="TASK_STATUS.find((s) => s.value === t.status)?.tone"

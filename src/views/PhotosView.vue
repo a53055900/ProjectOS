@@ -323,7 +323,7 @@ async function removePhoto(p: Photo) {
         <GlassInput v-model="upCat" label="分类" :options="PHOTO_CATEGORY" />
         <div class="flex items-center justify-between gap-2 rounded-[14px] border border-nv-line bg-nv-1 px-3 py-2.5">
           <div class="min-w-0">
-            <p class="flex items-center gap-1.5 text-[12.5px] font-medium text-ink-2">
+            <p class="flex items-center gap-1.5 text-[12px] font-medium text-ink-2">
               <MapPin class="h-3.5 w-3.5" />
               照片定位<template v-if="upGeo">（{{ formatAccuracy(upGeo.accuracy) || '已获取' }}）</template>
             </p>

@@ -346,7 +346,7 @@ function gotoPrep() {
           <h3 class="t-display flex items-center gap-1.5 text-[15px] font-semibold text-ink-1">
             <Binoculars class="h-4 w-4 text-accent" />现场勘察
           </h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">共 {{ list.length }} 次 · 点位 / 材料 / 风险可一键回写任务、材料预算、风险台账</p>
+          <p class="mt-0.5 text-[12px] text-ink-3">共 {{ list.length }} 次 · 点位 / 材料 / 风险可一键回写任务、材料预算、风险台账</p>
         </div>
         <GlassButton variant="primary" size="sm" @click="openCreate()"><Plus class="h-4 w-4" />新增勘察</GlassButton>
       </div>
@@ -373,7 +373,7 @@ function gotoPrep() {
                 </template>
                 <template v-if="s.photoIds?.length"> · 照片 {{ s.photoIds.length }} 张</template>
               </p>
-              <p v-if="s.customerNeeds" class="mt-1.5 line-clamp-2 text-[12.5px] text-ink-2">{{ s.customerNeeds }}</p>
+              <p v-if="s.customerNeeds" class="mt-1.5 line-clamp-2 text-[12px] text-ink-2">{{ s.customerNeeds }}</p>
               <p v-if="s.conclusions" class="mt-1 line-clamp-2 text-[12px] text-ink-3">结论：{{ s.conclusions }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-1">
@@ -424,7 +424,7 @@ function gotoPrep() {
           </GlassField>
           <GlassField label="现场照片" :hint="`已登记 ${(form.photoIds ?? []).length} 张`">
             <div class="flex items-center gap-2">
-              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-nv-2 px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-nv-3">
+              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-nv-2 px-3 py-1.5 text-[12px] text-ink-2 hover:bg-nv-3">
                 <Camera class="h-3.5 w-3.5" />{{ uploading ? '上传中…' : '选择照片' }}
                 <input type="file" accept="image/*" multiple class="hidden" :disabled="uploading || readonly" @change="onPhotos" />
               </label>
@@ -461,7 +461,7 @@ function gotoPrep() {
         <!-- 3 点位与需求 -->
         <div v-show="step === 3" class="space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-nv-1 px-3 py-2">
-            <span class="t-num text-[12.5px] text-ink-2">点位 <b>{{ points.length }}</b> 条 · 合计 <b>{{ totalQty }}</b> 个 · 线缆 <b>{{ Math.round(cableTotal) }}</b> 米</span>
+            <span class="t-num text-[12px] text-ink-2">点位 <b>{{ points.length }}</b> 条 · 合计 <b>{{ totalQty }}</b> 个 · 线缆 <b>{{ Math.round(cableTotal) }}</b> 米</span>
             <div class="flex flex-wrap items-center gap-1.5">
               <button
                 v-for="p in PRESETS"
@@ -475,7 +475,7 @@ function gotoPrep() {
             </div>
           </div>
 
-          <p v-if="!points.length" class="rounded-[14px] border border-dashed border-nv-border px-3 py-6 text-center text-[12.5px] text-ink-4">
+          <p v-if="!points.length" class="rounded-[14px] border border-dashed border-nv-border px-3 py-6 text-center text-[12px] text-ink-4">
             还没有点位。点上面的快捷按钮快速添加，或「自定义」逐条录入。
           </p>
 
@@ -488,14 +488,14 @@ function gotoPrep() {
               <button class="rounded-full p-1 text-ink-3 hover:text-risk" title="删除" @click="removePoint(p.id)"><X class="h-3.5 w-3.5" /></button>
             </div>
             <div class="grid grid-cols-2 gap-x-2 gap-y-1.5 sm:grid-cols-6">
-              <label class="block"><span class="mb-0.5 block text-[10.5px] text-ink-4">编号</span><GlassInput v-model="p.code" size="sm" placeholder="可选" /></label>
-              <label class="block"><span class="mb-0.5 block text-[10.5px] text-ink-4">位置</span><GlassInput v-model="p.location" size="sm" placeholder="楼栋/楼层" /></label>
-              <label class="block"><span class="mb-0.5 block text-[10.5px] text-ink-4">数量</span><GlassInput v-model="p.quantity" size="sm" type="number" placeholder="1" /></label>
-              <label class="block"><span class="mb-0.5 block text-[10.5px] text-ink-4">单位</span><GlassInput v-model="p.unit" size="sm" placeholder="个" /></label>
-              <label class="block"><span class="mb-0.5 block text-[10.5px] text-ink-4">线长(m)</span><GlassInput v-model="p.cableLength" size="sm" type="number" placeholder="米" /></label>
-              <label class="block"><span class="mb-0.5 block text-[10.5px] text-ink-4">状态</span><GlassInput v-model="p.status" size="sm" :options="Object.entries(POINT_STATUS_LABEL).map(([value, label]) => ({ value, label }))" /></label>
-              <label class="col-span-2 block sm:col-span-3"><span class="mb-0.5 block text-[10.5px] text-ink-4">设备型号要求</span><GlassInput v-model="p.deviceSpec" size="sm" placeholder="如 400 万枪机" /></label>
-              <label class="col-span-2 block sm:col-span-3"><span class="mb-0.5 block text-[10.5px] text-ink-4">线缆规格</span><GlassInput v-model="p.wireSpec" size="sm" placeholder="如 超五类" /></label>
+              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">编号</span><GlassInput v-model="p.code" size="sm" placeholder="可选" /></label>
+              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">位置</span><GlassInput v-model="p.location" size="sm" placeholder="楼栋/楼层" /></label>
+              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">数量</span><GlassInput v-model="p.quantity" size="sm" type="number" placeholder="1" /></label>
+              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">单位</span><GlassInput v-model="p.unit" size="sm" placeholder="个" /></label>
+              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">线长(m)</span><GlassInput v-model="p.cableLength" size="sm" type="number" placeholder="米" /></label>
+              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">状态</span><GlassInput v-model="p.status" size="sm" :options="Object.entries(POINT_STATUS_LABEL).map(([value, label]) => ({ value, label }))" /></label>
+              <label class="col-span-2 block sm:col-span-3"><span class="mb-0.5 block text-[11px] text-ink-4">设备型号要求</span><GlassInput v-model="p.deviceSpec" size="sm" placeholder="如 400 万枪机" /></label>
+              <label class="col-span-2 block sm:col-span-3"><span class="mb-0.5 block text-[11px] text-ink-4">线缆规格</span><GlassInput v-model="p.wireSpec" size="sm" placeholder="如 超五类" /></label>
             </div>
           </div>
         </div>
@@ -503,7 +503,7 @@ function gotoPrep() {
         <!-- 4 材料预算 -->
         <div v-show="step === 4" class="space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-nv-1 px-3 py-2">
-            <span class="t-num text-[12.5px] text-ink-2">材料 <b>{{ (form.materials ?? []).length }}</b> 项 · 估算 <b>{{ Math.round(bomAmount) }}</b> 元</span>
+            <span class="t-num text-[12px] text-ink-2">材料 <b>{{ (form.materials ?? []).length }}</b> 项 · 估算 <b>{{ Math.round(bomAmount) }}</b> 元</span>
             <div class="flex items-center gap-1.5">
               <GlassInput v-model="matPick" :options="matOptions" size="sm" placeholder="从物料库添加…" class="w-[190px]" @update:model-value="addMatFromLib(String($event ?? ''))" />
               <GlassButton size="sm" variant="secondary" @click="addMatBlank()"><Plus class="h-3.5 w-3.5" />空白行</GlassButton>
@@ -511,17 +511,17 @@ function gotoPrep() {
           </div>
           <p class="text-[12px] text-ink-4">这里填初步预算即可，保存后可在项目「材料预算」里用模板批量导入、导出核对。</p>
 
-          <p v-if="!(form.materials ?? []).length" class="rounded-[14px] border border-dashed border-nv-border px-3 py-6 text-center text-[12.5px] text-ink-4">
+          <p v-if="!(form.materials ?? []).length" class="rounded-[14px] border border-dashed border-nv-border px-3 py-6 text-center text-[12px] text-ink-4">
             还没有材料。可以从物料库挑，也可以加空白行手写。
           </p>
 
           <div v-for="(m, i) in form.materials ?? []" :key="i" class="grid grid-cols-2 items-end gap-2 rounded-[14px] bg-nv-1 p-2.5 sm:grid-cols-12">
-            <label class="col-span-2 block sm:col-span-4"><span class="mb-0.5 block text-[10.5px] text-ink-4">材料名称</span><GlassInput v-model="m.name" size="sm" placeholder="如 六类网线" /></label>
-            <label class="col-span-2 block sm:col-span-2"><span class="mb-0.5 block text-[10.5px] text-ink-4">型号</span><GlassInput v-model="m.model" size="sm" placeholder="可选" /></label>
-            <label class="col-span-2 block sm:col-span-2"><span class="mb-0.5 block text-[10.5px] text-ink-4">规格</span><GlassInput v-model="m.spec" size="sm" placeholder="可选" /></label>
-            <label class="block"><span class="mb-0.5 block text-[10.5px] text-ink-4">单位</span><GlassInput v-model="m.unit" size="sm" placeholder="个" /></label>
-            <label class="block"><span class="mb-0.5 block text-[10.5px] text-ink-4">数量</span><GlassInput v-model="m.qty" size="sm" type="number" placeholder="1" /></label>
-            <label class="block"><span class="mb-0.5 block text-[10.5px] text-ink-4">单价</span><GlassInput v-model="m.estimatePrice" size="sm" type="number" placeholder="元" /></label>
+            <label class="col-span-2 block sm:col-span-4"><span class="mb-0.5 block text-[11px] text-ink-4">材料名称</span><GlassInput v-model="m.name" size="sm" placeholder="如 六类网线" /></label>
+            <label class="col-span-2 block sm:col-span-2"><span class="mb-0.5 block text-[11px] text-ink-4">型号</span><GlassInput v-model="m.model" size="sm" placeholder="可选" /></label>
+            <label class="col-span-2 block sm:col-span-2"><span class="mb-0.5 block text-[11px] text-ink-4">规格</span><GlassInput v-model="m.spec" size="sm" placeholder="可选" /></label>
+            <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">单位</span><GlassInput v-model="m.unit" size="sm" placeholder="个" /></label>
+            <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">数量</span><GlassInput v-model="m.qty" size="sm" type="number" placeholder="1" /></label>
+            <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">单价</span><GlassInput v-model="m.estimatePrice" size="sm" type="number" placeholder="元" /></label>
             <div class="flex items-center justify-end gap-1 sm:col-span-1">
               <span class="t-num text-[11px] text-ink-4">{{ Math.round((m.qty || 0) * (m.estimatePrice || 0)) }}</span>
               <button class="rounded-full p-1 text-ink-3 hover:text-risk" @click="removeMat(i)"><Trash2 class="h-3.5 w-3.5" /></button>
@@ -537,7 +537,7 @@ function gotoPrep() {
           <GlassField label="勘察结论">
             <GlassInput :model-value="form.conclusions" type="textarea" :rows="3" placeholder="例：具备施工条件，建议 15 个工作日内进场，先做监控与网络" @update:model-value="form = { ...form, conclusions: String($event ?? '') }" />
           </GlassField>
-          <div class="rounded-[14px] bg-nv-1 px-3 py-2.5 text-[12.5px] text-ink-3">
+          <div class="rounded-[14px] bg-nv-1 px-3 py-2.5 text-[12px] text-ink-3">
             小结：点位 <b class="text-ink-1">{{ totalQty }}</b> 个 / 材料 <b class="text-ink-1">{{ (form.materials ?? []).length }}</b> 项 / 估算 <b class="text-ink-1">{{ Math.round(bomAmount) }}</b> 元 / 照片 <b class="text-ink-1">{{ (form.photoIds ?? []).length }}</b> 张
           </div>
         </div>
@@ -561,16 +561,16 @@ function gotoPrep() {
     <GlassModal :open="planOpen" :title="planSurvey?.generated ? '重新同步施工准备' : '生成施工准备'" width="520px" @close="planOpen = false">
       <div v-if="planSurvey" class="space-y-3 text-[13px] text-ink-2">
         <p class="t-num">{{ planSurvey.date }} 的勘察：点位 {{ planSurvey.pointCount ?? 0 }} 个、材料 {{ planSurvey.materials.length }} 项</p>
-        <ul class="space-y-1 rounded-[14px] bg-nv-1 px-3 py-2.5 text-[12.5px] text-ink-3">
+        <ul class="space-y-1 rounded-[14px] bg-nv-1 px-3 py-2.5 text-[12px] text-ink-3">
           <li>· 材料 → 项目材料预算（同名同规格只更新计划量，不覆盖已到货数据）</li>
           <li>· 点位系统 → 施工安装任务（按系统分组，已存在的任务不重复建）</li>
           <li>· 施工准备任务：方案交底 / 采购报验 / 现场准备</li>
         </ul>
         <label v-if="planSurvey.risks?.trim()" class="flex items-start gap-2 rounded-[14px] bg-nv-1 px-3 py-2.5">
           <input v-model="planMakeRisk" type="checkbox" class="mt-0.5" />
-          <span class="text-[12.5px] text-ink-2">把「{{ planSurvey.risks.slice(0, 24) }}…」写成一条风险台账（待处理）</span>
+          <span class="text-[12px] text-ink-2">把「{{ planSurvey.risks.slice(0, 24) }}…」写成一条风险台账（待处理）</span>
         </label>
-        <div v-if="planResult" class="rounded-[14px] bg-accent/10 px-3 py-2.5 text-[12.5px] text-accent">
+        <div v-if="planResult" class="rounded-[14px] bg-accent/10 px-3 py-2.5 text-[12px] text-accent">
           已同步：材料 {{ planResult.bom }} 项（新增 {{ planResult.created.bom }}）、任务 {{ planResult.tasks }} 项、风险 {{ planResult.risks }} 条
         </div>
         <p class="text-[12px] text-ink-4">同步后可以到「任务」「材料预算」「风险」页签核对，改动勘察后再点一次「重新同步」即可更新。</p>

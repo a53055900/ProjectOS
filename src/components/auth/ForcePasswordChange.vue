@@ -109,7 +109,7 @@ watch(
   >
     <div class="mb-4 flex items-start gap-2.5 rounded-2xl border border-warn/30 bg-warn/10 px-3.5 py-3">
       <ShieldAlert class="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
-      <p class="text-[12.5px] leading-relaxed text-ink-2">
+      <p class="text-[12px] leading-relaxed text-ink-2">
         初始密码（如 1234）人人皆知，别人可以随意登录看到项目、成本、工资。为了数据和钱的安全，这一步必须改，不能跳过。
       </p>
     </div>

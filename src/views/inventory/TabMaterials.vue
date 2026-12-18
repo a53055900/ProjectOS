@@ -295,7 +295,7 @@ watch(
           />
         </div>
         <GlassButton size="sm" variant="ghost" @click="downloadTemplate">下载导入模版</GlassButton>
-        <label class="cursor-pointer rounded-[14px] border border-glass-line px-3 py-2 text-[12.5px] text-ink-2 hover:bg-nv-2">
+        <label class="cursor-pointer rounded-[14px] border border-glass-line px-3 py-2 text-[12px] text-ink-2 hover:bg-nv-2">
           {{ importing ? '导入中…' : '导入 Excel' }}
           <input type="file" class="hidden" accept=".xlsx,.xls,.csv" @change="onImport" />
         </label>
@@ -311,11 +311,11 @@ watch(
         <div v-for="m in filtered" :key="m.id" class="rounded-[14px] border border-glass-line/70 bg-nv-1 p-3">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <p class="truncate text-[13.5px] font-medium text-ink-1">
+              <p class="truncate text-[13px] font-medium text-ink-1">
                 {{ m.name }}
                 <span v-if="!isMaterialEnabled(m)" class="text-[11px] text-ink-4">（已停用）</span>
               </p>
-              <p class="t-num mt-0.5 truncate text-[11.5px] text-ink-4">{{ m.code }}</p>
+              <p class="t-num mt-0.5 truncate text-[12px] text-ink-4">{{ m.code }}</p>
             </div>
             <GlassBadge
               :label="isTrackedMaterial(m) ? '按台（串号）' : '按数量'"
@@ -323,7 +323,7 @@ watch(
               size="xs"
             />
           </div>
-          <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11.5px]">
+          <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
             <div class="min-w-0">
               <dt class="text-ink-4">结存</dt>
               <dd class="t-num text-ink-1">{{ m.stock }} {{ m.unit }}</dd>
@@ -461,7 +461,7 @@ watch(
         </GlassField>
         <GlassField label="物料图片">
           <div class="flex items-center gap-2">
-            <img v-if="imgUrl" :src="imgUrl" class="h-12 w-12 rounded-[10px] object-cover" alt="物料图片" />
+            <img v-if="imgUrl" :src="imgUrl" class="h-12 w-12 rounded-[12px] object-cover" alt="物料图片" />
             <label class="cursor-pointer rounded-[12px] border border-glass-line px-2.5 py-1.5 text-[12px] text-ink-2 hover:bg-nv-2">
               选择图片
               <input type="file" class="hidden" accept="image/*" @change="pickImage" />
@@ -510,7 +510,7 @@ watch(
           </GlassField>
         </div>
         <div class="mt-2 flex items-center justify-between gap-2">
-          <p class="text-[11.5px] text-ink-4">
+          <p class="text-[12px] text-ink-4">
             {{ BARCODE_KIND_OPTIONS.find((o) => o.value === codeForm.kind)?.hint }}
           </p>
           <GlassButton size="sm" variant="primary" @click="addCode">登记条码</GlassButton>
@@ -522,7 +522,7 @@ watch(
         <li
           v-for="c in codeList"
           :key="c.id"
-          class="flex items-center justify-between gap-2 rounded-[12px] border border-glass-line px-3 py-2 text-[12.5px]"
+          class="flex items-center justify-between gap-2 rounded-[12px] border border-glass-line px-3 py-2 text-[12px]"
         >
           <span class="t-num min-w-0 truncate text-ink-1">{{ c.code }}</span>
           <span class="flex shrink-0 items-center gap-2">

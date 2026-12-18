@@ -36,7 +36,7 @@ function pick(id: string) {
         <FolderKanban class="h-3.5 w-3.5" />
       </span>
       <span class="min-w-0 flex-1 text-left">
-        <span class="block truncate text-[13.5px] font-medium text-ink-1">
+        <span class="block truncate text-[13px] font-medium text-ink-1">
           {{ current?.name ?? '暂无项目' }}
         </span>
       </span>

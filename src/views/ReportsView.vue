@@ -293,17 +293,17 @@ async function remove(r: DailyReport) {
         </td>
       </template>
       <template #card="{ row }: { row: DailyReport }">
-        <div class="glass rounded-[18px] p-3.5" @click="openEdit(row)">
+        <div class="glass rounded-[16px] p-3.5" @click="openEdit(row)">
           <div class="flex items-center gap-2">
             <GlassAvatar :name="empName(row.employeeId)" :hue="empOf(row.employeeId)?.avatarHue ?? 210" :size="28" :ring="false" />
             <div class="min-w-0 flex-1">
-              <p class="truncate text-[13.5px] font-medium text-ink-1">{{ empName(row.employeeId) }}</p>
+              <p class="truncate text-[13px] font-medium text-ink-1">{{ empName(row.employeeId) }}</p>
               <p class="t-num text-[12px] text-ink-4">{{ row.date }}</p>
             </div>
             <span class="t-num shrink-0 rounded-full bg-nv-2 px-2 py-0.5 text-[12px] font-medium text-ink-2">{{ row.hours }}h</span>
           </div>
           <p class="mt-1.5 truncate text-[12px] text-ink-3">{{ projName(row.projectId) }}</p>
-          <p class="mt-1.5 line-clamp-2 text-[12.5px] leading-relaxed text-ink-2">{{ row.content }}</p>
+          <p class="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-ink-2">{{ row.content }}</p>
           <p v-if="row.problems" class="mt-1.5 line-clamp-1 text-[12px] text-warn">问题：{{ row.problems }}</p>
         </div>
       </template>

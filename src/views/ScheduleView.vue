@@ -288,7 +288,7 @@ function goProject(id: string) {
               <!-- 项目汇总行 -->
               <div class="gantt-row is-group">
                 <div class="gantt-left" @click="goProject(g.projectId)">
-                  <span class="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-ink-1" :title="g.projectName">{{ g.projectName }}</span>
+                  <span class="min-w-0 flex-1 truncate text-[12px] font-semibold text-ink-1" :title="g.projectName">{{ g.projectName }}</span>
                   <span class="shrink-0 text-[12px] tabular-nums text-ink-3">{{ g.progress }}%</span>
                 </div>
                 <div class="gantt-right track" :style="{ width: totalWidth + 'px' }">
@@ -384,7 +384,7 @@ function goProject(id: string) {
           </div>
         </div>
       </template>
-      <div v-else class="flex items-center gap-2 py-2 text-[12.5px] text-ink-2">
+      <div v-else class="flex items-center gap-2 py-2 text-[12px] text-ink-2">
         <AlertTriangle class="h-4 w-4 text-ok" />
         每个人同一时间只背一个项目，排期没有打架。
       </div>

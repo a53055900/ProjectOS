@@ -11,10 +11,10 @@ const ICON: Record<ToastTone, string> = {
   risk: 'M18 6 6 18M6 6l12 12',
 }
 const COLOR: Record<ToastTone, string> = {
-  info: '#4DA3FF',
-  ok: '#5EE08A',
-  warn: '#FFB340',
-  risk: '#FF7A72',
+  info: 'var(--badge-accent-fg)',
+  ok: 'var(--badge-ok-fg)',
+  warn: 'var(--badge-warn-fg)',
+  risk: 'var(--badge-risk-fg)',
 }
 </script>
 

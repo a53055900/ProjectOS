@@ -189,7 +189,7 @@ function switchProject(id?: string | number) {
     class="relative z-30 flex h-full shrink-0 flex-col transition-[width] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
     :style="{ width: collapsed ? '76px' : '236px' }"
   >
-    <div class="glass glass-strong flex h-full flex-col overflow-hidden rounded-[26px]">
+    <div class="glass glass-strong flex h-full flex-col overflow-hidden rounded-[24px]">
       <!-- Logo：只在手机抽屉里显示；桌面顶栏已有品牌区 -->
       <div v-if="!isSection" class="flex items-center gap-2.5 px-4 pt-5 pb-3">
         <div class="relative h-11 w-[74px] shrink-0">
@@ -276,7 +276,7 @@ function switchProject(id?: string | number) {
           <div v-for="group in navGroups" :key="group.title" :data-nav-group="group.title" class="mb-0.5">
             <button
               type="button"
-              class="group/head flex w-full items-center gap-2 rounded-[12px] px-2.5 py-[6px] text-[12.5px] font-semibold transition-colors"
+              class="group/head flex w-full items-center gap-2 rounded-[12px] px-2.5 py-[6px] text-[12px] font-semibold transition-colors"
               :class="
                 groupHasActive(group.items) && !isGroupOpen(group.title)
                   ? 'text-ink-1'
@@ -301,7 +301,7 @@ function switchProject(id?: string | number) {
               <li v-for="item in group.items" :key="item.to">
                 <RouterLink
                   :to="item.to"
-                  class="nav-item group relative flex items-center gap-2.5 rounded-[11px] px-2.5 py-[7px] text-[12.5px]"
+                  class="nav-item group relative flex items-center gap-2.5 rounded-[12px] px-2.5 py-[7px] text-[12px]"
                   @click="onNavClick"
                   :class="
                     isActive(item.to)
@@ -385,7 +385,7 @@ function switchProject(id?: string | number) {
           </RouterLink>
           <button
             type="button"
-            class="focus-ring grid h-9 w-9 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/10 hover:text-risk"
+            class="focus-ring grid h-9 w-9 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-risk/10 hover:text-risk"
             :title="`退出登录（${accountName}）`"
             aria-label="退出登录"
             @click="logoutOpen = true"
@@ -394,7 +394,7 @@ function switchProject(id?: string | number) {
           </button>
           <button
             type="button"
-            class="focus-ring hidden h-9 w-9 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-4 hover:text-ink-1 lg:grid"
+            class="focus-ring hidden h-9 w-9 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-4 hover:text-ink-1 lg:grid"
             title="展开侧边栏"
             aria-label="展开侧边栏"
             @click="app.toggleSidebar()"
@@ -411,14 +411,14 @@ function switchProject(id?: string | number) {
           >
             <GlassAvatar :name="accountName" :hue="myAvatarHue" :file-id="myAvatarFileId" :size="32" :ring="false" />
             <div class="min-w-0 flex-1 leading-tight">
-              <p class="truncate text-[12.5px] text-ink-1">{{ accountName }}</p>
+              <p class="truncate text-[12px] text-ink-1">{{ accountName }}</p>
               <p class="truncate text-[12px] text-ink-3">{{ accountRole }}</p>
             </div>
             <ChevronRight class="h-3.5 w-3.5 shrink-0 text-ink-4" />
           </div>
           <RouterLink
             to="/profile"
-            class="nav-item focus-ring mt-1 flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-[12.5px] text-ink-2 hover:bg-nv-3 hover:text-ink-1"
+            class="nav-item focus-ring mt-1 flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-[12px] text-ink-2 hover:bg-nv-3 hover:text-ink-1"
             :class="isActive('/profile') ? 'nav-item--on text-ink-1' : ''"
             @click="onNavClick"
           >
@@ -427,7 +427,7 @@ function switchProject(id?: string | number) {
           </RouterLink>
           <button
             type="button"
-            class="focus-ring mt-1 flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-[12.5px] text-ink-2 transition-colors hover:bg-risk/10 hover:text-risk"
+            class="focus-ring mt-1 flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-[12px] text-ink-2 transition-colors hover:bg-risk/10 hover:text-risk"
             @click="logoutOpen = true"
           >
             <LogOut class="h-4 w-4 shrink-0" />
@@ -439,7 +439,7 @@ function switchProject(id?: string | number) {
             <RouterLink
               v-if="showSettings"
               :to="SETTINGS_ITEM.to"
-              class="nav-item flex min-w-0 flex-1 items-center gap-2.5 rounded-[13px] px-2.5 py-2 text-[13px]"
+              class="nav-item flex min-w-0 flex-1 items-center gap-2.5 rounded-[14px] px-2.5 py-2 text-[13px]"
               @click="onNavClick"
               :class="isActive(SETTINGS_ITEM.to) ? 'nav-item--on text-ink-1' : 'text-ink-2 hover:bg-nv-3 hover:text-ink-1'"
             >
@@ -448,7 +448,7 @@ function switchProject(id?: string | number) {
             </RouterLink>
             <button
               type="button"
-              class="focus-ring hidden h-8 w-8 shrink-0 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-4 hover:text-ink-1 lg:grid"
+              class="focus-ring hidden h-8 w-8 shrink-0 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-4 hover:text-ink-1 lg:grid"
               title="收起侧边栏"
               aria-label="收起侧边栏"
               @click="app.toggleSidebar()"

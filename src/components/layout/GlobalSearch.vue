@@ -138,7 +138,7 @@ function onKey(e: KeyboardEvent) {
         @keydown="onKey"
       >
         <div class="absolute inset-0 bg-black/60 backdrop-blur-[4px]" @click="emit('close')" />
-        <div class="glass glass-opaque anim-pop relative w-full max-w-[620px] overflow-hidden rounded-[26px]">
+        <div class="glass glass-opaque anim-pop relative w-full max-w-[620px] overflow-hidden rounded-[24px]">
           <div class="hairline-b flex items-center gap-3 px-4 py-3.5">
             <Search class="h-4.5 w-4.5 shrink-0 text-ink-3" />
             <input
@@ -175,11 +175,11 @@ function onKey(e: KeyboardEvent) {
                 @click="activate(ci)"
                 @mouseenter="active = ci"
               >
-                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-accent/12 text-accent">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-accent/12 text-accent">
                   <Plus class="h-4 w-4" />
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-[13.5px] text-ink-1">{{ c.label }}</span>
+                  <span class="block truncate text-[13px] text-ink-1">{{ c.label }}</span>
                   <span class="block truncate text-[12px] text-ink-3">{{ c.hint }}</span>
                 </span>
                 <CornerDownLeft class="h-3.5 w-3.5 shrink-0 text-ink-4" />
@@ -201,7 +201,7 @@ function onKey(e: KeyboardEvent) {
                 @mouseenter="active = flatIds.indexOf(r.id)"
               >
                 <span
-                  class="h-9 w-9 shrink-0 rounded-[10px] text-[12px] font-medium leading-7"
+                  class="h-9 w-9 shrink-0 rounded-[12px] text-[12px] font-medium leading-7"
                   :style="{
                     background: KIND_COLOR[kind] + '24',
                     color: KIND_COLOR[kind],
@@ -211,7 +211,7 @@ function onKey(e: KeyboardEvent) {
                   {{ KIND_LABEL[kind]![0] }}
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-[13.5px] text-ink-1">{{ r.title }}</span>
+                  <span class="block truncate text-[13px] text-ink-1">{{ r.title }}</span>
                   <span class="block truncate text-[12px] text-ink-3">{{ r.subtitle }}</span>
                 </span>
                 <span v-if="r.meta" class="t-num hidden shrink-0 text-[12px] text-ink-4 sm:block">{{ r.meta }}</span>

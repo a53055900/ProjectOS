@@ -56,7 +56,7 @@ const statusOpt = (s: EmployeeStatus) => EMPLOYEE_STATUS.find((o: Option<Employe
     <template #header>
       <div>
         <h3 class="t-display text-[15px] font-semibold text-ink-1">项目人员</h3>
-        <p class="mt-0.5 text-[12.5px] text-ink-3">
+        <p class="mt-0.5 text-[12px] text-ink-3">
           {{ members.length }} 人参与 · 累计 {{ Math.round(totalHours) }} 工时
         </p>
       </div>
@@ -69,13 +69,13 @@ const statusOpt = (s: EmployeeStatus) => EMPLOYEE_STATUS.find((o: Option<Employe
       <li
         v-for="m in members"
         :key="m.id"
-        class="rounded-[18px] bg-nv-1 p-3.5 transition-colors hover:bg-nv-3"
+        class="rounded-[16px] bg-nv-1 p-3.5 transition-colors hover:bg-nv-3"
       >
         <div class="flex items-start gap-3">
           <GlassAvatar :name="m.name" :hue="m.avatarHue" :size="40" />
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="text-[13.5px] font-medium text-ink-1">{{ m.name }}</span>
+              <span class="text-[13px] font-medium text-ink-1">{{ m.name }}</span>
               <span
                 class="rounded-full px-1.5 py-0.5 text-[12px]"
                 :style="{

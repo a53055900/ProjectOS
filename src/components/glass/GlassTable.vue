@@ -295,7 +295,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
           <button class="focus-ring touch-target text-ink-3 hover:text-ink-1" aria-label="关闭列设置" @click="showColSettings = false"><X class="h-3.5 w-3.5" aria-hidden="true" /></button>
         </div>
         <div class="grid min-w-[180px] gap-1.5">
-          <label v-for="c in columns" :key="c.key" class="flex cursor-pointer items-center gap-2 text-[12.5px] text-ink-2">
+          <label v-for="c in columns" :key="c.key" class="flex cursor-pointer items-center gap-2 text-[12px] text-ink-2">
             <input
               type="checkbox"
               :disabled="c.required"
@@ -424,7 +424,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
           class="focus-ring block w-full rounded-2xl border border-hairline bg-surface-1 p-3 text-left"
           @click="emit('rowClick', row)"
         >
-          <div v-for="c in visibleColumns" :key="c.key" class="flex justify-between gap-2 py-0.5 text-[12.5px]">
+          <div v-for="c in visibleColumns" :key="c.key" class="flex justify-between gap-2 py-0.5 text-[12px]">
             <span class="text-ink-3">{{ c.label }}</span>
             <span class="text-ink-1">{{ row[c.key] }}</span>
           </div>

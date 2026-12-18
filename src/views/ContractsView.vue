@@ -362,7 +362,7 @@ async function doExport() {
     <GlassCard padding="sm" class="mb-3">
       <div class="mb-2 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span class="text-[12.5px] font-medium text-ink-1">应收账龄</span>
+          <span class="text-[12px] font-medium text-ink-1">应收账龄</span>
           <GlassBadge v-if="worstOverdue" :label="`最长逾期 ${worstOverdue} 天`" size="xs" tone="risk" />
         </div>
         <GlassButton v-if="canEdit('contract') && dunning.length" size="xs" variant="ghost" @click="exportDunning">
@@ -444,25 +444,25 @@ async function doExport() {
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <p class="truncate text-[13.5px] font-medium text-ink-1">{{ c.name }}</p>
-                <p class="t-num mt-0.5 truncate text-[11.5px] text-ink-4">{{ c.code }}</p>
+                <p class="truncate text-[13px] font-medium text-ink-1">{{ c.name }}</p>
+                <p class="t-num mt-0.5 truncate text-[12px] text-ink-4">{{ c.code }}</p>
               </div>
               <GlassBadge :label="labelOf(CONTRACT_STATUS, c.status)" size="xs" />
             </div>
             <div class="mt-2 flex items-center justify-between gap-2">
-              <p class="min-w-0 truncate text-[11.5px] text-ink-3">
+              <p class="min-w-0 truncate text-[12px] text-ink-3">
                 {{ c.customerName }} · {{ projName(c.projectId) }}
               </p>
               <p class="t-num shrink-0 text-[15px] font-semibold text-ink-1">{{ money(c.amount) }}</p>
             </div>
             <div class="mt-1 flex items-center justify-between gap-2">
-              <p class="t-num text-[11.5px] text-ink-4">签订 {{ c.signDate }}</p>
+              <p class="t-num text-[12px] text-ink-4">签订 {{ c.signDate }}</p>
               <GlassButton size="xs" variant="secondary" @click.stop="openPlan(c)">排回款</GlassButton>
             </div>
           </div>
         </div>
         <div v-if="shown.length" class="scroll-thin hidden overflow-x-auto sm:block">
-          <table class="w-full min-w-[860px] text-[12.5px]">
+          <table class="w-full min-w-[860px] text-[12px]">
             <thead>
               <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
                 <th class="px-4 py-2.5">合同</th>
@@ -516,13 +516,13 @@ async function doExport() {
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <p class="truncate text-[13px] font-medium text-ink-1">{{ projName(p.projectId) }}</p>
-                <p class="t-num mt-0.5 text-[11.5px]" :class="p.received < p.amount && p.planDate < new Date().toISOString().slice(0, 10) ? 'text-risk' : 'text-ink-4'">
+                <p class="t-num mt-0.5 text-[12px]" :class="p.received < p.amount && p.planDate < new Date().toISOString().slice(0, 10) ? 'text-risk' : 'text-ink-4'">
                   计划 {{ p.planDate }}
                 </p>
               </div>
               <GlassBadge :label="labelOf(PAYMENT_KIND, p.kind)" size="xs" :dot="false" />
             </div>
-            <div class="mt-2 grid grid-cols-2 gap-2 text-[11.5px]">
+            <div class="mt-2 grid grid-cols-2 gap-2 text-[12px]">
               <div>
                 <p class="text-ink-4">应收</p>
                 <p class="t-num text-ink-1">{{ money(p.amount) }}</p>
@@ -532,7 +532,7 @@ async function doExport() {
                 <p class="t-num" :class="p.received >= p.amount ? 'text-ok' : 'text-warn'">{{ money(p.received) }}</p>
               </div>
             </div>
-            <details v-if="p.receipts?.length" class="mt-1.5 text-[11.5px]">
+            <details v-if="p.receipts?.length" class="mt-1.5 text-[12px]">
               <summary class="cursor-pointer text-accent">到账明细（{{ p.receipts.length }}）</summary>
               <div v-for="r in p.receipts" :key="r.id" class="mt-0.5 text-ink-3">
                 {{ r.legacy ? '历史汇总 ' : '' }}{{ r.date || '待核对' }} {{ money(r.amount) }}
@@ -548,7 +548,7 @@ async function doExport() {
           </div>
         </div>
         <div v-if="ownPayments.length" class="scroll-thin hidden overflow-x-auto sm:block">
-          <table class="w-full min-w-[720px] text-[12.5px]">
+          <table class="w-full min-w-[720px] text-[12px]">
             <thead>
               <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
                 <th class="px-4 py-2.5">项目</th>

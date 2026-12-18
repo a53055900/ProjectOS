@@ -313,8 +313,8 @@ onMounted(load)
     </PageHeader>
 
     <div v-if="loading" class="grid gap-3 lg:grid-cols-3">
-      <div class="glass h-64 animate-pulse rounded-[22px] lg:col-span-2" />
-      <div class="glass h-64 animate-pulse rounded-[22px]" />
+      <div class="glass h-64 animate-pulse rounded-[20px] lg:col-span-2" />
+      <div class="glass h-64 animate-pulse rounded-[20px]" />
     </div>
 
     <GlassCard v-else-if="loadError" title="个人信息加载失败" :subtitle="loadError">
@@ -391,7 +391,7 @@ onMounted(load)
           <div v-if="!isAdmin" class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div v-for="kv in archive" :key="kv.label" class="rounded-[12px] bg-nv-2/60 px-2.5 py-1.5 leading-tight">
               <p class="text-[12px] text-ink-4">{{ kv.label }}</p>
-              <p class="truncate text-[12.5px] text-ink-2" :title="kv.value">{{ kv.value || '—' }}</p>
+              <p class="truncate text-[12px] text-ink-2" :title="kv.value">{{ kv.value || '—' }}</p>
             </div>
           </div>
 
@@ -446,7 +446,7 @@ onMounted(load)
           </div>
 
           <div v-if="!isAdmin" class="mt-3">
-            <p class="mb-1.5 text-[12.5px] font-medium text-ink-2">头像底色<span class="ml-1 text-[12px] text-ink-4">（没上传照片时用这个）</span></p>
+            <p class="mb-1.5 text-[12px] font-medium text-ink-2">头像底色<span class="ml-1 text-[12px] text-ink-4">（没上传照片时用这个）</span></p>
             <div class="flex flex-wrap items-center gap-2">
               <button
                 v-for="h in HUES"
@@ -498,7 +498,7 @@ onMounted(load)
       <!-- 右：账号状态 + 登录记录 + 快捷 -->
       <div class="grid gap-3 content-start">
         <GlassCard title="账号状态">
-          <dl class="grid gap-2.5 text-[12.5px]">
+          <dl class="grid gap-2.5 text-[12px]">
             <div class="flex items-center justify-between gap-3">
               <dt class="text-ink-3">账号</dt>
               <dd class="truncate font-medium text-ink-1">{{ profile.account.username }}</dd>

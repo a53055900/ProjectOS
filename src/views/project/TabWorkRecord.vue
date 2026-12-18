@@ -81,7 +81,7 @@ const countOf = (t: string) => list.value.filter((r) => r.type === t).length
     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h3 class="t-display text-[15px] font-semibold text-ink-1">施工记录</h3>
-        <p class="mt-0.5 text-[12.5px] text-ink-3">
+        <p class="mt-0.5 text-[12px] text-ink-3">
           隐蔽 {{ countOf('hidden') }} · 调试 {{ countOf('debug') }} · 培训 {{ countOf('training') }} · 交底
           {{ countOf('safety') }} · 巡检 {{ countOf('inspection') }}
         </p>
@@ -97,10 +97,10 @@ const countOf = (t: string) => list.value.filter((r) => r.type === t).length
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <GlassBadge :label="labelOf(WORK_RECORD_TYPE, r.type)" size="xs" />
-              <span class="text-[13.5px] font-medium text-ink-1">{{ r.title }}</span>
+              <span class="text-[13px] font-medium text-ink-1">{{ r.title }}</span>
             </div>
             <p class="t-num mt-1 text-[12px] text-ink-4">{{ r.date }} · {{ r.location || '未填写地点' }}</p>
-            <p class="mt-1.5 line-clamp-2 text-[12.5px] text-ink-2">{{ r.content }}</p>
+            <p class="mt-1.5 line-clamp-2 text-[12px] text-ink-2">{{ r.content }}</p>
             <p v-if="r.conclusion" class="mt-1.5 text-[12px] text-ok">结论：{{ r.conclusion }}</p>
           </div>
           <button class="rounded-full p-1.5 text-ink-3 hover:bg-risk/10 hover:text-risk" @click="remove(r)">

@@ -206,7 +206,7 @@ function useTemplate(t: ProjectTemplate) {
 
     <div
       v-if="scope === 'active' && demoHidden.length && filtered.length"
-      class="mb-2.5 flex flex-wrap items-center gap-2 rounded-[14px] border border-warn/25 bg-warn/[0.07] px-3 py-2 text-[12.5px] text-ink-2"
+      class="mb-2.5 flex flex-wrap items-center gap-2 rounded-[14px] border border-warn/25 bg-warn/[0.07] px-3 py-2 text-[12px] text-ink-2"
     >
       <span>已收起 {{ demoHidden.length }} 个演示项目（demo- 前缀），不计入卡片与经营统计。</span>
       <button type="button" class="ml-auto font-medium text-accent" @click="showDemo = !showDemo">
@@ -355,13 +355,13 @@ function useTemplate(t: ProjectTemplate) {
           </div>
 
           <h3 class="t-display mt-3 text-[18px] font-semibold leading-snug text-ink-1">{{ selected.name }}</h3>
-          <p class="mt-1 text-[12.5px] text-ink-3">{{ selected.description }}</p>
+          <p class="mt-1 text-[12px] text-ink-3">{{ selected.description }}</p>
 
           <div class="mt-4">
             <GlassProgress :value="selected.progress" size="lg" show-value :label="'总体进度'" />
           </div>
 
-          <dl class="mt-4 space-y-2.5 text-[12.5px]">
+          <dl class="mt-4 space-y-2.5 text-[12px]">
             <div class="flex justify-between gap-3">
               <dt class="flex items-center gap-1.5 text-ink-3"><Building2 class="h-3.5 w-3.5" />建设单位</dt>
               <dd class="truncate text-ink-1">{{ selected.customer }}</dd>

@@ -56,7 +56,7 @@ watch(() => [route.path, items.value.length], () => nextTick(measure))
       <!-- 流动胶囊：位置与宽度分开过渡，形成前沿先到、后沿跟上的拉伸感 -->
       <span
         v-if="pill.ready"
-        class="tab-pill pointer-events-none absolute top-1.5 bottom-1.5 rounded-[18px]"
+        class="tab-pill pointer-events-none absolute top-1.5 bottom-1.5 rounded-[16px]"
         :style="{
           left: pill.left + 'px',
           width: pill.width + 'px',
@@ -68,7 +68,7 @@ watch(() => [route.path, items.value.length], () => nextTick(measure))
         v-for="item in items"
         :key="item.to"
         :to="item.to"
-        class="tab-item relative z-10 flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[18px] px-0.5 py-2 transition-colors duration-200"
+        class="tab-item relative z-10 flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[16px] px-0.5 py-2 transition-colors duration-200"
         :class="isActive(item.to) ? 'text-ink-1' : 'text-ink-3'"
       >
         <component

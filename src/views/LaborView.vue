@@ -432,7 +432,7 @@ function percentText(a: LaborAccount) {
     </PageHeader>
 
     <GlassCard v-if="loadError" padding="md" class="text-center">
-      <p class="text-[13.5px] font-medium text-ink-1">分包台账没能加载出来</p>
+      <p class="text-[13px] font-medium text-ink-1">分包台账没能加载出来</p>
       <p class="mt-1 break-words text-[12px] text-ink-3">{{ loadError }}</p>
       <GlassButton size="sm" variant="secondary" class="mt-3" @click="load">重试</GlassButton>
     </GlassCard>
@@ -466,7 +466,7 @@ function percentText(a: LaborAccount) {
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <GlassBadge :label="a.sub.kind" size="xs" :tone="a.sub.kind === '分包商' ? 'accent' : a.sub.kind === '班组' ? 'teal' : 'idle'" />
-                <span class="truncate text-[13.5px] font-medium text-ink-1">{{ a.sub.name }}</span>
+                <span class="truncate text-[13px] font-medium text-ink-1">{{ a.sub.name }}</span>
                 <DemoTag v-if="a.sub.id.startsWith('demo-')" compact />
                 <span v-if="a.sub.trade" class="rounded-full bg-nv-3 px-2 py-[1px] text-[12px] text-ink-3">{{ a.sub.trade }}</span>
                 <GlassBadge v-if="a.sub.status === '已结束'" label="已结束" size="xs" tone="idle" />
@@ -481,16 +481,16 @@ function percentText(a: LaborAccount) {
 
             <div class="grid shrink-0 grid-cols-3 gap-3 sm:flex sm:items-baseline sm:gap-4 sm:text-right">
               <div>
-                <div class="t-num text-[12.5px] text-ink-2">{{ money(a.payable) }}</div>
-                <div class="text-[11.5px] text-ink-4">应付</div>
+                <div class="t-num text-[12px] text-ink-2">{{ money(a.payable) }}</div>
+                <div class="text-[12px] text-ink-4">应付</div>
               </div>
               <div>
-                <div class="t-num text-[12.5px] text-ink-2">{{ money(a.paid) }}</div>
-                <div class="text-[11.5px] text-ink-4">已付</div>
+                <div class="t-num text-[12px] text-ink-2">{{ money(a.paid) }}</div>
+                <div class="text-[12px] text-ink-4">已付</div>
               </div>
               <div class="text-right">
                 <div class="t-num text-[17px] font-semibold" :class="dueTone(a)">{{ money(Math.abs(a.due)) }}</div>
-                <div class="text-[11.5px]" :class="dueTone(a)">{{ dueLabel(a) }}</div>
+                <div class="text-[12px]" :class="dueTone(a)">{{ dueLabel(a) }}</div>
               </div>
             </div>
           </div>
@@ -503,7 +503,7 @@ function percentText(a: LaborAccount) {
                 :style="{ width: `${Math.round(a.ratio * 100)}%` }"
               />
             </div>
-            <span class="t-num shrink-0 text-[11.5px] text-ink-4">已付 {{ percentText(a) }}</span>
+            <span class="t-num shrink-0 text-[12px] text-ink-4">已付 {{ percentText(a) }}</span>
           </div>
 
           <div class="mt-2 flex flex-wrap items-center gap-1">
@@ -522,7 +522,7 @@ function percentText(a: LaborAccount) {
           </div>
 
           <div v-if="openId === a.sub.id && openAccount" class="mt-2.5 border-t border-nv-4 pt-2">
-            <p v-if="!openAccount.entries.length" class="py-3 text-center text-[12.5px] text-ink-4">
+            <p v-if="!openAccount.entries.length" class="py-3 text-center text-[12px] text-ink-4">
               还没有流水。先「记应付」确认这一期干了多少活，付钱时再「记付款」。
             </p>
             <ul v-else class="space-y-1">
@@ -536,7 +536,7 @@ function percentText(a: LaborAccount) {
                 <span class="text-[12px] text-ink-4">{{ e.date }}</span>
                 <span v-if="e.type === '付款' && e.method" class="text-[12px] text-ink-3">{{ e.method }}</span>
                 <span v-if="e.progress" class="min-w-0 flex-1 truncate text-[12px] text-ink-3" :title="e.progress">{{ e.progress }}</span>
-                <span v-if="e.voucher" class="text-[11.5px] text-ink-4">#{{ e.voucher }}</span>
+                <span v-if="e.voucher" class="text-[12px] text-ink-4">#{{ e.voucher }}</span>
                 <button
                   v-if="e.voucherFileId"
                   type="button"

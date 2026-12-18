@@ -74,7 +74,7 @@ function onChange(e: Event) {
 
 <template>
   <div class="w-full">
-    <label v-if="label" class="mb-1.5 block text-[12.5px] font-medium text-ink-2">{{ label }}</label>
+    <label v-if="label" class="mb-1.5 block text-[12px] font-medium text-ink-2">{{ label }}</label>
     <div class="relative w-full">
       <span
         v-if="$slots.icon"
@@ -90,7 +90,7 @@ function onChange(e: Event) {
       :placeholder="placeholder"
       :aria-label="accessibleName || label || undefined"
       :disabled="disabled"
-      class="focus-ring w-full resize-none rounded-[14px] border border-glass-line bg-nv-2 px-3.5 py-2.5 text-[13.5px] text-ink-1 placeholder:text-ink-4 transition-colors hover:border-glass-line-2 disabled:opacity-40"
+      class="focus-ring w-full resize-none rounded-[14px] border border-glass-line bg-nv-2 px-3.5 py-2.5 text-[13px] text-ink-1 placeholder:text-ink-4 transition-colors hover:border-glass-line-2 disabled:opacity-40"
       :class="[$slots.icon && 'pl-9']"
       @input="onInput"
       @blur="onBlur"
@@ -101,7 +101,7 @@ function onChange(e: Event) {
       :disabled="disabled"
       :title="selectLabel"
       :aria-label="accessibleName || label || undefined"
-      class="focus-ring w-full min-w-0 appearance-none truncate rounded-[14px] border border-glass-line bg-nv-2 bg-[image:none] py-0 pl-3.5 text-[13.5px] leading-[1.45] text-ink-1 transition-colors hover:border-glass-line-2 disabled:opacity-40"
+      class="focus-ring w-full min-w-0 appearance-none truncate rounded-[14px] border border-glass-line bg-nv-2 bg-[image:none] py-0 pl-3.5 text-[13px] leading-[1.45] text-ink-1 transition-colors hover:border-glass-line-2 disabled:opacity-40"
       :class="[size === 'sm' ? 'h-9 pr-7 text-[13px]' : 'h-10.5 pr-9', $slots.icon && 'pl-9']"
       @change="onChange"
       @blur="onBlur"
@@ -118,7 +118,7 @@ function onChange(e: Event) {
       :autocomplete="autocomplete"
       :placeholder="floatOn ? ' ' : placeholder"
       :disabled="disabled"
-      class="focus-ring w-full rounded-[14px] border bg-nv-2 px-3.5 text-[13.5px] text-ink-1 transition-colors placeholder:text-ink-4 hover:border-glass-line-2 disabled:opacity-40"
+      class="focus-ring w-full rounded-[14px] border bg-nv-2 px-3.5 text-[13px] text-ink-1 transition-colors placeholder:text-ink-4 hover:border-glass-line-2 disabled:opacity-40"
       :class="[
         size === 'sm' ? 'h-9' : 'h-10.5',
         $slots.icon && 'pl-9',
@@ -136,7 +136,7 @@ function onChange(e: Event) {
          点击与日历弹层的行为仍由原生 input 负责 -->
     <span
       v-if="type === 'date' && !focused"
-      class="pointer-events-none absolute top-1/2 -translate-y-1/2 text-[13.5px] whitespace-nowrap"
+      class="pointer-events-none absolute top-1/2 -translate-y-1/2 text-[13px] whitespace-nowrap"
       :class="[hasValue ? 'text-ink-1' : 'text-ink-4', $slots.icon ? 'left-9' : 'left-3.5']"
     >
       {{ hasValue ? modelValue : '年-月-日' }}
@@ -146,7 +146,7 @@ function onChange(e: Event) {
       v-if="floatOn && placeholder"
       class="pointer-events-none absolute left-3.5 origin-left text-ink-4 transition-all duration-200"
       :class="[
-        focused || hasValue ? 'top-1.5 text-[12px]' : (size === 'sm' ? 'top-1/2 -translate-y-1/2 text-[13px]' : 'top-1/2 -translate-y-1/2 text-[13.5px]'),
+        focused || hasValue ? 'top-1.5 text-[12px]' : (size === 'sm' ? 'top-1/2 -translate-y-1/2 text-[13px]' : 'top-1/2 -translate-y-1/2 text-[13px]'),
         $slots.icon && 'left-9',
       ]"
       :style="{ transitionTimingFunction: 'var(--ease-out)' }"

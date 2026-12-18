@@ -42,7 +42,7 @@ const TYPE_ICON = { in: ArrowDownToLine, out: ArrowUpFromLine, issue: UserCheck,
       <template #header>
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">材料领用</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">{{ usage.length }} 条出入库记录</p>
+          <p class="mt-0.5 text-[12px] text-ink-3">{{ usage.length }} 条出入库记录</p>
         </div>
       </template>
 
@@ -56,7 +56,7 @@ const TYPE_ICON = { in: ArrowDownToLine, out: ArrowUpFromLine, issue: UserCheck,
           class="flex items-center gap-3 rounded-[16px] bg-nv-1 px-3.5 py-3"
         >
           <span
-            class="grid h-9 w-9 shrink-0 place-items-center rounded-[13px]"
+            class="grid h-9 w-9 shrink-0 place-items-center rounded-[14px]"
             :style="{
               background: (STOCK_TX_TYPE.find((s) => s.value === t.type)?.color ?? '#8E8E93') + '1F',
             }"

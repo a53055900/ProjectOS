@@ -114,7 +114,7 @@ onUnmounted(() => {
           :aria-describedby="subtitle ? descId : undefined"
           tabindex="-1"
           class="glass glass-strong glass-sheet anim-pop relative flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden outline-none"
-          :class="sheetOnMobile ? 'rounded-t-[28px] sm:rounded-[28px]' : 'rounded-[28px]'"
+          :class="sheetOnMobile ? 'rounded-t-[28px] sm:rounded-[24px]' : 'rounded-[24px]'"
           :style="{ maxWidth: width }"
         >
           <div
@@ -125,7 +125,7 @@ onUnmounted(() => {
           <header class="flex items-start justify-between gap-4 px-5 pt-5 pb-3 sm:px-6">
             <div class="min-w-0">
               <h2 :id="titleId" class="t-display text-[17px] font-semibold text-ink-1">{{ title }}</h2>
-              <p v-if="subtitle" :id="descId" class="mt-0.5 text-[12.5px] text-ink-3">{{ subtitle }}</p>
+              <p v-if="subtitle" :id="descId" class="mt-0.5 text-[12px] text-ink-3">{{ subtitle }}</p>
             </div>
             <button
               v-if="dismissible"

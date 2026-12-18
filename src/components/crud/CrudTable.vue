@@ -111,7 +111,7 @@ function onKeyword(v: string | number | undefined) {
           <TriangleAlert class="h-4.5 w-4.5" />
         </span>
         <div>
-          <p class="text-[13.5px] font-medium text-ink-1">数据没加载出来</p>
+          <p class="text-[13px] font-medium text-ink-1">数据没加载出来</p>
           <p class="mt-1 text-[12px] text-ink-3">{{ error }}</p>
         </div>
         <GlassButton size="sm" variant="secondary" @click="emit('retry')">重试</GlassButton>

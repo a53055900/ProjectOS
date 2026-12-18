@@ -122,7 +122,7 @@ const deviceOptions = () => devices.value.map((d) => ({ value: d.id, label: d.na
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">售后工单</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">{{ tickets.length }} 张工单</p>
+          <p class="mt-0.5 text-[12px] text-ink-3">{{ tickets.length }} 张工单</p>
         </div>
         <GlassButton variant="primary" size="sm" @click="openCreate">
           <Plus class="h-4 w-4" :stroke-width="2.4" />新建工单
@@ -136,16 +136,16 @@ const deviceOptions = () => devices.value.map((d) => ({ value: d.id, label: d.na
       <li
         v-for="t in tickets"
         :key="t.id"
-        class="rounded-[18px] bg-nv-1 p-4 transition-colors hover:bg-nv-3"
+        class="rounded-[16px] bg-nv-1 p-4 transition-colors hover:bg-nv-3"
       >
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <span class="t-num text-[12px] font-medium text-ink-4">{{ t.code }}</span>
               <GlassBadge :label="labelOf(TICKET_STATUS, t.status)" :tone="statusOpt(t.status).tone" size="xs" />
-              <span class="text-[13.5px] font-medium text-ink-1">{{ t.customerName }}</span>
+              <span class="text-[13px] font-medium text-ink-1">{{ t.customerName }}</span>
             </div>
-            <p class="mt-1.5 text-[12.5px] leading-relaxed text-ink-3">{{ t.problem }}</p>
+            <p class="mt-1.5 text-[12px] leading-relaxed text-ink-3">{{ t.problem }}</p>
             <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-4">
               <span v-if="t.deviceId" class="inline-flex items-center gap-1.5">
                 <Wrench class="h-3.5 w-3.5" />{{ deviceMap[t.deviceId] ?? '设备' }}
@@ -159,14 +159,14 @@ const deviceOptions = () => devices.value.map((d) => ({ value: d.id, label: d.na
           <div class="flex shrink-0 items-center gap-1.5"><TicketHandoff :ticket="t" @saved="load" />
             <button
               type="button"
-              class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+              class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
               v-if="t.status==='open'" @click="openEdit(t)"
             >
               <Pencil class="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
-              class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
+              class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
               v-if="t.status==='open'" @click="remove(t)"
             >
               <Trash2 class="h-3.5 w-3.5" />

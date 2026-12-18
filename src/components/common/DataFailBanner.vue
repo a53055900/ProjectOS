@@ -51,7 +51,7 @@ onUnmounted(() => {
         </div>
         <button
           type="button"
-          class="focus-ring shrink-0 rounded-full bg-accent px-3 py-1.5 text-[12.5px] font-medium text-white"
+          class="focus-ring shrink-0 rounded-full bg-accent px-3 py-1.5 text-[12px] font-medium text-white"
           @click="reload"
         >
           重新加载

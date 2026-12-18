@@ -71,7 +71,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
     <!-- 移动端菜单 -->
     <button
       type="button"
-      class="focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-[13px] text-ink-2 transition-colors hover:bg-nv-4 lg:hidden"
+      class="focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-[14px] text-ink-2 transition-colors hover:bg-nv-4 lg:hidden"
       aria-label="打开导航菜单" @click="app.toggleMobileSidebar()"
     >
       <Menu class="h-4.5 w-4.5" />
@@ -85,7 +85,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
       </span>
       <span class="hidden min-w-0 leading-tight xl:block">
         <span class="t-display block truncate text-[14px] font-semibold text-ink-1">弱电项目工作台</span>
-        <span class="block truncate text-[11.5px] text-ink-4">天讯未来科技</span>
+        <span class="block truncate text-[12px] text-ink-4">天讯未来科技</span>
       </span>
     </RouterLink>
 
@@ -110,13 +110,13 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
     <!-- 搜索 -->
     <button
       type="button"
-      class="focus-ring group flex h-9 items-center gap-2 rounded-[13px] border border-glass-line bg-nv-2 px-3 text-ink-3 transition-colors hover:border-glass-line-2 hover:text-ink-2"
+      class="focus-ring group flex h-9 items-center gap-2 rounded-[14px] border border-glass-line bg-nv-2 px-3 text-ink-3 transition-colors hover:border-glass-line-2 hover:text-ink-2"
       aria-label="全局搜索" @click="app.openSearch(true)"
     >
       <Search class="h-4 w-4" />
-      <span class="hidden text-[12.5px] xl:inline">搜索项目 / 设备 / IP…</span>
+      <span class="hidden text-[12px] xl:inline">搜索项目 / 设备 / IP…</span>
       <kbd
-        class="ml-1 hidden rounded-[6px] bg-nv-4 px-1.5 py-0.5 text-[12px] text-ink-3 xl:inline"
+        class="ml-1 hidden rounded-[8px] bg-nv-4 px-1.5 py-0.5 text-[12px] text-ink-3 xl:inline"
         >⌘K</kbd
       >
     </button>
@@ -125,7 +125,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
     <div ref="bellRoot" class="relative shrink-0">
       <button
         type="button"
-        class="focus-ring relative grid h-9 w-9 place-items-center rounded-[13px] text-ink-2 transition-colors hover:bg-nv-4 hover:text-ink-1"
+        class="focus-ring relative grid h-9 w-9 place-items-center rounded-[14px] text-ink-2 transition-colors hover:bg-nv-4 hover:text-ink-1"
         :class="bellOpen ? 'bg-nv-4 text-ink-1' : ''"
         title="通知与待办" aria-label="通知与待办" :aria-expanded="bellOpen"
         @click.stop="toggleBell"
@@ -133,7 +133,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
         <Bell class="h-4.5 w-4.5" />
         <span
           v-if="(props.todoCount ?? 0) > 0"
-          class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-risk px-1 text-[10.5px] font-semibold text-white"
+          class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-risk px-1 text-[11px] font-semibold text-white"
           style="animation: pulse-ring 2.4s infinite"
         >
           {{ props.todoCount }}
@@ -156,7 +156,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
           <div v-if="bellLoading" class="px-4 py-6 text-center text-[12px] text-ink-4">正在汇总…</div>
           <div v-else-if="!topItems.length" class="flex flex-col items-center gap-1.5 px-4 py-7">
             <Check class="h-5 w-5 text-ok" />
-            <p class="text-[12.5px] text-ink-3">今天没有待处理事项</p>
+            <p class="text-[12px] text-ink-3">今天没有待处理事项</p>
           </div>
           <ul v-else class="fade-b max-h-[320px] overflow-y-auto scroll-thin">
             <li v-for="t in topItems" :key="t.id">
@@ -170,7 +170,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
                   :class="t.priority === 'high' ? 'bg-risk' : t.priority === 'medium' ? 'bg-warn' : 'bg-ink-4'"
                 />
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-[12.5px] text-ink-1">{{ t.title }}</span>
+                  <span class="block truncate text-[12px] text-ink-1">{{ t.title }}</span>
                   <span class="mt-0.5 block truncate text-[12px] text-ink-4">{{ t.desc }}</span>
                 </span>
                 <ChevronRight class="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-4" />

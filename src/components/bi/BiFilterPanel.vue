@@ -118,7 +118,7 @@ function clear() { bi.reset() }
 <template>
   <GlassCard padding="sm">
     <div class="flex flex-wrap items-center gap-2 max-sm:gap-1.5">
-      <span class="flex items-center gap-1.5 pr-1 text-[13px] font-medium text-ink-1 max-sm:text-[12.5px]">
+      <span class="flex items-center gap-1.5 pr-1 text-[13px] font-medium text-ink-1 max-sm:text-[12px]">
         <SlidersHorizontal class="h-4 w-4 text-ink-3" /> 筛选
         <span v-if="activeCount" class="rounded-full bg-accent/12 px-1.5 py-0.5 text-[12px] text-accent">{{ activeCount }}</span>
       </span>
@@ -176,13 +176,13 @@ function clear() { bi.reset() }
               <input
                 v-model="bi.filter.dateStart"
                 type="date"
-                class="h-8 min-w-0 flex-1 rounded-[10px] border border-glass-line bg-nv-2/80 px-2 text-[12px] text-ink-1"
+                class="h-8 min-w-0 flex-1 rounded-[12px] border border-glass-line bg-nv-2/80 px-2 text-[12px] text-ink-1"
               />
               <span class="text-ink-4">~</span>
               <input
                 v-model="bi.filter.dateEnd"
                 type="date"
-                class="h-8 min-w-0 flex-1 rounded-[10px] border border-glass-line bg-nv-2/80 px-2 text-[12px] text-ink-1"
+                class="h-8 min-w-0 flex-1 rounded-[12px] border border-glass-line bg-nv-2/80 px-2 text-[12px] text-ink-1"
               />
             </div>
           </div>

@@ -137,7 +137,7 @@ async function copyCoord(p: Photo) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">项目影像</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">{{ photos.length }} 张照片</p>
+          <p class="mt-0.5 text-[12px] text-ink-3">{{ photos.length }} 张照片</p>
         </div>
         <div class="flex items-center gap-2">
           <GlassInput v-model="uploadCat" type="text" :options="uploadOptions" size="sm" />
@@ -178,7 +178,7 @@ async function copyCoord(p: Photo) {
         </span>
         <span
           v-if="p.latitude != null && p.longitude != null"
-          class="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[11.5px] text-white/90 backdrop-blur"
+          class="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[12px] text-white/90 backdrop-blur"
         >
           <MapPin class="h-3 w-3" />已定位
         </span>

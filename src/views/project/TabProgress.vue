@@ -178,19 +178,19 @@ const criticalChain = computed(() =>
         </div>
       </template>
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <div v-for="(ph, i) in project.phases" :key="ph.id" class="rounded-[18px] bg-nv-1 p-4">
+        <div v-for="(ph, i) in project.phases" :key="ph.id" class="rounded-[16px] bg-nv-1 p-4">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span
                 class="t-num grid h-6 w-6 place-items-center rounded-full text-[12px] font-medium"
                 :style="{
-                  background: ph.status === 'done' ? '#30D15826' : ph.status === 'doing' ? '#0A84FF26' : '#8E8E9326',
-                  color: ph.status === 'done' ? '#5EE08A' : ph.status === 'doing' ? '#4DA3FF' : '#AEAEB2',
+                  background: ph.status === 'done' ? 'var(--badge-ok-bg)' : ph.status === 'doing' ? 'var(--badge-accent-bg)' : 'var(--badge-idle-bg)',
+                  color: ph.status === 'done' ? 'var(--badge-ok-fg)' : ph.status === 'doing' ? 'var(--badge-accent-fg)' : 'var(--badge-idle-fg)',
                 }"
               >
                 {{ i + 1 }}
               </span>
-              <span class="text-[13.5px] font-medium text-ink-1">{{ ph.name }}</span>
+              <span class="text-[13px] font-medium text-ink-1">{{ ph.name }}</span>
             </div>
             <GlassBadge
               :label="ph.status === 'done' ? '已完成' : ph.status === 'doing' ? '进行中' : '未开始'"
@@ -269,7 +269,7 @@ const criticalChain = computed(() =>
         </span>
       </div>
 
-      <div class="overflow-hidden rounded-[18px] border border-glass-line">
+      <div class="overflow-hidden rounded-[16px] border border-glass-line">
         <!-- 月份刻度 -->
         <div class="flex border-b border-glass-line bg-nv-1">
           <div class="w-[168px] shrink-0 border-r border-glass-line px-3 py-2 text-[12px] text-ink-3 sm:w-[220px]">
@@ -324,7 +324,7 @@ const criticalChain = computed(() =>
             class="flex items-center border-b border-nv-line last:border-0 hover:bg-nv-2"
           >
             <div data-label class="w-[168px] shrink-0 border-r border-glass-line px-3 py-2.5 sm:w-[220px]">
-              <p class="truncate text-[12.5px] text-ink-1" :title="t.name">{{ t.name }}</p>
+              <p class="truncate text-[12px] text-ink-1" :title="t.name">{{ t.name }}</p>
               <p class="truncate text-[12px] text-ink-4">{{ empName(t.ownerId) }}</p>
             </div>
             <div data-plot class="relative h-11 flex-1">
@@ -374,7 +374,7 @@ const criticalChain = computed(() =>
               </div>
             </div>
           </div>
-          <p v-if="!rows.length" class="py-10 text-center text-[12.5px] text-ink-4">暂无任务</p>
+          <p v-if="!rows.length" class="py-10 text-center text-[12px] text-ink-4">暂无任务</p>
         </div>
       </div>
     </GlassCard>

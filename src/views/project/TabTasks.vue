@@ -149,7 +149,7 @@ const statusOpt = (s: TaskStatus) => TASK_STATUS.find((o: Option<TaskStatus>) =>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">施工任务</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">
+          <p class="mt-0.5 text-[12px] text-ink-3">
             共 {{ tasks.length }} 条 · 已完成 {{ tasks.filter((t) => t.status === 'done').length }} 条
           </p>
         </div>
@@ -170,7 +170,7 @@ const statusOpt = (s: TaskStatus) => TASK_STATUS.find((o: Option<TaskStatus>) =>
         v-for="t in list"
         :key="t.id"
         :draggable="!isWorker"
-        class="group rounded-[18px] bg-nv-1 p-3.5 transition-colors hover:bg-nv-3"
+        class="group rounded-[16px] bg-nv-1 p-3.5 transition-colors hover:bg-nv-3"
         :class="dragId === t.id ? 'opacity-40' : ''"
         @dragstart="!isWorker && onDragStart(t.id)"
         @dragover.prevent
@@ -181,7 +181,7 @@ const statusOpt = (s: TaskStatus) => TASK_STATUS.find((o: Option<TaskStatus>) =>
 
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[13.5px] font-medium text-ink-1">{{ t.name }}</span>
+              <span class="text-[13px] font-medium text-ink-1">{{ t.name }}</span>
               <GlassBadge :label="statusOpt(t.status).label" :tone="statusOpt(t.status).tone" size="xs" />
               <GlassBadge :label="labelOf(PRIORITY, t.priority) + '优先'" :tone="PRIORITY_TONE[t.priority]" size="xs" :dot="false" />
               <span
@@ -219,14 +219,14 @@ const statusOpt = (s: TaskStatus) => TASK_STATUS.find((o: Option<TaskStatus>) =>
           <div v-if="!isWorker" class="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
             <button
               type="button"
-              class="focus-ring grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+              class="focus-ring grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
               @click="openEdit(t)"
             >
               <Pencil class="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
-              class="focus-ring grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
+              class="focus-ring grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
               @click="remove(t)"
             >
               <Trash2 class="h-3.5 w-3.5" />

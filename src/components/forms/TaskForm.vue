@@ -83,7 +83,7 @@ defineExpose({ validate })
 <template>
   <div v-if="form && props.progressOnly" class="grid gap-3.5">
     <div class="rounded-[16px] border border-glass-line bg-nv-1 p-3.5">
-      <p class="text-[13.5px] font-semibold text-ink-1">{{ form.name }}</p>
+      <p class="text-[13px] font-semibold text-ink-1">{{ form.name }}</p>
       <p class="mt-1 text-[12px] text-ink-3">{{ form.description || '更新当前任务的完成进度' }}</p>
     </div>
     <GlassField label="我的完成进度" :hint="`${form.progress ?? 0}%`">

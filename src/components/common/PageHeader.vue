@@ -80,7 +80,7 @@ const padTop = computed(() => 14 - 6 * progress.value)
       </h1>
       <p
         v-if="subtitle"
-        class="text-[12.5px] leading-snug text-ink-3 sm:text-[13px]"
+        class="text-[12px] leading-snug text-ink-3 sm:text-[13px]"
         :style="{ marginTop: 4 - 2 * progress + 'px', opacity: Math.max(0, 1 - progress * 1.6) }"
       >
         {{ subtitle }}

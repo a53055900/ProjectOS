@@ -211,7 +211,7 @@ const colCount = computed(() => Math.max(0, ...(sheets.value[activeSheet.value]?
       <!-- 纯文本 -->
       <pre
         v-else-if="meta.render === 'text'"
-        class="max-h-[70vh] overflow-auto rounded-[14px] bg-nv-1 p-4 text-[12.5px] leading-relaxed whitespace-pre-wrap break-words text-ink-2"
+        class="max-h-[70vh] overflow-auto rounded-[14px] bg-nv-1 p-4 text-[12px] leading-relaxed whitespace-pre-wrap break-words text-ink-2"
         >{{ text }}</pre
       >
 
@@ -229,7 +229,7 @@ const colCount = computed(() => Math.max(0, ...(sheets.value[activeSheet.value]?
             v-for="(s, i) in sheets"
             :key="s.name"
             type="button"
-            class="rounded-[9px] px-2.5 py-1 text-[12px] transition-colors"
+            class="rounded-[12px] px-2.5 py-1 text-[12px] transition-colors"
             :class="i === activeSheet ? 'bg-white text-ink-1 shadow-sm' : 'text-ink-3 hover:text-ink-1'"
             @click="activeSheet = i"
           >
@@ -237,7 +237,7 @@ const colCount = computed(() => Math.max(0, ...(sheets.value[activeSheet.value]?
           </button>
         </div>
         <div class="max-h-[66vh] overflow-auto">
-          <table class="w-full border-collapse text-[12.5px]">
+          <table class="w-full border-collapse text-[12px]">
             <tbody>
               <tr v-for="(row, ri) in sheets[activeSheet]?.rows ?? []" :key="ri" :class="ri === 0 ? 'bg-nv-1 font-medium' : ''">
                 <td class="sticky left-0 z-10 w-10 border-b border-r border-nv-line bg-inherit px-2 py-1 text-center text-[12px] text-ink-4">
@@ -268,7 +268,7 @@ const colCount = computed(() => Math.max(0, ...(sheets.value[activeSheet.value]?
               <span>第 {{ s.no }} 页</span>
             </div>
             <p v-if="s.lines[0]" class="mb-1.5 text-[14px] font-semibold text-[#1f2328]">{{ s.lines[0] }}</p>
-            <p v-for="(l, i) in s.lines.slice(1)" :key="i" class="text-[12.5px] leading-6 text-[#3b3f46]">· {{ l }}</p>
+            <p v-for="(l, i) in s.lines.slice(1)" :key="i" class="text-[12px] leading-6 text-[#3b3f46]">· {{ l }}</p>
             <p v-if="!s.lines.length" class="text-[12px] text-ink-4">（本页为图形或表格）</p>
           </div>
         </div>

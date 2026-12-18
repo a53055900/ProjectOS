@@ -201,13 +201,13 @@ const catLabel = (c?: string) => PHOTO_CATEGORY.find((x) => x.value === c)?.labe
         <div class="grid grid-cols-2 gap-2">
           <label class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[16px] border border-dashed border-glass-line-2 py-6 text-ink-2 hover:border-accent/60 hover:text-accent">
             <span class="text-[22px]">📷</span>
-            <span class="text-[12.5px]">拍照</span>
+            <span class="text-[12px]">拍照</span>
             <span class="text-[12px] text-ink-4">调用后置摄像头</span>
             <input type="file" accept="image/*" capture="environment" class="hidden" @change="onPick" />
           </label>
           <label class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[16px] border border-dashed border-glass-line-2 py-6 text-ink-2 hover:border-accent/60 hover:text-accent">
             <span class="text-[22px]">🖼</span>
-            <span class="text-[12.5px]">相册</span>
+            <span class="text-[12px]">相册</span>
             <span class="text-[12px] text-ink-4">选已有照片，可多选</span>
             <input type="file" accept="image/*" multiple class="hidden" @change="onPick" />
           </label>
@@ -222,14 +222,14 @@ const catLabel = (c?: string) => PHOTO_CATEGORY.find((x) => x.value === c)?.labe
 
         <div class="flex items-start justify-between gap-3 rounded-[14px] bg-nv-2/50 px-3 py-2.5">
           <div class="min-w-0">
-            <p class="text-[12.5px] font-medium text-ink-2">加时间地点水印</p>
+            <p class="text-[12px] font-medium text-ink-2">加时间地点水印</p>
             <p class="mt-0.5 text-[12px] leading-snug text-ink-4">项目名、日期时间、上传人、坐标会烙进图片，转发到微信也不丢</p>
           </div>
           <GlassSwitch :model-value="stampOn" @update:model-value="toggleStamp" />
         </div>
         <div class="flex items-center justify-between gap-3 rounded-[14px] border border-glass-line-2 px-3 py-2.5">
           <div class="min-w-0">
-            <p class="text-[12.5px] font-medium text-ink-2">
+            <p class="text-[12px] font-medium text-ink-2">
               当前定位<template v-if="geo">（{{ formatAccuracy(geo.accuracy) || '已获取' }}）</template>
             </p>
             <p class="mt-0.5 truncate text-[12px] text-ink-4">
@@ -246,11 +246,11 @@ const catLabel = (c?: string) => PHOTO_CATEGORY.find((x) => x.value === c)?.labe
     </template>
 
     <template v-else>
-      <div v-if="!queue.length" class="py-8 text-center text-[12.5px] text-ink-4">没有待同步的照片，网络正常时拍完即传</div>
+      <div v-if="!queue.length" class="py-8 text-center text-[12px] text-ink-4">没有待同步的照片，网络正常时拍完即传</div>
       <div v-else class="space-y-2">
         <div v-for="q in queue" :key="q.id" class="flex items-center gap-2 rounded-[12px] bg-nv-2/60 px-3 py-2">
           <div class="min-w-0 flex-1">
-            <div class="truncate text-[12.5px] text-ink-1">
+            <div class="truncate text-[12px] text-ink-1">
               照片 · {{ q.fileName ?? 'photo.jpg' }}
               <span class="text-ink-4">· {{ projName(String(q.payload.projectId)) }} · {{ catLabel(String(q.payload.category)) }}</span>
             </div>

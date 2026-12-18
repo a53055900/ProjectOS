@@ -152,7 +152,7 @@ async function remove(c: Contact) {
         v-for="c in CONTACT_CATEGORY"
         :key="c.value"
         type="button"
-        class="focus-ring rounded-[18px] p-3 text-left transition-all duration-200"
+        class="focus-ring rounded-[16px] p-3 text-left transition-all duration-200"
         :class="category === c.value ? 'glass glass-hover' : 'bg-nv-1 hover:bg-nv-3'"
         @click="category = category === c.value ? '' : c.value"
       >
@@ -228,7 +228,7 @@ async function remove(c: Contact) {
           </td>
         </template>
         <template #card="{ row }">
-          <div class="glass rounded-[18px] p-3.5" @click="canEdit('contact') && openEdit(row)">
+          <div class="glass rounded-[16px] p-3.5" @click="canEdit('contact') && openEdit(row)">
             <div class="flex items-start gap-3">
               <GlassAvatar :name="row.name" :hue="hueOf(row.name)" :size="38" />
               <div class="min-w-0 flex-1">

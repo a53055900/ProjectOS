@@ -33,7 +33,7 @@ onMounted(async () => {
         <h1 class="t-display flex items-center gap-1.5 text-[18px] font-semibold text-ink-1">
           <Binoculars class="h-4.5 w-4.5 text-accent" />现场勘察
         </h1>
-        <p class="mt-1 text-[12.5px] text-ink-3">跨项目勘察记录 · 勘察完成可一键生成施工准备任务与材料清单</p>
+        <p class="mt-1 text-[12px] text-ink-3">跨项目勘察记录 · 勘察完成可一键生成施工准备任务与材料清单</p>
       </div>
       <GlassButton variant="primary" size="sm" @click="router.push('/projects/' + app.settings.currentProjectId + '?tab=survey')"><Plus class="h-4 w-4" />进入当前项目</GlassButton>
     </GlassCard>

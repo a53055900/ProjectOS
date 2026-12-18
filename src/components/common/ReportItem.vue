@@ -14,14 +14,14 @@ const { empName, empOf, projName } = useLookups()
 
 <template>
   <div
-    class="cursor-pointer rounded-[18px] bg-nv-1 p-4 transition-colors hover:bg-nv-3"
+    class="cursor-pointer rounded-[16px] bg-nv-1 p-4 transition-colors hover:bg-nv-3"
     @click="emit('click', props.report)"
   >
     <div class="flex items-start gap-3">
       <GlassAvatar :name="empName(report.employeeId)" :hue="empOf(report.employeeId)?.avatarHue ?? 210" :file-id="empOf(report.employeeId)?.avatarFileId" :size="36" />
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-[13.5px] font-medium text-ink-1">{{ empName(report.employeeId) }}</span>
+          <span class="text-[13px] font-medium text-ink-1">{{ empName(report.employeeId) }}</span>
           <span class="text-[12px] text-ink-4">{{ empOf(report.employeeId)?.position }}</span>
           <GlassBadge :label="`${report.hours}h`" tone="accent" size="xs" :dot="false" />
           <span class="t-num text-[12px] text-ink-4">{{ relativeDay(report.date) }}</span>
@@ -36,7 +36,7 @@ const { empName, empOf, projName } = useLookups()
           </span>
         </div>
 
-        <p class="mt-2 text-[12.5px] leading-relaxed text-ink-2">{{ report.content }}</p>
+        <p class="mt-2 text-[12px] leading-relaxed text-ink-2">{{ report.content }}</p>
 
         <p
           v-if="report.problems"

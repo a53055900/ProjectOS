@@ -239,7 +239,7 @@ async function remove(c: ProjectChange) {
           </td>
         </template>
         <template #card="{ row }">
-          <div class="glass rounded-[18px] p-3.5" @click="openDetail(row)">
+          <div class="glass rounded-[16px] p-3.5" @click="openDetail(row)">
             <div class="flex items-start justify-between gap-2">
               <span class="min-w-0 flex-1 truncate text-[14px] font-medium text-ink-1">{{ row.title }}</span>
               <GlassBadge :label="labelOf(CHANGE_STATUS, row.status)" :tone="CHANGE_STATUS.find((s) => s.value === row.status)?.tone" size="xs" />
@@ -265,29 +265,29 @@ async function remove(c: ProjectChange) {
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">
-          <div class="rounded-[18px] bg-nv-1 p-4">
+          <div class="rounded-[16px] bg-nv-1 p-4">
             <div class="mb-1.5 text-[12px] text-ink-4">变更前</div>
             <p class="text-[13px] leading-relaxed text-ink-2">{{ detail.before || '—' }}</p>
           </div>
-          <div class="rounded-[18px] bg-accent/[0.07] p-4">
+          <div class="rounded-[16px] bg-accent/[0.07] p-4">
             <div class="mb-1.5 text-[12px] text-accent">变更后</div>
             <p class="text-[13px] leading-relaxed text-ink-1">{{ detail.after || '—' }}</p>
           </div>
         </div>
 
-        <div class="rounded-[18px] bg-nv-1 p-4">
+        <div class="rounded-[16px] bg-nv-1 p-4">
           <div class="mb-1.5 text-[12px] text-ink-4">变更原因</div>
           <p class="text-[13px] leading-relaxed text-ink-2">{{ detail.reason || '—' }}</p>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
-          <div class="rounded-[18px] bg-nv-1 p-4">
+          <div class="rounded-[16px] bg-nv-1 p-4">
             <div class="text-[12px] text-ink-4">金额影响</div>
             <div class="t-num mt-1 text-[18px] font-semibold" :class="detail.amountImpact >= 0 ? 'text-ok' : 'text-risk'">
               {{ detail.amountImpact >= 0 ? '+' : '' }}{{ money(detail.amountImpact) }}
             </div>
           </div>
-          <div class="rounded-[18px] bg-nv-1 p-4">
+          <div class="rounded-[16px] bg-nv-1 p-4">
             <div class="text-[12px] text-ink-4">工期影响</div>
             <div class="t-num mt-1 text-[18px] font-semibold" :class="detail.daysImpact <= 0 ? 'text-ink-1' : 'text-risk'">
               {{ detail.daysImpact > 0 ? '+' : '' }}{{ detail.daysImpact }} 天
@@ -295,7 +295,7 @@ async function remove(c: ProjectChange) {
           </div>
         </div>
 
-        <div v-if="detail.approver" class="flex items-center gap-2 text-[12.5px] text-ink-3">
+        <div v-if="detail.approver" class="flex items-center gap-2 text-[12px] text-ink-3">
           <span class="text-ink-4">审批人</span>
           <span>{{ detail.approver }}</span>
         </div>

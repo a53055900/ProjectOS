@@ -133,7 +133,7 @@ const statusOpt = (s: ChangeStatus) => CHANGE_STATUS.find((o: Option<ChangeStatu
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="t-display text-[15px] font-semibold text-ink-1">变更台账</h3>
-            <p class="mt-0.5 text-[12.5px] text-ink-3">{{ changes.length }} 条变更</p>
+            <p class="mt-0.5 text-[12px] text-ink-3">{{ changes.length }} 条变更</p>
           </div>
           <GlassButton variant="primary" size="sm" @click="openCreate">
             <Plus class="h-4 w-4" :stroke-width="2.4" />新建变更
@@ -147,22 +147,22 @@ const statusOpt = (s: ChangeStatus) => CHANGE_STATUS.find((o: Option<ChangeStatu
         <li
           v-for="c in changes"
           :key="c.id"
-          class="rounded-[18px] bg-nv-1 p-4 transition-colors hover:bg-nv-3"
+          class="rounded-[16px] bg-nv-1 p-4 transition-colors hover:bg-nv-3"
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[13.5px] font-medium text-ink-1">{{ c.title }}</span>
+                <span class="text-[13px] font-medium text-ink-1">{{ c.title }}</span>
                 <GlassBadge :label="labelOf(CHANGE_TYPE, c.type)" tone="violet" size="xs" />
                 <GlassBadge :label="labelOf(CHANGE_STATUS, c.status)" :tone="statusOpt(c.status).tone" size="xs" />
               </div>
 
-              <div v-if="c.before || c.after" class="mt-2 flex flex-wrap items-center gap-2 text-[12.5px]">
-                <span class="rounded-[10px] bg-nv-2 px-2 py-1 text-ink-3">{{ c.before || '—' }}</span>
+              <div v-if="c.before || c.after" class="mt-2 flex flex-wrap items-center gap-2 text-[12px]">
+                <span class="rounded-[12px] bg-nv-2 px-2 py-1 text-ink-3">{{ c.before || '—' }}</span>
                 <ArrowRight class="h-3.5 w-3.5 text-ink-4" />
-                <span class="rounded-[10px] bg-nv-2 px-2 py-1 text-ink-2">{{ c.after || '—' }}</span>
+                <span class="rounded-[12px] bg-nv-2 px-2 py-1 text-ink-2">{{ c.after || '—' }}</span>
               </div>
-              <p v-if="c.reason" class="mt-1.5 text-[12.5px] leading-relaxed text-ink-3">原因：{{ c.reason }}</p>
+              <p v-if="c.reason" class="mt-1.5 text-[12px] leading-relaxed text-ink-3">原因：{{ c.reason }}</p>
 
               <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
                 <span :style="{ color: c.amountImpact < 0 ? TONE_COLOR.risk : TONE_COLOR.ok }">
@@ -180,14 +180,14 @@ const statusOpt = (s: ChangeStatus) => CHANGE_STATUS.find((o: Option<ChangeStatu
             <div v-if="!c.bomItemId && c.status!=='approved'" class="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
-                class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+                class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
                 @click="openEdit(c)"
               >
                 <Pencil class="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
-                class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
+                class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
                 @click="remove(c)"
               >
                 <Trash2 class="h-3.5 w-3.5" />

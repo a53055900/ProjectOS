@@ -235,7 +235,7 @@ function go(t: TodoItem) {
             <span class="text-[12px] text-ink-4">右滑处理 · 左滑跳过</span>
           </div>
           <p class="mt-2 text-[15px] font-medium text-ink-1">{{ t.title }}</p>
-          <p class="mt-1 text-[12.5px] leading-relaxed text-ink-3">{{ t.desc }}</p>
+          <p class="mt-1 text-[12px] leading-relaxed text-ink-3">{{ t.desc }}</p>
           <div class="mt-3 flex items-center gap-2">
             <GlassButton size="sm" variant="secondary" @click="markDone(t); deckIndex += 1">标记已处理</GlassButton>
             <GlassButton size="sm" variant="ghost" @click="go(t)">去处理</GlassButton>
@@ -292,7 +292,7 @@ function go(t: TodoItem) {
         </span>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
-            <p class="line-clamp-2 text-[13.5px] font-medium leading-snug text-ink-1 sm:line-clamp-1">{{ t.title }}</p>
+            <p class="line-clamp-2 text-[13px] font-medium leading-snug text-ink-1 sm:line-clamp-1">{{ t.title }}</p>
             <GlassBadge :label="labelOf(PRIORITY, t.priority)" :tone="PRI_TONE[t.priority]" size="xs" />
           </div>
           <p class="mt-0.5 line-clamp-1 text-[12px] text-ink-3">{{ t.desc }}</p>
@@ -326,7 +326,7 @@ function go(t: TodoItem) {
     <Transition name="m-swap">
       <div
         v-if="undoBar"
-        class="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-[120] flex w-[min(92vw,420px)] -translate-x-1/2 items-center gap-3 rounded-[16px] bg-[var(--dropdown-bg)] px-4 py-3 text-[12.5px] text-ink-1 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.9)] lg:bottom-6"
+        class="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-[120] flex w-[min(92vw,420px)] -translate-x-1/2 items-center gap-3 rounded-[16px] bg-[var(--dropdown-bg)] px-4 py-3 text-[12px] text-ink-1 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.9)] lg:bottom-6"
       >
         <CheckCircle2 class="h-4 w-4 shrink-0 text-ok" />
         <span class="min-w-0 flex-1 truncate">已处理：{{ undoBar.item.title }}</span>

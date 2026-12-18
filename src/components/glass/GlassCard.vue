@@ -29,11 +29,11 @@ const PAD = {
 } as const
 
 const RADIUS = {
-  xs: 'rounded-[10px]',
+  xs: 'rounded-[12px]',
   sm: 'rounded-[14px]',
-  md: 'rounded-[18px]',
-  lg: 'rounded-[22px]',
-  xl: 'rounded-[26px]',
+  md: 'rounded-[16px]',
+  lg: 'rounded-[20px]',
+  xl: 'rounded-[24px]',
   '2xl': 'rounded-[32px]',
 } as const
 
@@ -56,7 +56,7 @@ const GLOW = {
       <div class="min-w-0">
         <slot name="header">
           <h3 v-if="title" class="t-display truncate text-[15px] font-semibold text-ink-1">{{ title }}</h3>
-          <p v-if="subtitle" class="mt-0.5 truncate text-[12.5px] text-ink-3">{{ subtitle }}</p>
+          <p v-if="subtitle" class="mt-0.5 truncate text-[12px] text-ink-3">{{ subtitle }}</p>
         </slot>
       </div>
       <div v-if="$slots.action" class="shrink-0"><slot name="action" /></div>

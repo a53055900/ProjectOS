@@ -116,7 +116,7 @@ async function remove(d: ProjectDoc) {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">项目资料</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">{{ docs.length }} 份资料</p>
+          <p class="mt-0.5 text-[12px] text-ink-3">{{ docs.length }} 份资料</p>
         </div>
         <div class="flex items-center gap-2">
           <GlassInput v-model="uploadCat" type="text" :options="uploadOptions" size="sm" />
@@ -138,12 +138,12 @@ async function remove(d: ProjectDoc) {
         <td class="px-4 py-3">
           <div class="flex items-center gap-2.5">
             <span
-              class="relative grid h-9 w-9 shrink-0 place-items-center rounded-[11px]"
+              class="relative grid h-9 w-9 shrink-0 place-items-center rounded-[12px]"
               :style="{ background: colorFor(row) + '1f', color: colorFor(row) }"
             >
               <component :is="iconFor(row)" class="h-4 w-4" />
               <span
-                class="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full px-1 py-[1px] text-[8.5px] font-semibold leading-[13px] text-white"
+                class="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full px-1 py-[1px] text-[10px] font-semibold leading-[13px] text-white"
                 :style="{ background: colorFor(row) }"
                 >{{ extLabel(row) }}</span
               >
@@ -160,7 +160,7 @@ async function remove(d: ProjectDoc) {
           <div class="flex items-center justify-end gap-1.5">
             <button
               type="button"
-              class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+              class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
               title="在线预览"
               @click="openDoc(row)"
             >
@@ -168,7 +168,7 @@ async function remove(d: ProjectDoc) {
             </button>
             <button
               type="button"
-              class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
+              class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-nv-5 hover:text-ink-1"
               title="下载"
               @click="downloadDoc(row)"
             >
@@ -176,7 +176,7 @@ async function remove(d: ProjectDoc) {
             </button>
             <button
               type="button"
-              class="grid h-8 w-8 place-items-center rounded-[11px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
+              class="grid h-8 w-8 place-items-center rounded-[12px] text-ink-3 transition-colors hover:bg-risk/15 hover:text-risk"
               title="删除"
               @click="remove(row)"
             >

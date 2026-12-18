@@ -104,7 +104,7 @@ async function remove(r: WorkQuantity) {
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="t-display text-[15px] font-semibold text-ink-1">施工量汇总</h3>
-          <p class="mt-0.5 text-[12.5px] text-ink-3">
+          <p class="mt-0.5 text-[12px] text-ink-3">
             累计 {{ totalQty }} · 本月 {{ monthQty }} · 共 {{ list.length }} 条（日报录入的施工量自动汇总到这里）
           </p>
         </div>
@@ -131,7 +131,7 @@ async function remove(r: WorkQuantity) {
       <h3 class="mb-3 text-[14px] font-medium text-ink-1">施工量明细</h3>
       <GlassEmpty v-if="!list.length" text="暂无明细" />
       <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-[680px] text-[12.5px]">
+        <table class="w-full min-w-[680px] text-[12px]">
           <thead>
             <tr class="text-left text-[12px] text-ink-3">
               <th class="pb-2 font-normal">日期</th>

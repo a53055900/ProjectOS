@@ -239,7 +239,7 @@ const summary = computed(() => ({
               <component :is="c.icon" class="h-5 w-5" :stroke-width="2.1" />
             </span>
             <div>
-              <h3 class="text-[14.5px] font-semibold text-ink-1">{{ c.title }}</h3>
+              <h3 class="text-[14px] font-semibold text-ink-1">{{ c.title }}</h3>
               <p class="mt-0.5 text-[12px] text-ink-4">{{ c.desc }}</p>
             </div>
           </div>
@@ -260,8 +260,8 @@ const summary = computed(() => ({
 
     <!-- 导出规范说明 -->
     <GlassCard variant="solid" padding="md" class="mt-4">
-      <h3 class="text-[13.5px] font-semibold text-ink-1">导出规范</h3>
-      <ul class="mt-2 space-y-1.5 text-[12.5px] text-ink-3">
+      <h3 class="text-[13px] font-semibold text-ink-1">导出规范</h3>
+      <ul class="mt-2 space-y-1.5 text-[12px] text-ink-3">
         <li><strong class="text-ink-2">文件名</strong> · <code class="t-num">{报表名}_YYYYMMDD_HHmm.xlsx</code>（含日期+时分）</li>
         <li><strong class="text-ink-2">Sheet 1 · 筛选条件</strong> · 报表标题、生成时间、各维度筛选值、搜索关键字、备注</li>
         <li><strong class="text-ink-2">Sheet 2 · 数据明细</strong> · 当前筛选结果的全量字段（中文表头）</li>
