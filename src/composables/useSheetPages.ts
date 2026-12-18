@@ -5,7 +5,7 @@
  * 而「骑缝章」必须知道这一份到底几页。这里在渲染完成后量高度，
  * 按 A4 高度折算页数，并用 ResizeObserver 跟随凭证图加载等后续变化。
  */
-import { nextTick, onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 
 /** 297mm 在 CSS px 下的值（96dpi） */
 export const A4_HEIGHT_PX = (297 * 96) / 25.4
@@ -53,6 +53,16 @@ export function useSheetPages(rootRef: Ref<HTMLElement | null>, selector = '.doc
     // 根节点也观察：从「正在生成…」切到真单据时高度会变
     if (root) ro.observe(root)
     measure()
+  })
+
+  /**
+   * 单张单据的根节点是 v-else 才挂上的（先显示「正在生成…」），
+   * onMounted 时还不存在，必须等它出现再观察，否则永远测不到页数。
+   */
+  watch(rootRef, (el) => {
+    if (!el || !ro) return
+    ro.observe(el)
+    schedule()
   })
 
   onBeforeUnmount(() => {
