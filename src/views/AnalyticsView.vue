@@ -109,18 +109,18 @@ async function loadDim() {
 const dimColumns = computed(() => {
   switch (dim.value) {
     case 'project':
-      /* 列宽按内容给：默认平均 122px 会把「客户」挤成省略号、把金额列切一半 */
+      /* 列宽按内容给：默认平均 122px 会把「客户」挤成省略号、把金额列切一半。
+         「工时」不在此表——同屏下方就有工时趋势图，表格里再放一列只会把别的列挤没。 */
       return [
-        { key: 'name', label: '项目', width: '176' },
-        { key: 'managerName', label: '负责人', width: '84' },
-        { key: 'customer', label: '客户', width: '124' },
-        { key: 'contractAmount', label: '合同额', align: 'right' as const, width: '92' },
-        { key: 'actualCost', label: '实际成本', align: 'right' as const, width: '92' },
-        { key: 'profit', label: '利润', align: 'right' as const, width: '92' },
-        { key: 'margin', label: '毛利率', align: 'right' as const, width: '72' },
-        { key: 'progress', label: '进度', align: 'right' as const, width: '64' },
-        { key: 'hours', label: '工时', align: 'right' as const, width: '60' },
-        { key: 'health', label: '健康度', align: 'right' as const, width: '80' },
+        { key: 'name', label: '项目', width: '168' },
+        { key: 'managerName', label: '负责人', width: '80' },
+        { key: 'customer', label: '客户', width: '112' },
+        { key: 'contractAmount', label: '合同额', align: 'right' as const, width: '88' },
+        { key: 'actualCost', label: '实际成本', align: 'right' as const, width: '88' },
+        { key: 'profit', label: '利润', align: 'right' as const, width: '88' },
+        { key: 'margin', label: '毛利率', align: 'right' as const, width: '70' },
+        { key: 'progress', label: '进度', align: 'right' as const, width: '62' },
+        { key: 'health', label: '健康度', align: 'right' as const, width: '76' },
       ]
     case 'time':
       return [
