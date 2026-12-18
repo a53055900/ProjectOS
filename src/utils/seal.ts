@@ -46,8 +46,12 @@ function knockoutWhite(ctx: CanvasRenderingContext2D, w: number, h: number) {
   for (let i = 0; i < d.length; i += 4) {
     const g = d[i + 1]!
     const b = d[i + 2]!
+    const srcA = d[i + 3]!
     const m = Math.min(g, b)
-    let a = Math.round((255 - m) * 1.15)
+    // 原图本身已经是透明底时，绝不能把透明像素当「白底」处理：
+    // 透明像素读出来是 (0,0,0,0)，只看 RGB 会算成「深色不透明」，整张图变黑。
+    let a = srcA < 8 ? 0 : Math.round((255 - m) * 1.15)
+    if (a !== 0) a = Math.min(a, srcA)
     if (a <= 6) a = 0
     else if (a > 250) a = Math.min(255, a)
     // 半透明像素提一点饱和度，避免边缘发灰
