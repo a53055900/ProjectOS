@@ -373,8 +373,8 @@
     margin-bottom: 2px;
   }
   .jump-links {
-    width: 100%;
-    border-radius: 10px;
+    width: auto;
+    border-radius: 0;
   }
   .inbox-row {
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -446,15 +446,17 @@
 }
 
 @media (max-width: 1023px) {
+  /* 本页目录已弱化为一行文字锚点：不再等分撑排、不再 14px 大字，也不换行 */
   .work-dashboard .jump-links button {
-    flex: 1 1 0;
+    flex: 0 0 auto;
     padding-inline: 0;
-    min-width: 44px;
-    font-size: 14px;
+    min-width: 0;
+    min-height: 30px;
+    font-size: 12px;
   }
   .work-dashboard .jump-links {
-    padding-inline: 4px;
-    flex-wrap: wrap;
+    padding-inline: 0;
+    flex-wrap: nowrap;
   }
 }
 

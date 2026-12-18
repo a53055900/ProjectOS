@@ -888,6 +888,11 @@ button.hero-money-item:hover {
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.01em;
+  /* 手机上三笔钱一字排开，数字折行会变成「50.4 / 万」 */
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .hero-money-item strong { font-size: 16px; }
 }
 
 .hero-facts {
