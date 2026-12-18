@@ -62,7 +62,9 @@ async function loadPdfjs() {
 
 export async function openPdf(data: ArrayBuffer): Promise<PdfDoc> {
   const lib = await loadPdfjs()
-  const doc = await lib.getDocument({ data: new Uint8Array(data) }).promise
+  // pdf.js 会把 ArrayBuffer 转移给 worker（detach），原件要留给别处保存，必须传副本
+  const copy = new Uint8Array(data.slice(0))
+  const doc = await lib.getDocument({ data: copy }).promise
   const page = await doc.getPage(1)
   const vp = page.getViewport({ scale: 1 })
   return { numPages: doc.numPages, firstPageSize: { width: vp.width, height: vp.height }, raw: doc }
