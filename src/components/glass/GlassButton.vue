@@ -19,7 +19,7 @@ withDefaults(
 
 const VARIANT = {
   primary:
-    'bg-accent text-white border-transparent shadow-[0_1px_2px_rgba(0,0,0,0.10)] hover:brightness-105',
+    'bg-[var(--color-accent-solid)] text-white border-transparent shadow-[0_1px_2px_rgba(0,0,0,0.10)] hover:brightness-110',
   secondary: 'glass text-ink-1 hover:border-glass-line-2',
   ghost: 'bg-nv-2 text-ink-2 border border-transparent hover:bg-nv-4 hover:text-ink-1',
   danger: 'bg-risk text-white border-transparent shadow-[0_1px_2px_rgba(0,0,0,0.10)] hover:brightness-105',
@@ -28,7 +28,7 @@ const VARIANT = {
 
 /** 语义实心按钮样式（与 GlassBadge 色板一致） */
 const TONE = {
-  accent: 'bg-accent text-white border-transparent shadow-[0_1px_2px_rgba(0,0,0,0.10)] hover:brightness-105',
+  accent: 'bg-[var(--color-accent-solid)] text-white border-transparent shadow-[0_1px_2px_rgba(0,0,0,0.10)] hover:brightness-110',
   ok: 'bg-ok text-white border-transparent shadow-[0_1px_2px_rgba(0,0,0,0.10)] hover:brightness-105',
   risk: 'bg-risk text-white border-transparent shadow-[0_1px_2px_rgba(0,0,0,0.10)] hover:brightness-105',
   warn: 'bg-warn text-white border-transparent shadow-[0_1px_2px_rgba(0,0,0,0.10)] hover:brightness-105',

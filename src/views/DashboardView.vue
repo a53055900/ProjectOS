@@ -957,12 +957,12 @@ button.hero-money-item:hover {
   transform: scale(0.97);
 }
 .hero-btn--primary {
-  background: var(--color-accent);
+  background: var(--color-accent-solid);
   color: #fff;
 }
 .hero-btn--primary:hover {
-  background: var(--color-accent);
-  filter: brightness(1.06);
+  background: var(--color-accent-solid);
+  filter: brightness(1.1);
 }
 .hero-btn:disabled {
   opacity: 0.5;
