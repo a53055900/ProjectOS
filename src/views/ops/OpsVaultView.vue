@@ -17,13 +17,15 @@ import { useAppStore } from '@/stores/app'
 import { useLookups } from '@/composables/useLookups'
 import { useToast } from '@/composables/useToast'
 import { credentialService } from '@/services/opsService'
-import { STRENGTH_LABEL, decryptSecret, encryptSecret, generatePassword, passwordStrength } from '@/utils/secretBox'
+import { STRENGTH_LABEL, createVaultKey, decryptSecret, encryptSecret, generatePassword, localVaultKey, passwordStrength, syncVaultKey } from '@/utils/secretBox'
+import { useSettingsStore } from '@/stores/settings'
 import { TODAY } from '@/utils'
 import type { OpsCredential } from '@/models'
 import { Copy, Download, Eye, EyeOff, KeyRound, Pencil, Plus, RefreshCw, Search, Trash2 } from '@lucide/vue'
 import { cmpText } from '@/utils/sort'
 
 const app = useAppStore()
+const settingsStore = useSettingsStore()
 const { projOptions, projName } = useLookups()
 const toast = useToast()
 
@@ -51,7 +53,30 @@ async function load() {
     loading.value = false
   }
 }
-onMounted(load)
+/**
+ * 密钥引导：优先用服务端同步下来的 vaultKey（换设备 / 手机端也能解密）；
+ * 服务端还没有时，若本机已有旧密钥就沿用（历史密文仍可读），否则新建一把并上报。
+ */
+async function ensureVaultKey(): Promise<void> {
+  const remote = settingsStore.settings.vaultKey
+  if (remote) {
+    syncVaultKey(remote)
+    return
+  }
+  const raw = localVaultKey() || createVaultKey()
+  syncVaultKey(raw)
+  settingsStore.settings.vaultKey = raw
+  try {
+    await settingsStore.persist()
+  } catch (e) {
+    console.warn('[vault] 密钥同步失败，本次会话仍可用', e)
+  }
+}
+
+onMounted(async () => {
+  await ensureVaultKey()
+  await load()
+})
 
 const scoped = computed(() => (pid.value ? rows.value.filter((r) => !r.projectId || r.projectId === pid.value) : rows.value))
 
@@ -89,7 +114,7 @@ async function reveal(r: OpsCredential) {
   }
   const plain = await decryptSecret(r.secret)
   if (!plain) {
-    toast.warn('解密失败', '本机密钥与密文不匹配（可能换过设备或清过浏览器数据）')
+    toast.warn('解密失败', '这条是用另一把旧密钥加密的历史数据，请用「明文导出」核对后重新录入')
     return
   }
   revealed.value = { ...revealed.value, [r.id]: plain }
@@ -188,7 +213,7 @@ async function exportPlain() {
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="密码库" subtitle="设备口令集中托管：密文入库、掩码展示、按需解密">
+    <PageHeader title="密码库" subtitle="设备口令集中托管：密文入库、掩码展示、按需解密；密钥随账号同步，手机端也能解">
       <template #actions>
         <GlassButton size="sm" variant="secondary" @click="exportPlain">
           <Download class="h-4 w-4" />明文导出

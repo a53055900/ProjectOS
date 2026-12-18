@@ -453,7 +453,8 @@ const subnetUsage = computed(() =>
           rows="7"
           class="w-full rounded-2xl border border-hairline bg-surface-1 p-3 text-[12.5px] text-ink-1 outline-none focus:border-accent/60"
           placeholder="192.168.10.21,一层大厅球机,网络摄像机,10,192.168.10.0/24,张工,used,核心交换机,Gi1/0/21"
-          @blur="onImportText"
+          @input="onImportText"
+          @paste="onImportText"
         />
         <div class="flex items-center justify-between">
           <span class="text-[12px] text-ink-3">已识别 <strong class="text-ink-1">{{ importPreview.length }}</strong> 行</span>

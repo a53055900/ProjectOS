@@ -32,13 +32,49 @@ function hasSubtle(): boolean {
   return typeof crypto !== 'undefined' && !!crypto.subtle && !!crypto.getRandomValues
 }
 
+/**
+ * 当前生效的密钥（内存缓存）。
+ * 由页面在启动时用「服务端同步的 vaultKey」注入，避免每次调用都读一次 localStorage。
+ */
+let cachedRaw = ''
+
+/** 注入服务端同步的密钥（幂等）：同时写入本机缓存，下次打开直接可用 */
+export function syncVaultKey(raw?: string): void {
+  if (!raw) return
+  cachedRaw = raw
+  try {
+    localStorage.setItem(KEY_STORAGE, raw)
+  } catch {
+    /* 隐私模式忽略 */
+  }
+}
+
+/** 生成一把新的 32 字节密钥（base64）；只在服务端还没有密钥时调用 */
+export function createVaultKey(): string {
+  const bytes = new Uint8Array(32)
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes)
+  return toBase64(bytes)
+}
+
+/** 本机已有的密钥（迁移 / 兜底用），没有则返回空串 */
+export function localVaultKey(): string {
+  if (cachedRaw) return cachedRaw
+  try {
+    return localStorage.getItem(KEY_STORAGE) ?? ''
+  } catch {
+    return ''
+  }
+}
+
 async function loadKey(): Promise<CryptoKey | null> {
   if (!hasSubtle()) return null
-  let raw = ''
-  try {
-    raw = localStorage.getItem(KEY_STORAGE) ?? ''
-  } catch {
-    return null
+  let raw = cachedRaw
+  if (!raw) {
+    try {
+      raw = localStorage.getItem(KEY_STORAGE) ?? ''
+    } catch {
+      return null
+    }
   }
   if (!raw) {
     const bytes = new Uint8Array(32)

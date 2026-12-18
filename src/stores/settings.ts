@@ -89,6 +89,7 @@ export const useSettingsStore = defineStore('settings', () => {
         // 没改过品牌信息：保留服务端最新值，避免旧快照把公司名/logo 覆盖成空
         const serverValue = existing?.value as AppSettings | undefined
         if (serverValue) {
+          if (!value.vaultKey && serverValue.vaultKey) value.vaultKey = serverValue.vaultKey
           if (serverValue.orgName) value.orgName = serverValue.orgName
           if (serverValue.orgLogo) value.orgLogo = serverValue.orgLogo
           else delete value.orgLogo

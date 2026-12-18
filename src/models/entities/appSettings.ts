@@ -18,4 +18,10 @@ export interface AppSettings {
   operatorName?: string
   /** 当前登录角色（客户端 RBAC，缺省视为 owner） */
   currentRole?: Role
+  /**
+   * 密码库密钥（32 字节 base64，随设置同步到服务端）
+   * 为什么放服务端：只存在本机 localStorage 时，换手机 / 清缓存后历史口令就永远解不开，
+   * 密码库也就失去意义。代价是拿到数据库文件即可解密，因此入口按模块权限收敛，并保留明文导出。
+   */
+  vaultKey?: string
 }
