@@ -86,6 +86,12 @@ const pageSymbols = computed(() => symbols.value.filter((s2) => (s2.page ?? 1) =
 /** CAD 图宽高比，用来把画布收进一屏，避免超高图要滚很久 */
 const cadAspect = computed(() => (canvasW.value && canvasH.value ? (canvasW.value / canvasH.value).toFixed(4) : ''))
 
+/** 同名图纸（plan.pdf / plan.dxf）在下拉里要能分清，追加格式与页数 */
+function drawingOptionLabel(d: OpsDrawing) {
+  const kind = d.fileKind === 'pdf' ? `PDF${(d.pageCount ?? 1) > 1 ? ` ${d.pageCount}页` : ''}` : d.fileKind === 'dxf' ? 'CAD' : '图片'
+  return `${d.name} · ${kind}`
+}
+
 const kindLabel = computed(() => {
   const k = active.value?.fileKind ?? 'image'
   return k === 'pdf' ? 'PDF' : k === 'dxf' ? 'CAD · DXF' : '图片'
@@ -687,7 +693,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <div class="flex flex-wrap items-center gap-2">
             <GlassInput
               :model-value="activeId"
-              :options="drawings.map((d) => ({ value: d.id, label: d.name }))"
+              :options="drawings.map((d) => ({ value: d.id, label: drawingOptionLabel(d) }))"
               size="sm"
               class="min-w-[160px] flex-1"
               @update:model-value="(v) => switchDrawing(String(v))"
