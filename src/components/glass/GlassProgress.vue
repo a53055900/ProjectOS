@@ -30,13 +30,19 @@ const TONE = {
 const H = { thin: 'h-1', md: 'h-1.5', lg: 'h-2.5' } as const
 const pct = computed(() => clamp(props.value))
 const barColor = computed(() => props.color ?? TONE[props.tone])
+/** 百分比文字用语义前景色：进度条可以是亮色图形，文字必须满足正文对比度 */
+const valueColor = computed(() =>
+  props.color
+    ? `color-mix(in oklab, ${props.color} calc(100% - var(--badge-mix-pct)), var(--badge-mix) var(--badge-mix-pct))`
+    : `var(--badge-${props.tone}-fg)`,
+)
 </script>
 
 <template>
   <div class="w-full">
     <div v-if="label || showValue" class="mb-1.5 flex items-baseline justify-between gap-2">
       <span v-if="label" class="text-[12px] text-ink-3">{{ label }}</span>
-      <span v-if="showValue" class="t-num text-[12px] font-medium" :style="{ color: barColor }">
+      <span v-if="showValue" class="t-num text-[12px] font-medium" :style="{ color: valueColor }">
         {{ Math.round(pct) }}%
       </span>
     </div>
