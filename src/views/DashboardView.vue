@@ -938,6 +938,20 @@ button.hero-money-item:hover {
   gap: 8px;
   margin-top: 16px;
 }
+/* 手机上 4 个动作两两成行，避免 3+1 落单留白 */
+@media (max-width: 639px) {
+  .hero-phases > *:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero-btn {
+    justify-content: center;
+    height: 38px;
+  }
+}
 .hero-btn {
   display: inline-flex;
   align-items: center;

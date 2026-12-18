@@ -225,14 +225,12 @@ function switchProject(id?: string | number) {
         <!-- 桌面：单组二级菜单 -->
         <template v-if="isSection">
           <!-- 折叠态只有 76px：标题/计数会被压成单字，直接只留一个组图标做定位 -->
-          <div v-if="!collapsed && (activeGroup?.items.length ?? 0) > 1" class="mb-1.5 flex items-center gap-2 px-2 pt-1">
-            <component :is="activeGroup?.icon" class="h-4 w-4 shrink-0 text-accent" :stroke-width="1.9" />
-            <span class="min-w-0 flex-1 truncate text-[12px] font-semibold tracking-wide text-ink-2">
+          <!-- 组标签：弱化成小号眉标，避免和下面的可点菜单项抢同一视觉层级 -->
+          <div v-if="!collapsed && (activeGroup?.items.length ?? 0) > 1" class="mb-1 flex items-center gap-2 px-2.5 pt-1.5 pb-0.5">
+            <span class="min-w-0 flex-1 truncate text-[11px] font-medium tracking-[0.08em] text-ink-4">
               {{ activeGroup?.title }}
             </span>
-            <span class="shrink-0 rounded-full bg-nv-4 px-1.5 py-[1px] text-[11px] tabular-nums text-ink-4">
-              {{ activeGroup?.items.length }}
-            </span>
+            <span class="shrink-0 text-[11px] tabular-nums text-ink-4">{{ activeGroup?.items.length }}</span>
           </div>
           <div v-else-if="(activeGroup?.items.length ?? 0) > 1" class="mb-1.5 grid place-items-center pt-1" :title="activeGroup?.title">
             <component :is="activeGroup?.icon" class="h-4 w-4 text-accent/70" :stroke-width="1.9" />
