@@ -33,11 +33,31 @@ export interface PdfDoc {
 }
 
 /** pdf.js 只在第一次用到时动态加载，避免把 1MB+ 的解析器塞进首屏 */
+let pdfjsReady: Promise<typeof import('pdfjs-dist')> | null = null
+
+/**
+ * pdf.js 的 worker 是 .mjs，部分 nginx 会按 octet-stream 返回，
+ * 浏览器会拒绝动态 import（报 Setting up fake worker failed）。
+ * 这里把 worker 源码取回来包成 Blob URL，worker 用经典脚本方式启动，绕开 MIME 限制。
+ */
 async function loadPdfjs() {
-  const lib = await import('pdfjs-dist')
-  const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
-  ;(lib as unknown as { GlobalWorkerOptions: { workerSrc: string } }).GlobalWorkerOptions.workerSrc = worker.default
-  return lib
+  if (pdfjsReady) return pdfjsReady
+  pdfjsReady = (async () => {
+    const lib = await import('pdfjs-dist')
+    const gwo = (lib as unknown as { GlobalWorkerOptions: { workerSrc: string } }).GlobalWorkerOptions
+    try {
+      const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default as string
+      const res = await fetch(workerUrl)
+      if (!res.ok) throw new Error(`worker ${res.status}`)
+      const text = await res.text()
+      gwo.workerSrc = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }))
+    } catch {
+      const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default as string
+      gwo.workerSrc = workerUrl
+    }
+    return lib
+  })()
+  return pdfjsReady
 }
 
 export async function openPdf(data: ArrayBuffer): Promise<PdfDoc> {

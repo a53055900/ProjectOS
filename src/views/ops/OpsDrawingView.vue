@@ -777,6 +777,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
           <div
             ref="stageEl"
+            data-testid="draw-stage"
             class="relative w-full overflow-hidden rounded-xl border border-hairline bg-black/20"
             :class="mode === 'draw' || mode === 'place' || calibMode ? 'cursor-crosshair' : ''"
             @click="onStageClick"

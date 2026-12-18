@@ -540,7 +540,7 @@ export const TABLES: TableDef[] = [
     resource: 'ops-drawing-symbols',
     tier: 'T3',
     indexes: [['drawingId'], ['system'], ['code']],
-    cols: [t('drawingId'), t('system'), t('code'), t('name'), r('x'), r('y'), r('rotation'), t('remark')],
+    cols: [t('drawingId'), i('page'), t('system'), t('code'), t('name'), r('x'), r('y'), r('rotation'), t('remark')],
   },
 ]
 
