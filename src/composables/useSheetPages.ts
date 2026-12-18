@@ -31,8 +31,13 @@ export function useSheetPages(rootRef: Ref<HTMLElement | null>, selector = '.doc
       }
     })
     const next = nodes.map((el) => {
-      // 减 4px 容差：min-height 恰好 297mm 时别被算成 2 页
+      // 单据会被我们按页数撑高（min-height = 页数 × 297mm）。
+      // 测量时必须先量「真实内容高度」，否则量到的是撑高后的整页，页数永远收敛不了。
+      const prev = el.style.minHeight
+      if (prev) el.style.minHeight = '0px'
       const h = el.getBoundingClientRect().height
+      if (prev) el.style.minHeight = prev
+      // 减 4px 容差：min-height 恰好 297mm 时别被算成 2 页
       return Math.max(1, Math.ceil((h - 4) / A4_HEIGHT_PX))
     })
     if (next.join(',') !== counts.value.join(',')) counts.value = next

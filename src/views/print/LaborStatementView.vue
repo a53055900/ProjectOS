@@ -134,7 +134,9 @@ function back() {
     </div>
 
     <div v-else ref="sheetRoot" class="sheet-holder">
+      <!-- 页数向上取整后把纸撑满整页，骑缝章才落得进最后一页 -->
       <LaborStatementSheet
+        :style="{ minHeight: `${pages * 297}mm` }"
       :sub="sub"
       :entries="entries"
       :project-name="projectName"

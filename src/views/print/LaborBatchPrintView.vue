@@ -166,6 +166,7 @@ function back() {
     <div v-else class="sheet-list">
       <div v-for="(a, i) in sheets" :key="a.sub.id" class="sheet-wrap">
         <LaborStatementSheet
+          :style="{ minHeight: `${(pageInfo[i]?.pages ?? 1) * 297}mm` }"
           :sub="a.sub"
           :entries="a.entries"
           :project-name="projectNames[a.sub.projectId] ?? '—'"

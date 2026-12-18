@@ -142,7 +142,7 @@ function back() {
     </div>
 
     <div v-else ref="sheetRoot" class="sheet-holder">
-      <article class="doc-sheet">
+      <article class="doc-sheet" :style="{ minHeight: `${pages * 297}mm` }">
       <header class="doc-head">
         <div>
           <DocBrand />
