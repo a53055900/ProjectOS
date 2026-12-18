@@ -87,6 +87,23 @@ export interface PathPoint {
   y: number
 }
 
+/** 图纸上的设备点位（图例符号）：从「运维杂记」的 drawing_symbols 并入 */
+export interface OpsDrawingSymbol extends BaseEntity {
+  drawingId: string
+  /** 所属系统：视频监控 / 门禁 / 网络 / 报警 / 广播 / 其他 */
+  system: string
+  /** 符号编码，对应 SYMBOL_LIB 里的 code，用于统计口径稳定 */
+  code: string
+  /** 显示名称（可改成现场编号，如「球机-03」） */
+  name: string
+  /** 原图像素坐标 */
+  x: number
+  y: number
+  /** 旋转角度（0/90/180/270），只影响显示 */
+  rotation?: number
+  remark?: string
+}
+
 export interface OpsDrawingPath extends BaseEntity {
   drawingId: string
   kind: PathKind

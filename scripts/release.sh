@@ -40,6 +40,12 @@ if [[ "${MODE}" == "full" || "${MODE}" == "--fe-only" ]]; then
 fi
 
 # ---------- 2. 构建前端 ----------
+# 注意：full 模式的 ci.sh 已经构建过；--skip-ci / --fe-only 必须在这里真构建一次，
+# 否则会把上一次 dist/ 的旧产物当成新版本发上去（改完样式线上没变化，就是这么来的）。
+if [[ "${MODE}" == "--skip-ci" || "${MODE}" == "--fe-only" ]]; then
+  log "构建前端（npm run build）…"
+  npm run build >/dev/null 2>&1 || die "前端构建失败"
+fi
 if [[ "${MODE}" != "--pack" ]]; then
   [[ -f dist/index.html ]] || die "缺少 dist/index.html，前端构建没成功"
   log "前端产物：$(du -sh dist | cut -f1)，JS chunk $(ls dist/assets/*.js 2>/dev/null | wc -l) 个"

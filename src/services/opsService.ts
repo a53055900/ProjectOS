@@ -2,7 +2,8 @@
 import { db } from '@/database'
 import { createRepository } from './base'
 import { ipInSubnet, parseIpv4, subnetInfo } from '@/utils/subnet'
-import type { OpsCredential, OpsDrawing, OpsDrawingPath, OpsIpRecord, OpsNote, PathPoint } from '@/models'
+import type { OpsCredential, OpsDrawing, OpsDrawingPath, OpsDrawingSymbol, OpsIpRecord, OpsNote, PathPoint } from '@/models'
+import { symbolDef } from '@/constants/opsSymbols'
 import { cmpText } from '@/utils/sort'
 
 /** IP 排序：按数值比较，192.168.2.9 才能排在 192.168.2.10 前面 */
@@ -177,6 +178,7 @@ export const noteService = {
 
 const drawingRepo = createRepository<OpsDrawing>(db.opsDrawings, 'drw')
 const pathRepo = createRepository<OpsDrawingPath>(db.opsDrawingPaths, 'drp')
+const symbolRepo = createRepository<OpsDrawingSymbol>(db.opsDrawingSymbols, 'dsy')
 
 /** 折线像素长度 */
 export function polylineLengthPx(points: PathPoint[]): number {
@@ -216,9 +218,11 @@ export const drawingService = {
     const list = await drawingRepo.list()
     return list.filter((d) => d.projectId === projectId).sort((a, b) => cmpText(b.updatedAt, a.updatedAt))
   },
+  /** 删图纸：路由与点位一起删，避免留下看不见的孤儿数据 */
   async removeWithPaths(id: string): Promise<void> {
-    const paths = await pathRepo.list()
+    const [paths, symbols] = await Promise.all([pathRepo.list(), symbolRepo.list()])
     await Promise.all(paths.filter((p) => p.drawingId === id).map((p) => pathRepo.remove(p.id)))
+    await Promise.all(symbols.filter((s2) => s2.drawingId === id).map((s2) => symbolRepo.remove(s2.id)))
     await drawingRepo.remove(id)
   },
 }
@@ -247,5 +251,51 @@ export const drawingPathService = {
         boxes: boxCount(r.meters, drawing.boxMeters, drawing.wastePercent),
       }
     })
+  },
+}
+/* ============================== 图纸点位（图例符号） ============================== */
+
+export interface SymbolSummaryRow {
+  code: string
+  name: string
+  system: string
+  unit: string
+  bomName: string
+  count: number
+}
+
+export const drawingSymbolService = {
+  ...symbolRepo,
+  async byDrawing(drawingId: string): Promise<OpsDrawingSymbol[]> {
+    const list = await symbolRepo.list()
+    return list
+      .filter((s) => s.drawingId === drawingId)
+      .sort((a, b) => cmpText(a.system, b.system) || cmpText(a.code, b.code) || cmpText(a.createdAt, b.createdAt))
+  },
+  /** 按符号编码汇总数量（同一编码合并，名称与单位取符号库） */
+  summary(symbols: OpsDrawingSymbol[]): SymbolSummaryRow[] {
+    const map = new Map<string, SymbolSummaryRow>()
+    symbols.forEach((s) => {
+      const def = symbolDef(s.code)
+      const row = map.get(s.code) ?? {
+        code: s.code,
+        name: def?.name ?? s.name,
+        system: s.system || def?.system || '其他',
+        unit: def?.unit ?? '个',
+        bomName: def?.bomName ?? `${s.name}（图纸算量）`,
+        count: 0,
+      }
+      row.count += 1
+      map.set(s.code, row)
+    })
+    return [...map.values()].sort((a, b) => cmpText(a.system, b.system) || b.count - a.count)
+  },
+  /** 现场编号：同一图纸同一编码递增，如「球机-3」 */
+  nextIndex(symbols: OpsDrawingSymbol[], code: string): number {
+    return symbols.filter((s) => s.code === code).length + 1
+  },
+  async removeByDrawing(drawingId: string): Promise<void> {
+    const list = await symbolRepo.list()
+    await Promise.all(list.filter((s) => s.drawingId === drawingId).map((s) => symbolRepo.remove(s.id)))
   },
 }

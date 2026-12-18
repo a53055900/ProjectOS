@@ -204,5 +204,9 @@ declare module '@lucide/vue' {
   export const ImagePlus: L
   export const Network: L
   export const FileDown: L
+  export const RotateCw: L
+  export const Crosshair: L
+  export const MousePointerClick: L
+  export const Layers: L
   export type LucideIcon = L
 }

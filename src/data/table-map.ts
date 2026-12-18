@@ -53,6 +53,7 @@ export const TABLE_RESOURCE: Record<string, string> = {
   opsNotes: 'ops-notes',
   opsDrawings: 'ops-drawings',
   opsDrawingPaths: 'ops-drawing-paths',
+  opsDrawingSymbols: 'ops-drawing-symbols',
 }
 
 export type TableName = keyof typeof TABLE_RESOURCE

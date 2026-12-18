@@ -621,6 +621,17 @@ export const FIELD_LABELS: Record<TableName, Record<string, string>> = {
     boxes: '箱数',
     remark: '备注',
   },
+  opsDrawingSymbols: {
+    id: '编号',
+    drawingId: '所属图纸',
+    system: '系统',
+    code: '符号',
+    name: '编号 / 名称',
+    x: 'X 坐标',
+    y: 'Y 坐标',
+    rotation: '旋转',
+    remark: '备注',
+  },
 }
 
 /** 表名 → 中文（设置页导出表选择器用） */
@@ -672,6 +683,7 @@ export const TABLE_LABELS: Record<TableName, string> = {
   opsNotes: '便签',
   opsDrawings: '图纸算量',
   opsDrawingPaths: '图纸路径',
+  opsDrawingSymbols: '图纸点位',
 }
 
 /** 中文表名 → 表名（导入时用，兼容带中文 sheet 名的导出文件） */

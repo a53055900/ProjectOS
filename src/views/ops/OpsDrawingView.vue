@@ -18,12 +18,13 @@ import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import GlassSegmented from '@/components/glass/GlassSegmented.vue'
 import { useAppStore } from '@/stores/app'
 import { useToast } from '@/composables/useToast'
-import { drawingPathService, drawingService, polylineLengthPx, pxToMeters } from '@/services/opsService'
+import { drawingPathService, drawingService, drawingSymbolService, polylineLengthPx, pxToMeters } from '@/services/opsService'
 import { saveBlob, resolveUrl } from '@/database/blob'
 import { compressImage } from '@/utils/imageCompress'
 import { bomService } from '@/services/bomService'
-import type { OpsDrawing, OpsDrawingPath, PathKind, PathPoint } from '@/models'
-import { ImagePlus, Pencil, Ruler, Trash2, Undo2, Upload } from '@lucide/vue'
+import type { OpsDrawing, OpsDrawingPath, OpsDrawingSymbol, PathKind, PathPoint } from '@/models'
+import { SYMBOL_GROUPS, SYMBOL_LIB, symbolDef, systemColor } from '@/constants/opsSymbols'
+import { ImagePlus, MapPin, Pencil, RotateCw, Ruler, Trash2, Undo2, Upload } from '@lucide/vue'
 
 const app = useAppStore()
 const toast = useToast()
@@ -33,6 +34,8 @@ const projectId = computed(() => app.settings.currentProjectId)
 const drawings = ref<OpsDrawing[]>([])
 const activeId = ref('')
 const paths = ref<OpsDrawingPath[]>([])
+const symbols = ref<OpsDrawingSymbol[]>([])
+const selectedSymbolId = ref('')
 const imageUrl = ref('')
 const loading = ref(false)
 
@@ -57,6 +60,8 @@ async function loadDrawings() {
 
 async function loadPaths() {
   paths.value = activeId.value ? await drawingPathService.byDrawing(activeId.value) : []
+  symbols.value = activeId.value ? await drawingSymbolService.byDrawing(activeId.value) : []
+  selectedSymbolId.value = ''
 }
 
 async function loadImage() {
@@ -182,6 +187,11 @@ function onStageClick(e: MouseEvent) {
     }
     return
   }
+  if (mode.value === 'place') {
+    void addSymbol(x, y)
+    return
+  }
+  selectedSymbolId.value = ''
   if (mode.value !== 'draw') return
   draft.value = [...draft.value, { x, y }]
 }
@@ -199,7 +209,7 @@ async function applyCalib() {
 }
 
 /* ------------------------------ 画线 ------------------------------ */
-const mode = ref<'idle' | 'draw'>('idle')
+const mode = ref<'idle' | 'draw' | 'place'>('idle')
 const kind = ref<PathKind>('网线')
 const draft = ref<PathPoint[]>([])
 const stageEl = ref<HTMLElement | null>(null)
@@ -248,6 +258,69 @@ async function finishPath() {
   await loadPaths()
 }
 
+/* ------------------------------ 点位（图例符号） ------------------------------ */
+const placeCode = ref(SYMBOL_LIB[0]!.code)
+
+const currentDef = computed(() => symbolDef(placeCode.value))
+const symbolSummary = computed(() => drawingSymbolService.summary(symbols.value))
+const symbolTotal = computed(() => symbols.value.length)
+/** 图上圆点半径：按图纸宽度自适应，小图不至于糊成一片，大图也不至于看不见 */
+const symbolR = computed(() => {
+  const w = active.value?.width ?? 1200
+  return Math.min(42, Math.max(14, Math.round(w / 55)))
+})
+const symbolFont = computed(() => Math.round(symbolR.value * 0.95))
+
+function startPlace(code?: string) {
+  if (!active.value) return toast.warn('请先上传或选择图纸')
+  if (code) placeCode.value = code
+  mode.value = 'place'
+  draft.value = []
+  toast.info(`点击图面放置「${currentDef.value?.name ?? '点位'}」`, '放完按 Esc 退出；点已放置的符号可删除或旋转')
+}
+
+async function addSymbol(x: number, y: number) {
+  if (!active.value) return
+  const def = currentDef.value
+  if (!def) return
+  const idx = drawingSymbolService.nextIndex(symbols.value, def.code)
+  const rec = await drawingSymbolService.create({
+    drawingId: active.value.id,
+    system: def.system,
+    code: def.code,
+    name: `${def.name}-${idx}`,
+    x,
+    y,
+    rotation: 0,
+  } as Omit<OpsDrawingSymbol, 'id' | 'createdAt' | 'updatedAt'>)
+  symbols.value = [...symbols.value, rec]
+}
+
+function selectSymbol(s: OpsDrawingSymbol) {
+  selectedSymbolId.value = selectedSymbolId.value === s.id ? '' : s.id
+}
+
+async function removeSymbol(s: OpsDrawingSymbol) {
+  if (!confirm(`删除点位「${s.name}」？`)) return
+  await drawingSymbolService.remove(s.id)
+  symbols.value = symbols.value.filter((x) => x.id !== s.id)
+  if (selectedSymbolId.value === s.id) selectedSymbolId.value = ''
+}
+
+async function rotateSymbol(s: OpsDrawingSymbol) {
+  const rotation = ((s.rotation ?? 0) + 90) % 360
+  await drawingSymbolService.update(s.id, { rotation })
+  symbols.value = symbols.value.map((x) => (x.id === s.id ? { ...x, rotation } : x))
+}
+
+async function renameSymbol(s: OpsDrawingSymbol) {
+  const next = prompt('点位编号 / 名称', s.name)
+  if (!next || next.trim() === s.name) return
+  const name = next.trim().slice(0, 24)
+  await drawingSymbolService.update(s.id, { name })
+  symbols.value = symbols.value.map((x) => (x.id === s.id ? { ...x, name } : x))
+}
+
 async function removePath(p: OpsDrawingPath) {
   if (!confirm(`删除路由「${p.name}」（${p.lengthM.toFixed(2)} m）？`)) return
   await drawingPathService.remove(p.id)
@@ -267,6 +340,7 @@ async function switchDrawing(id: string) {
   activeId.value = id
   mode.value = 'idle'
   draft.value = []
+  selectedSymbolId.value = ''
   await loadPaths()
   await loadImage()
 }
@@ -286,10 +360,14 @@ const BOM_MAP: Record<string, { name: string; unit: '箱' | '米' }> = {
 
 const pushing = ref(false)
 async function pushToBom() {
-  if (!active.value || !summary.value.length) return toast.warn('先画几段路由再写入')
+  if (!active.value) return
   const rows = summary.value.filter((s) => s.meters > 0)
-  if (!rows.length) return toast.warn('没有可写入的工程量')
-  const desc = rows.map((r) => `${BOM_MAP[r.kind]?.name ?? r.kind}：${r.boxes ? `${r.boxes} 箱` : `${r.withWaste} m`}`).join('\n')
+  const devices = symbolSummary.value.filter((d) => d.count > 0)
+  if (!rows.length && !devices.length) return toast.warn('先画路由或贴点位再写入')
+  const desc = [
+    ...rows.map((r) => `${BOM_MAP[r.kind]?.name ?? r.kind}：${r.boxes ? `${r.boxes} 箱` : `${r.withWaste} m`}`),
+    ...devices.map((d) => `${d.bomName}：${d.count} ${d.unit}`),
+  ].join('\n')
   if (!confirm(`将以下工程量写入项目材料预算？\n\n${desc}\n\n同名的“图纸算量”条目会新增一条，不会改动你手工录的清单。`)) return
   pushing.value = true
   try {
@@ -310,7 +388,23 @@ async function pushToBom() {
         remark: `图纸「${active.value.name}」算量 · 含 ${active.value.wastePercent}% 损耗`,
       } as never)
     }
-    toast.ok('已写入材料预算', '去项目 → 材料预算核对单价即可')
+    for (const d of devices) {
+      await bomService.create({
+        projectId: active.value.projectId,
+        kind: 'material',
+        name: d.bomName,
+        unit: d.unit,
+        planQty: d.count,
+        planPrice: 0,
+        arrivedQty: 0,
+        installedQty: 0,
+        debuggedQty: 0,
+        acceptedQty: 0,
+        critical: false,
+        remark: `图纸「${active.value.name}」点位统计 · ${d.system}`,
+      } as never)
+    }
+    toast.ok('已写入材料预算', `线缆 ${rows.length} 项 · 设备 ${devices.length} 项，去核对单价`)
   } catch (e) {
     toast.warn('写入失败', e instanceof Error ? e.message : '')
   } finally {
@@ -325,6 +419,15 @@ function onKey(e: KeyboardEvent) {
       calibMode.value = false
       calibPoints.value = []
     } else if (mode.value === 'draw') cancelDraw()
+    else if (mode.value === 'place') mode.value = 'idle'
+    selectedSymbolId.value = ''
+  }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selectedSymbolId.value) {
+    const hit = symbols.value.find((x) => x.id === selectedSymbolId.value)
+    if (hit) {
+      e.preventDefault()
+      void removeSymbol(hit)
+    }
   }
   if ((e.key === 'z' || e.key === 'Z') && (e.metaKey || e.ctrlKey) && mode.value === 'draw') {
     e.preventDefault()
@@ -337,7 +440,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div class="page-surface anim-in">
-    <PageHeader title="图纸算量" subtitle="在平面图上画路由，长度和箱数自动算，结果直接进材料预算">
+    <PageHeader title="图纸算量" subtitle="在平面图上画路由算长度、贴点位算设备数量，结果一起进材料预算">
       <template #actions>
         <label class="focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-white/12">
           <Upload class="h-3.5 w-3.5" />{{ uploading ? '上传中…' : '上传图纸' }}
@@ -380,10 +483,39 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
         </GlassCard>
 
+
+        <GlassCard padding="sm">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-1">
+            <h3 class="text-[13px] font-medium text-ink-1">点位符号库</h3>
+            <span class="text-[11.5px] text-ink-4">选一个符号 → 点图面放置；图上点符号可选中</span>
+          </div>
+          <div class="space-y-1.5">
+            <div v-for="g in SYMBOL_GROUPS" :key="g.system" class="flex flex-wrap items-center gap-1.5">
+              <span class="w-[52px] shrink-0 text-[11.5px]" :style="{ color: systemColor(g.system) }">{{ g.system }}</span>
+              <button
+                v-for="d in g.items"
+                :key="d.code"
+                type="button"
+                class="focus-ring flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] transition-colors"
+                :class="placeCode === d.code && mode === 'place' ? 'border-accent/60 bg-accent/12 text-ink-1' : 'border-hairline text-ink-2 hover:bg-white/8'"
+                @click="startPlace(d.code)"
+              >
+                <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-semibold text-white" :style="{ background: systemColor(d.system) }">{{ d.short }}</span>
+                {{ d.name }}
+                <span v-if="symbols.filter((x) => x.code === d.code).length" class="t-num text-[11px] text-accent">{{ symbols.filter((x) => x.code === d.code).length }}</span>
+              </button>
+            </div>
+          </div>
+        </GlassCard>
         <GlassCard padding="sm">
           <div class="mb-2 flex flex-wrap items-center gap-2">
-            <GlassSegmented v-model="kind" :options="KIND_META.map((k) => ({ value: k.value, label: k.label }))" size="sm" />
+            <GlassSegmented v-if="mode !== 'place'" v-model="kind" :options="KIND_META.map((k) => ({ value: k.value, label: k.label }))" size="sm" />
             <GlassButton v-if="mode !== 'draw'" size="xs" variant="primary" @click="startDraw"><Pencil class="h-3.5 w-3.5" />画路由</GlassButton>
+            <GlassButton v-if="mode !== 'place'" size="xs" variant="secondary" @click="startPlace()"><MapPin class="h-3.5 w-3.5" />标点位</GlassButton>
+            <template v-if="mode === 'place'">
+              <GlassBadge :label="`正在放置：${currentDef?.name ?? '点位'}`" tone="violet" size="xs" />
+              <GlassButton size="xs" variant="ghost" @click="mode = 'idle'">退出放置</GlassButton>
+            </template>
             <template v-else>
               <GlassBadge :label="`已点 ${draft.length} 点 · ${draftM.toFixed(2)} m`" tone="accent" size="xs" />
               <GlassButton size="xs" variant="ghost" :disabled="!draft.length" @click="undoPoint"><Undo2 class="h-3.5 w-3.5" />撤一点</GlassButton>
@@ -396,7 +528,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <div
             ref="stageEl"
             class="relative w-full overflow-hidden rounded-xl border border-hairline bg-black/20"
-            :class="mode === 'draw' || calibMode ? 'cursor-crosshair' : ''"
+            :class="mode === 'draw' || mode === 'place' || calibMode ? 'cursor-crosshair' : ''"
             @click="onStageClick"
           >
             <img v-if="imageUrl" :src="imageUrl" alt="图纸" class="block w-full select-none" draggable="false" />
@@ -431,10 +563,50 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               />
               <circle v-for="(pt, i) in draft" :key="i" :cx="pt.x" :cy="pt.y" r="3" :fill="colorOf(kind)" vector-effect="non-scaling-stroke" />
               <circle v-for="(pt, i) in calibPoints" :key="`c${i}`" :cx="pt.x" :cy="pt.y" r="5" fill="#FFD60A" />
+              <!-- 设备点位：圆点 + 两字标记 + 编号；点一下选中，选中后可删可转 -->
+              <g
+                v-for="s2 in symbols"
+                :key="s2.id"
+                class="pointer-events-auto cursor-pointer"
+                :transform="`translate(${s2.x} ${s2.y}) rotate(${s2.rotation ?? 0})`"
+                @click.stop="selectSymbol(s2)"
+              >
+                <title>{{ s2.name }}</title>
+                <circle
+                  :r="symbolR"
+                  :fill="systemColor(s2.system)"
+                  :fill-opacity="selectedSymbolId === s2.id ? 0.95 : 0.75"
+                  :stroke="selectedSymbolId === s2.id ? '#FFD60A' : '#FFFFFF'"
+                  :stroke-width="selectedSymbolId === s2.id ? Math.max(3, symbolR / 5) : Math.max(1.5, symbolR / 9)"
+                />
+                <text
+                  :y="symbolFont * 0.35"
+                  text-anchor="middle"
+                  fill="#FFFFFF"
+                  :font-size="symbolFont"
+                  font-weight="600"
+                  style="pointer-events: none; user-select: none"
+                >
+                  {{ symbolDef(s2.code)?.short ?? '·' }}
+                </text>
+                <text
+                  :y="symbolR + symbolFont * 0.95"
+                  text-anchor="middle"
+                  fill="#FFFFFF"
+                  :font-size="symbolFont * 0.86"
+                  :stroke="'rgba(0,0,0,.55)'"
+                  :stroke-width="symbolFont * 0.16"
+                  paint-order="stroke"
+                  style="pointer-events: none; user-select: none"
+                >
+                  {{ s2.name }}
+                </text>
+              </g>
             </svg>
           </div>
           <p class="mt-2 text-[11.5px] leading-relaxed text-ink-4">
             长度按图纸像素与比例尺换算，斜线自动按直线距离累计；绕过障碍请多点几下，别拉一条长斜线糊过去。
+            点位按符号类型统计数量，写预算时按「台 / 个 / 只」出量，不用再手点。
           </p>
         </GlassCard>
       </div>
@@ -462,9 +634,46 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
         </GlassCard>
 
+
+        <GlassCard padding="sm">
+          <div class="mb-2 flex items-center justify-between">
+            <h3 class="text-[13px] font-medium text-ink-1">点位清单</h3>
+            <span class="t-num text-[12px] text-ink-4">{{ symbolTotal }} 个</span>
+          </div>
+          <GlassEmpty v-if="!symbols.length" compact text="还没贴点位" hint="在上面选一个符号，再点图纸上的位置" />
+          <div v-else class="max-h-[240px] space-y-1.5 overflow-auto pr-1">
+            <div
+              v-for="s2 in symbols"
+              :key="s2.id"
+              class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-2 py-1.5"
+              :class="selectedSymbolId === s2.id ? 'border-accent/50 bg-accent/8' : 'border-hairline'"
+              @click="selectSymbol(s2)"
+              @dblclick="renameSymbol(s2)"
+            >
+              <div class="flex min-w-0 items-center gap-1.5">
+                <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-semibold text-white" :style="{ background: systemColor(s2.system) }">{{ symbolDef(s2.code)?.short ?? '·' }}</span>
+                <span class="truncate text-[12.5px] text-ink-1" :title="s2.name">{{ s2.name }}</span>
+              </div>
+              <div class="flex shrink-0 items-center gap-0.5">
+                <button type="button" class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-4 hover:bg-white/10 hover:text-ink-1" title="旋转 90°" @click.stop="rotateSymbol(s2)">
+                  <RotateCw class="h-3.5 w-3.5" />
+                </button>
+                <button type="button" class="focus-ring grid h-7 w-7 place-items-center rounded-full text-ink-4 hover:bg-risk/12 hover:text-risk" title="删除" @click.stop="removeSymbol(s2)">
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+          <div v-if="symbolSummary.length" class="mt-2 space-y-1 border-t border-hairline pt-2">
+            <div v-for="row in symbolSummary" :key="row.code" class="flex items-center justify-between text-[12px]">
+              <span class="text-ink-3">{{ row.name }}</span>
+              <span class="t-num text-ink-1">{{ row.count }} {{ row.unit }}</span>
+            </div>
+          </div>
+        </GlassCard>
         <GlassCard padding="sm">
           <h3 class="mb-2 text-[13px] font-medium text-ink-1">算量汇总</h3>
-          <GlassEmpty v-if="!summary.length" compact text="暂无工程量" />
+          <GlassEmpty v-if="!summary.length && !symbolSummary.length" compact text="暂无工程量" hint="画路由算线缆，贴点位算设备" />
           <div v-else class="space-y-2">
             <div v-for="s in summary" :key="s.kind" class="rounded-xl border border-hairline p-2">
               <div class="flex items-center justify-between text-[12.5px]">
@@ -477,9 +686,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               </div>
               <div v-if="s.boxes" class="mt-0.5 text-[12px] text-accent">需 {{ s.boxes }} 箱（{{ active?.boxMeters }} m/箱）</div>
             </div>
-            <div class="hairline-t pt-2 text-[12.5px]">
+            <div v-if="summary.length" class="hairline-t pt-2 text-[12.5px]">
               <div class="flex items-center justify-between"><span class="text-ink-3">总净长</span><span class="t-num text-ink-1">{{ totalMeters.toFixed(2) }} m</span></div>
               <div class="flex items-center justify-between"><span class="text-ink-3">含损耗</span><span class="t-num text-ink-1">{{ totalWithWaste.toFixed(2) }} m</span></div>
+            </div>
+            <div v-if="symbolSummary.length" class="hairline-t space-y-1 pt-2 text-[12.5px]">
+              <div class="flex items-center justify-between">
+                <span class="text-ink-3">设备合计</span>
+                <span class="t-num text-ink-1">{{ symbolTotal }} 台/个</span>
+              </div>
+              <div v-for="row in symbolSummary" :key="row.code" class="flex items-center justify-between text-[12px]">
+                <span class="truncate text-ink-3">{{ row.name }}</span>
+                <span class="t-num text-ink-2">{{ row.count }} {{ row.unit }}</span>
+              </div>
             </div>
             <GlassButton size="sm" variant="primary" class="w-full" :disabled="pushing" @click="pushToBom">
               <ImagePlus class="h-3.5 w-3.5" />写入材料预算

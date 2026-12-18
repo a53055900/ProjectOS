@@ -534,6 +534,13 @@ export const TABLES: TableDef[] = [
     indexes: [['drawingId'], ['kind']],
     cols: [t('drawingId'), t('kind'), t('name'), j('points'), t('color'), r('lengthPx'), r('lengthM')],
   },
+  {
+    name: 'opsDrawingSymbols',
+    resource: 'ops-drawing-symbols',
+    tier: 'T3',
+    indexes: [['drawingId'], ['system'], ['code']],
+    cols: [t('drawingId'), t('system'), t('code'), t('name'), r('x'), r('y'), r('rotation'), t('remark')],
+  },
 ]
 
 export const TABLE_BY_NAME = new Map(TABLES.map((d) => [d.name, d]))

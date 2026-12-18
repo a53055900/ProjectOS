@@ -50,6 +50,7 @@ import type {
   OpsNote,
   OpsDrawing,
   OpsDrawingPath,
+  OpsDrawingSymbol,
 } from '@/models'
 
 /**
@@ -141,6 +142,8 @@ export class AppDatabase extends Dexie {
   opsNotes!: Table<OpsNote, string>
   opsDrawings!: Table<OpsDrawing, string>
   opsDrawingPaths!: Table<OpsDrawingPath, string>
+
+  opsDrawingSymbols!: Table<OpsDrawingSymbol, string>
 
   constructor(name = LEGACY_DATABASE_NAME) {
     super(name)
@@ -234,6 +237,9 @@ export class AppDatabase extends Dexie {
       opsDrawings: 'id, projectId, name',
       opsDrawingPaths: 'id, drawingId, kind',
     })
+    this.version(15).stores({
+      opsDrawingSymbols: 'id, drawingId, system, code',
+    })
   }
 }
 
@@ -298,6 +304,7 @@ export const TABLE_NAMES = [
   'opsNotes',
   'opsDrawings',
   'opsDrawingPaths',
+  'opsDrawingSymbols',
 ] as const
 
 export type TableName = (typeof TABLE_NAMES)[number]
