@@ -235,7 +235,7 @@ const heroMoney = computed(() => {
   if (!f) return []
   return [
     { label: '合同额', value: money(f.contract, true), cls: 'text-ink-1' },
-    { label: '已回款', value: money(f.received, true), cls: 'text-accent' },
+    { label: '已回款', value: money(f.received, true), cls: 'text-ink-1' },
     { label: '未收', value: money(f.receivable, true), cls: 'text-warn' },
   ]
 })
@@ -621,7 +621,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
               <p class="text-[12px] text-ink-3">已回款</p>
-              <p class="t-num mt-1 text-[14px] text-accent">{{ money(data?.finance.received ?? 0, true) }}</p>
+              <p class="t-num mt-1 text-[14px] text-ink-1">{{ money(data?.finance.received ?? 0, true) }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
               <p class="text-[12px] text-ink-3">合同未收</p>
@@ -665,7 +665,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
               <p class="text-[12px] text-ink-3">已调试</p>
-              <p class="t-num mt-1 text-[22px] font-semibold text-accent">{{ data?.device.debugged ?? 0 }}</p>
+              <p class="t-num mt-1 text-[22px] font-semibold text-ink-1">{{ data?.device.debugged ?? 0 }}</p>
             </div>
             <div class="rounded-[14px] bg-nv-1 p-3">
               <p class="text-[12px] text-ink-3">故障</p>
@@ -691,7 +691,7 @@ watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
             <div class="col-span-2 rounded-[14px] bg-nv-1 p-3">
               <p class="text-[12px] text-ink-3">本月出库金额</p>
               <p class="t-num mt-1 text-[16px] font-semibold text-ink-1">
-                <span class="text-accent">{{ money(data?.material.monthOutAmount ?? 0, true) }}</span>
+                <span class="text-ink-1">{{ money(data?.material.monthOutAmount ?? 0, true) }}</span>
               </p>
             </div>
           </div>

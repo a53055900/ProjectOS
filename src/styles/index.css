@@ -94,7 +94,6 @@
   --color-glass-3: #2c2c2e;
   --color-glass-line: rgba(255, 255, 255, 0.1);
   --color-glass-line-2: rgba(255, 255, 255, 0.18);
-  --color-accent: #4da3ff;
   --color-accent-solid: #0a6ed1;
   --color-accent-soft: rgba(10, 132, 255, 0.16);
   --color-ok: #30d158;
@@ -802,8 +801,8 @@ body {
 }
 
 :root[data-theme='dark'] {
-  /* 深色下保持原 iOS 系统蓝，深底上对比足够 */
-  --color-accent: #0a84ff;
+  /* 深色下强调色提亮：在 #1c1c1e 卡片与半透明玻璃上，正文级蓝字需 ≥4.5:1 */
+  --color-accent: #6fb4ff;
   --color-accent-soft: rgba(10, 132, 255, 0.16);
   --color-run: #0a84ff;
 }
