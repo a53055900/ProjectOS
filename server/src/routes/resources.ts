@@ -624,6 +624,11 @@ const CASCADE_CHILDREN: Record<string, { table: string; column: string }[]> = {
     { table: 'payments', column: 'projectId' },
     { table: 'contracts', column: 'projectId' },
     { table: 'quotes', column: 'projectId' },
+    { table: 'opsDrawings', column: 'projectId' },
+  ],
+  opsDrawings: [
+    { table: 'opsDrawingPaths', column: 'drawingId' },
+    { table: 'opsDrawingSymbols', column: 'drawingId' },
   ],
 }
 
