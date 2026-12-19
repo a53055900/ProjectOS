@@ -20,6 +20,8 @@ import { db } from '@/database'
 import { TABLE_LABELS } from '@/constants/fieldLabels'
 import type { AuditLog } from '@/models'
 import { cmpText } from '@/utils/sort'
+import { apiGet } from '@/data/remote'
+import { getStoredServerSession } from '@/data/serverSession'
 
 const logs = ref<AuditLog[]>([])
 const loading = ref(true)
@@ -38,6 +40,11 @@ const ACTION_LABEL: Record<string, string> = {
   batch: '批量',
   approve: '审批',
   recalc: '重算',
+  grant: '授权',
+  enable: '启用',
+  disable: '停用',
+  void: '作废',
+  restore: '恢复',
   sync: '同步',
 }
 const ACTION_TONE: Record<string, 'ok' | 'accent' | 'warn' | 'risk' | 'idle'> = {
@@ -81,6 +88,11 @@ const EXTRA_LABELS: Record<string, string> = {
   blobs: '附件',
   settings: '系统设置',
   auditLogs: '操作日志',
+  employeePermission: '员工权限',
+  employeeAccount: '员工账号',
+  laborEntries: '分包流水',
+  material: '物料',
+  stockDocs: '库存单据',
 }
 const entityLabel = (e: string) => EXTRA_LABELS[e] || (TABLE_LABELS as Record<string, string>)[e] || e
 
@@ -132,10 +144,26 @@ const stats = computed(() => {
   }
 })
 
+/** 服务端模式：审计留痕在服务端库里，本地 Dexie 是空的，必须直接拉列表 */
+async function loadFromServer(): Promise<AuditLog[] | null> {
+  if (!getStoredServerSession()) return null
+  const res = await apiGet<{ data?: { items?: AuditLog[] } } | { items?: AuditLog[] }>(`/audit-logs?limit=400&sort=-at&_=${Date.now()}`)
+  const body = res as { data?: { items?: AuditLog[] }; items?: AuditLog[] }
+  return body.data?.items ?? body.items ?? []
+}
+
 async function load() {
   loading.value = true
   loadError.value = ''
   try {
+    const remote = await loadFromServer().catch(() => null)
+    if (remote) {
+      logs.value = remote
+        .filter((l) => l.at)
+        .sort((a, b) => cmpText(b.at, a.at))
+        .slice(0, 400)
+      return
+    }
     const all = await db.auditLogs.toArray()
     logs.value = all
       .filter((l) => l.at)
