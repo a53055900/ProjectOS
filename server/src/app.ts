@@ -19,7 +19,6 @@ import { registerOpsRoutes } from './routes/ops.js'
 import { registerAuthRoutes } from './routes/auth.js'
 import { AuthStore } from './auth/store.js'
 import { installAuthHook, installWorkspaceHook, installImmutableHook } from './auth/http.js'
-import { installAuditHook } from './audit/recorder.js'
 import { installListCache } from './http/listCacheHook.js'
 import { WorkspaceStore } from './db/workspaces.js'
 import { registerWorkspaceRoutes } from './routes/workspaces.js'
@@ -91,8 +90,8 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   installAuthHook(app, authStore)
   // 审计日志只追加：独立钩子，不受测试后门影响
   installImmutableHook(app)
-  // 全局写操作审计：必须在工作区/鉴权钩子之后，才能拿到 workspace 与操作人
-  installAuditHook(app)
+  // 全局写操作审计由 patches/audit-trail.cjs 承担（在 boot 层挂 onResponse，
+  // 覆盖全部模块，含以后新增的表）。这里不再重复注册，否则每条操作记两遍。
   // GET 列表短缓存必须挂在鉴权之后：未登录请求不能进缓存，key 也依赖 session/workspace
   const listCache = installListCache(app)
   app.decorate('listCache', listCache)

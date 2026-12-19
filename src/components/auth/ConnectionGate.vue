@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { setDataMode } from '@/data/mode'
 import { passwordError, PASSWORD_HINT } from '@/utils/passwordPolicy'
-import { activateSession, createServerWorkspace, listServerWorkspaces, loadServerSession, loginToServer, setServerPassword, type ServerSession, type ServerWorkspace } from '@/data/serverSession'
+import { activateSession, CaptchaRequiredError, createServerWorkspace, listServerWorkspaces, loadServerSession, loginToServer, setServerPassword, type LoginCaptcha, type ServerSession, type ServerWorkspace } from '@/data/serverSession'
 
 const emit = defineEmits<{ ready: [] }>()
 const username = ref(localStorage.getItem('projectos.login.account') ?? '')
@@ -13,6 +13,9 @@ const selected = ref(sessionStorage.getItem('projectos.server.workspace') ?? '')
 const newWorkspaceName = ref('')
 const loading = ref(false)
 const error = ref('')
+/** 服务端要求验证码时才有值；题目来自服务端，答案原样回传 */
+const captcha = ref<LoginCaptcha | null>(null)
+const captchaAnswer = ref('')
 const authenticated = ref(false)
 const serverSession = ref<ServerSession | null>(null)
 const setupPassword = ref('')
@@ -48,7 +51,14 @@ async function signIn() {
   loading.value = true
   error.value = ''
   try {
-    const session = await loginToServer(username.value, password.value)
+    // 服务端从第 3 次失败起强制验证码；把已有 token 一并发回去，否则永远 400
+    const session = await loginToServer(
+      username.value,
+      password.value,
+      captcha.value ? { answer: captchaAnswer.value.trim(), token: captcha.value.token } : undefined,
+    )
+    captcha.value = null
+    captchaAnswer.value = ''
     serverSession.value = session
     authenticated.value = true
     try {
@@ -64,7 +74,18 @@ async function signIn() {
       selected.value = sessionStorage.getItem('projectos.server.workspace') ?? workspaces.value[0]?.id ?? ''
       if (workspaces.value.length === 1) await continueWithWorkspace()
     }
-  } catch (e) { error.value = e instanceof Error ? e.message : '登录失败' }
+  } catch (e) {
+    if (e instanceof CaptchaRequiredError) {
+      // 题目与 token 每次刷新都要用最新的：旧 token 用过一次就作废
+      captcha.value = e.captcha
+      captchaAnswer.value = ''
+      error.value = e.message
+    } else if (e instanceof Error) {
+      error.value = e.message
+    } else {
+      error.value = '登录失败'
+    }
+  }
   finally { loading.value = false }
 }
 
@@ -146,6 +167,9 @@ onMounted(async () => {
         <label class="field-label">密码
           <span class="input-wrap"><span class="field-icon">●</span><input v-model="password" type="password" autocomplete="current-password" required placeholder="请输入密码" /></span>
         </label>
+        <label v-if="captcha" class="field-label">验证码 · <strong class="captcha-q">{{ captcha.q }}</strong>
+          <span class="input-wrap"><span class="field-icon">✓</span><input v-model="captchaAnswer" inputmode="numeric" autocomplete="off" required placeholder="填写上面算式的答案" /></span>
+        </label>
         <label class="remember-row"><input v-model="remember" type="checkbox" /> 记住登录状态</label>
         <button :disabled="loading" class="connect-button">{{ loading ? '连接中…' : '登录服务器' }}<span>→</span></button>
         <p class="login-help">忘记密码？请联系管理员重置（管理员可重新发放激活码）；没有账号请联系管理员开通。</p>
@@ -183,5 +207,6 @@ onMounted(async () => {
 .connection-header{display:flex;align-items:center;gap:12px}.brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;color:#fff;font-size:28px;background:linear-gradient(145deg,#0a84ff,#5e5ce6);box-shadow:0 8px 20px rgba(10,132,255,.28)}.brand-copy{flex:1}.brand-name{margin:0;font-size:13px;font-weight:750;letter-spacing:.16em;color:var(--color-accent)}.brand-caption{margin:3px 0 0;color:var(--color-ink-3);font-size:12px}.secure-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--color-glass-line);border-radius:999px;color:var(--color-ink-3);font-size:11px;white-space:nowrap}.secure-dot{width:6px;height:6px;border-radius:50%;background:var(--color-ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--color-ok) 16%,transparent)}
 .connection-intro{margin:38px 0 25px}.eyebrow{margin:0 0 7px;color:var(--color-accent);font-size:13px;font-weight:650}.connection-intro h1{margin:0;font-size:clamp(26px,4vw,32px);letter-spacing:-.04em}.intro-copy{margin:8px 0 0;color:var(--color-ink-3);font-size:13px}.connection-form{display:grid;gap:17px}.field-label{display:grid;gap:7px;color:var(--color-ink-2);font-size:12px;font-weight:600}.input-wrap{position:relative;display:flex;align-items:center}.field-icon{position:absolute;left:15px;color:var(--color-ink-3);font-size:17px;pointer-events:none}.input-wrap input,.input-wrap select,.new-workspace input{width:100%;box-sizing:border-box;border:1px solid var(--color-glass-line);border-radius:14px;background:var(--color-nv-2);color:var(--color-ink-1);outline:none;transition:border-color .2s,box-shadow .2s,background .2s}.input-wrap input,.input-wrap select{height:50px;padding:0 14px 0 46px;font:inherit}.input-wrap input::placeholder,.new-workspace input::placeholder{color:var(--color-ink-4)}.input-wrap input:focus,.input-wrap select:focus,.new-workspace input:focus{border-color:var(--color-accent);background:var(--color-accent-soft);box-shadow:0 0 0 4px color-mix(in srgb,var(--color-accent) 15%,transparent)}.select-wrap select{appearance:none}
 .setup-hint{margin:-6px 0 0;padding:10px 12px;border:1px solid var(--color-glass-line);border-radius:12px;background:var(--color-nv-2);color:var(--color-ink-3);font-size:12px}
-.connect-button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;margin-top:4px;border:0;border-radius:14px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font:inherit;font-weight:650;cursor:pointer;box-shadow:0 10px 24px rgba(10,132,255,.22);transition:transform .2s,box-shadow .2s,filter .2s}.connect-button span{font-size:20px;line-height:1;transition:transform .2s}.connect-button:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 14px 30px rgba(10,132,255,.3);transform:translateY(-1px)}.connect-button:hover:not(:disabled) span{transform:translateX(3px)}.connect-button:active:not(:disabled){transform:scale(.98)}.connect-button:disabled{cursor:not-allowed;opacity:.48}.new-workspace{display:flex;gap:8px;margin-top:2px}.new-workspace input{height:42px;padding:0 13px;font:inherit;font-size:13px}.new-workspace button{border:1px solid var(--color-glass-line);border-radius:12px;padding:0 15px;background:var(--color-nv-2);color:var(--color-ink-2);font:inherit;font-size:12px;cursor:pointer}.new-workspace button:disabled{opacity:.45;cursor:not-allowed}.connection-error{margin:2px 0 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--color-risk) 24%,transparent);border-radius:12px;background:color-mix(in srgb,var(--color-risk) 9%,transparent);color:var(--color-risk);font-size:12px}.remember-row{display:flex;align-items:center;gap:7px;margin-top:-4px;color:var(--color-ink-3);font-size:12px;cursor:pointer}.remember-row input{width:15px;height:15px;accent-color:#0a84ff}.login-help{margin:0;color:var(--color-ink-4);font-size:11.5px;line-height:1.7}.connection-footer{display:flex;align-items:center;gap:7px;margin-top:26px;padding-top:17px;border-top:1px solid var(--color-glass-line);color:var(--color-ink-4);font-size:11px}.footer-icon{color:var(--color-ok);font-size:15px}.connection-meta{position:absolute;bottom:18px;z-index:1;margin:0;color:var(--color-ink-4);font-size:11px}.connection-meta span{padding:0 5px}@keyframes card-in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}@media (max-width:520px){.connection-gate{padding:18px 14px 48px}.connection-card{padding:23px 20px;border-radius:24px}.secure-pill{padding:6px 8px;font-size:10px}.connection-intro{margin-top:30px}.connection-meta{bottom:12px}}@media (prefers-reduced-motion:reduce){.connection-card,.connect-button,.connect-button span{animation:none;transition:none}}
+.connect-button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;margin-top:4px;border:0;border-radius:14px;background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;font:inherit;font-weight:650;cursor:pointer;box-shadow:0 10px 24px rgba(10,132,255,.22);transition:transform .2s,box-shadow .2s,filter .2s}.connect-button span{font-size:20px;line-height:1;transition:transform .2s}.connect-button:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 14px 30px rgba(10,132,255,.3);transform:translateY(-1px)}.connect-button:hover:not(:disabled) span{transform:translateX(3px)}.connect-button:active:not(:disabled){transform:scale(.98)}.connect-button:disabled{cursor:not-allowed;opacity:.48}.new-workspace{display:flex;gap:8px;margin-top:2px}.new-workspace input{height:42px;padding:0 13px;font:inherit;font-size:13px}.new-workspace button{border:1px solid var(--color-glass-line);border-radius:12px;padding:0 15px;background:var(--color-nv-2);color:var(--color-ink-2);font:inherit;font-size:12px;cursor:pointer}.new-workspace button:disabled{opacity:.45;cursor:not-allowed}.connection-error{margin:2px 0 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--color-risk) 24%,transparent);border-radius:12px;background:color-mix(in srgb,var(--color-risk) 9%,transparent);color:var(--color-risk);font-size:12px}.remember-row{display:flex;align-items:center;gap:7px;margin-top:-4px;color:var(--color-ink-3);font-size:12px;cursor:pointer}
+.captcha-q{color:var(--color-ink-1);font-size:14px;letter-spacing:.06em;font-variant-numeric:tabular-nums}.remember-row input{width:15px;height:15px;accent-color:#0a84ff}.login-help{margin:0;color:var(--color-ink-4);font-size:11.5px;line-height:1.7}.connection-footer{display:flex;align-items:center;gap:7px;margin-top:26px;padding-top:17px;border-top:1px solid var(--color-glass-line);color:var(--color-ink-4);font-size:11px}.footer-icon{color:var(--color-ok);font-size:15px}.connection-meta{position:absolute;bottom:18px;z-index:1;margin:0;color:var(--color-ink-4);font-size:11px}.connection-meta span{padding:0 5px}@keyframes card-in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}@media (max-width:520px){.connection-gate{padding:18px 14px 48px}.connection-card{padding:23px 20px;border-radius:24px}.secure-pill{padding:6px 8px;font-size:10px}.connection-intro{margin-top:30px}.connection-meta{bottom:12px}}@media (prefers-reduced-motion:reduce){.connection-card,.connect-button,.connect-button span{animation:none;transition:none}}
 </style>

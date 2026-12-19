@@ -189,40 +189,14 @@ function locked(db:import('better-sqlite3').Database,table:string,id:string,patc
  return false
 }
 function validateBusinessRules(db: import('better-sqlite3').Database, resource: string, entity: Entity, currentId?: string): { code: string; message: string; status: number } | null {
+  // 归档只读由 patches/business.cjs 负责（错误码 PROJECT_ARCHIVED_READONLY，
+  // 且只放行「把 status 改出 archived」这一种恢复动作），此处不再重复实现。
   /**
-   * 归档 = 结案存档，只读（P1）。
+   * 分包用工：超付拦截（P1）。
    *
-   * 之前归档只是把 status 改了个字，项目里的任务、单据、成本全都能继续改，
-   * 等于「归档」没有任何约束力。这里在唯一入口拦一次，覆盖 POST / PATCH /
-   * 批量 / 事务四条写路径（它们都经过本函数）。
-   *
-   * 只放行一种例外：把 status 从 archived 改成别的（恢复项目），
-   * 否则归档就成了走不出来的死胡同。
-   */
-  if (resource !== 'projects' && resource !== 'audit-logs') {
-    const projectId = String(entity.projectId ?? '')
-    if (projectId) {
-      const owner = db.prepare('SELECT status FROM projects WHERE id = ? AND deletedAt IS NULL').get(projectId) as { status?: string } | undefined
-      if (owner?.status === 'archived') {
-        return { code: 'PROJECT_ARCHIVED', message: '所属项目已归档（只读），请先恢复项目再修改', status: 423 }
-      }
-    }
-  }
-  if (resource === 'projects') {
-    const cur = currentId
-      ? (db.prepare('SELECT status FROM projects WHERE id = ?').get(currentId) as { status?: string } | undefined)
-      : undefined
-    const nextStatus = String(entity.status ?? '')
-    if (cur?.status === 'archived' && nextStatus === 'archived') {
-      return { code: 'PROJECT_ARCHIVED', message: '项目已归档（只读），请先在项目页恢复', status: 423 }
-    }
-  }
-  /**
-   * 分包用工：付款必须带凭证，且不能超付（P1）。
-   *
-   * 前端已经挡了一道，但前端挡不住直接调接口。应付金额在这里用服务端
-   * 实时聚合重算，不采信前端传来的 due——与库存的 available() 同一个思路。
-   */
+   * 凭证强制由 patches/pay-proof.cjs 负责（含批量逐条校验）；这里只补它没有的
+   * 一条：应付余额用服务端实时聚合重算，不采信前端传来的 due——与库存的
+   * available() 同一个思路。前端挡不住的直接调接口，会在这里被拦。 */
   if (resource === 'laborEntries') {
     const subcontractorId = String(entity.subcontractorId ?? '')
     const sub = db.prepare('SELECT id FROM subcontractors WHERE id = ? AND deletedAt IS NULL').get(subcontractorId)
@@ -235,9 +209,6 @@ function validateBusinessRules(db: import('better-sqlite3').Database, resource: 
       return { code: 'VALIDATION_FAILED', message: '流水类型不认识', status: 400 }
     }
     if (type === '付款') {
-      if (!String(entity.voucherFileId ?? '').trim()) {
-        return { code: 'VOUCHER_REQUIRED', message: '付款必须上传凭证：转账回单、收据或签字单', status: 400 }
-      }
       const rows = db
         .prepare('SELECT type, amount FROM laborEntries WHERE subcontractorId = ? AND deletedAt IS NULL AND id != ?')
         .all(subcontractorId, currentId ?? '') as Array<{ type: string; amount: number }>

@@ -6,7 +6,6 @@ import { readCookie, SESSION_COOKIE } from '../auth/http.js'
 import { loadAdminConfig, resolveSecretFilePath } from '../auth/config.js'
 import { passwordProblem, writeAdminVerifier } from '../auth/passwordPolicy.js'
 import { normalizeWorkerAccess, type WorkerAccess } from '../auth/permissions.js'
-import { lockRemaining, recordFailure, clearFailures, ipLimited, LOGIN_POLICY } from '../auth/throttle.js'
 
 function sessionCookie(token: string): string {
   return SESSION_COOKIE + '=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800'
@@ -27,28 +26,10 @@ export async function registerAuthRoutes(app: FastifyInstance, store: AuthStore)
     const username = String(request.body?.username ?? '').trim()
     const password = String(request.body?.password ?? '')
 
-    // 频率闸与失败锁定：必须在校验密码之前，否则爆破成本没有变化
-    if (ipLimited(request.ip)) {
-      request.log.warn({ ip: request.ip }, 'login rate limited by ip')
-      reply.code(429)
-      return { error: { code: 'RATE_LIMITED', message: '登录过于频繁，请稍后再试', requestId: request.id } }
-    }
-    const locked = lockRemaining(username)
-    if (locked > 0) {
-      request.log.warn({ username, locked }, 'login locked after repeated failures')
-      reply.code(429)
-      return {
-        error: {
-          code: 'LOGIN_LOCKED',
-          message: `密码连续错误 ${LOGIN_POLICY.FAIL_LIMIT} 次，请 ${Math.ceil(locked / 60)} 分钟后再试`,
-          requestId: request.id,
-        },
-      }
-    }
-
+    // 登录防爆破（失败锁定 + 第 3 次起验证码 + IP 频率）由 patches/security.cjs
+    // 在 preHandler / onSend 里统一处理，这里不再重复计数，避免两套阈值打架。
     const config = loadAdminConfig()
     if (config?.username === username && config.passwordVerifier && await verifyPassword(password, config.passwordVerifier)) {
-      clearFailures(username)
       const created = store.create(username, { role: 'admin', weakPassword: isWeakPassword(password) })
       reply.header('Set-Cookie', sessionCookie(created.token))
       return { data: publicSession(created.session) }
@@ -57,20 +38,12 @@ export async function registerAuthRoutes(app: FastifyInstance, store: AuthStore)
     const activation = Boolean(account?.activationHash && hashSessionToken(password) === account.activationHash)
     const validPassword = Boolean(account?.passwordVerifier && await verifyPassword(password, account.passwordVerifier))
     if (!account || (!activation && !validPassword)) {
-      const justLocked = recordFailure(username)
-      if (justLocked) request.log.warn({ username, ip: request.ip }, 'login locked: too many failures')
+      request.log.warn({ username, ip: request.ip }, 'login failed: invalid credentials')
       reply.code(401)
       return {
-        error: {
-          code: 'INVALID_CREDENTIALS',
-          message: justLocked
-            ? `密码连续错误 ${LOGIN_POLICY.FAIL_LIMIT} 次，账号已锁定 ${LOGIN_POLICY.LOCK_MINUTES} 分钟`
-            : '用户名或密码错误',
-          requestId: request.id,
-        },
+        error: { code: 'INVALID_CREDENTIALS', message: '用户名或密码错误', requestId: request.id },
       }
     }
-    clearFailures(username)
     const created = store.create(username, { role: 'worker', employeeId: account.employeeId, workspaceId: account.workspaceId, mustSetPassword: activation || !account.passwordVerifier, weakPassword: !activation && isWeakPassword(password), permissions: account.permissions })
     reply.header('Set-Cookie', sessionCookie(created.token))
     return { data: publicSession(created.session) }

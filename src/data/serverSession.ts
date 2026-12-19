@@ -89,14 +89,49 @@ function parseSession(body: unknown): ServerSession {
   }
 }
 
-export async function loginToServer(username: string, password: string): Promise<ServerSession> {
+/** 服务端第 3 次密码错误后要求的图形验证码：题目 + 签名 token（必须原样回传） */
+export type LoginCaptcha = { q: string; token: string }
+
+/**
+ * 需要验证码时抛这个，而不是普通 Error。
+ * 服务端从第 3 次失败起一律返回 400 CAPTCHA_REQUIRED，前端若不把题目显示出来、
+ * 不把答案回传，账号就再也登不进去——所以这个错误必须被登录页单独识别。
+ */
+export class CaptchaRequiredError extends Error {
+  captcha: LoginCaptcha
+  constructor(message: string, captcha: LoginCaptcha) {
+    super(message)
+    this.name = 'CaptchaRequiredError'
+    this.captcha = captcha
+  }
+}
+
+export async function loginToServer(
+  username: string,
+  password: string,
+  captcha?: { answer: string; token: string },
+): Promise<ServerSession> {
+  const body: Record<string, string> = { username, password }
+  if (captcha) {
+    body.captchaAnswer = captcha.answer
+    body.captchaToken = captcha.token
+  }
   const response = await fetch(API_BASE + '/auth/login', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify(body),
   })
-  if (!response.ok) throw new Error(response.status === 401 ? '用户名或密码错误' : '服务器登录失败')
+  if (!response.ok) {
+    let payload: { error?: { message?: string }; captcha?: LoginCaptcha } | null = null
+    try { payload = await response.json() } catch { payload = null }
+    const message = payload?.error?.message
+    if (payload?.captcha?.q && payload?.captcha?.token) {
+      throw new CaptchaRequiredError(message || '请输入验证码后重试', payload.captcha)
+    }
+    if (response.status === 429) throw new Error(message || '登录过于频繁，请稍后再试')
+    throw new Error(message || (response.status === 401 ? '用户名或密码错误' : '服务器登录失败'))
+  }
   const session = parseSession(await response.json())
   saveSession(session)
   if (session.role === 'worker' && session.workspaceId) selectServerWorkspace(session.workspaceId)
