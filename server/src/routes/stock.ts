@@ -18,6 +18,11 @@ type Draft = StockDoc & { deviceIds?: string[]; reason?: string };
 const round = (v: number) => Math.round(v * 100) / 100;
 const uid = () => randomUUID();
 const now = () => new Date().toISOString();
+/** 收货允许超收的百分比（默认 5，0–50 之间；0 = 严格按订单数量） */
+const RECEIVE_TOLERANCE_PERCENT = (() => {
+  const raw = Number(process.env.RECEIVE_TOLERANCE_PERCENT ?? 5)
+  return Number.isFinite(raw) && raw >= 0 && raw <= 50 ? raw : 5
+})();
 function ensure(ok: unknown, message: string): asserts ok {
   if (!ok)
     throw Object.assign(new Error(message), {
@@ -97,7 +102,16 @@ function receiveOrder(db: DB, d: Draft, l: StockDocLine, sign: number) {
   }
   if(sign<0&&it.bomItemId)ensure(!db.prepare('SELECT id FROM workQty WHERE bomItemId=? AND deletedAt IS NULL UNION SELECT id FROM acceptances WHERE bomItemId=? AND deletedAt IS NULL').get(it.bomItemId,it.bomItemId),'已关联报工或验收，无法撤销到货')
   const qty = round((it.receivedQty || 0) + sign * l.quantity);
-  ensure(qty >= 0 && qty <= it.quantity, "到货数量已变动，请刷新订单");
+  /**
+   * 收货容差：供应商实际发货经常比订单多几件（整箱/整袋），硬卡「不能超一分」
+   * 会让仓库在门口改成少收货、账实不符。默认允许超 5%，可用
+   * RECEIVE_TOLERANCE_PERCENT 调整（0 表示严格按订单）。
+   */
+  const maxQty = round(it.quantity * (1 + RECEIVE_TOLERANCE_PERCENT / 100));
+  ensure(
+    qty >= 0 && qty <= maxQty,
+    `到货数量超出容差：订 ${it.quantity}${it.unit || ""}，含 ${RECEIVE_TOLERANCE_PERCENT}% 容差最多可收 ${maxQty}，本次实收后为 ${qty}`,
+  );
   db.prepare("UPDATE orderItems SET receivedQty=?,updatedAt=? WHERE id=?").run(
     qty,
     now(),
