@@ -2,6 +2,19 @@ import { API_BASE, setRemoteSession, setRemoteWorkspace } from './remote'
 
 export type ServerRole = 'admin' | 'worker'
 
+/** 动作级权限：模块 → 允许的动作（未配置的模块等价于允许全部动作） */
+export type WorkerActions = Record<string, string[]>
+export type WorkerPermissions = { view: string[]; edit: string[]; actions?: WorkerActions }
+
+function parseActions(input: unknown): WorkerActions | undefined {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined
+  const out: WorkerActions = {}
+  for (const [module, value] of Object.entries(input as Record<string, unknown>)) {
+    if (Array.isArray(value)) out[module] = value.map(String)
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
 export interface ServerSession {
   username: string
   csrfToken: string
@@ -11,7 +24,7 @@ export interface ServerSession {
   mustSetPassword: boolean
   /** 登录使用了初始弱口令，业务接口会被后端拒绝，必须先在弹窗里改密 */
   weakPassword: boolean
-  permissions: { view: string[]; edit: string[] } | null
+  permissions: WorkerPermissions | null
 }
 
 export interface ServerWorkspace { id: string; name: string; status?: string }
@@ -21,7 +34,7 @@ export interface EmployeeAccount {
   enabled: boolean
   hasPassword: boolean
   needsActivation: boolean
-  permissions: { view: string[]; edit: string[] } | null
+  permissions: WorkerPermissions | null
 }
 
 const SESSION_KEY = 'projectos.server.session'
@@ -46,6 +59,7 @@ export function getStoredServerSession(): ServerSession | null {
         ? {
             view: Array.isArray(parsed.permissions.view) ? parsed.permissions.view.map(String) : [],
             edit: Array.isArray(parsed.permissions.edit) ? parsed.permissions.edit.map(String) : [],
+            actions: parseActions((parsed.permissions as WorkerPermissions).actions),
           }
         : null,
     }
@@ -84,6 +98,7 @@ function parseSession(body: unknown): ServerSession {
       ? {
           view: Array.isArray(data.permissions.view) ? data.permissions.view.map(String) : [],
           edit: Array.isArray(data.permissions.edit) ? data.permissions.edit.map(String) : [],
+          actions: parseActions((data.permissions as WorkerPermissions).actions),
         }
       : null,
   }
@@ -255,16 +270,21 @@ export async function setEmployeeAccountEnabled(employeeId: string, enabled: boo
   if (!response.ok) throw new Error(enabled ? '启用员工账号失败' : '停用员工账号失败')
 }
 
-export async function setEmployeeAccountPermissions(employeeId: string, view: string[], edit: string[]): Promise<{ employeeId: string; view: string[]; edit: string[] }> {
+export async function setEmployeeAccountPermissions(
+  employeeId: string,
+  view: string[],
+  edit: string[],
+  actions?: WorkerActions,
+): Promise<{ employeeId: string; view: string[]; edit: string[]; actions?: WorkerActions }> {
   const response = await fetch(API_BASE + '/auth/accounts/permissions', {
     method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ employeeId, view, edit }),
+    body: JSON.stringify({ employeeId, view, edit, actions }),
   })
   if (!response.ok) {
     const body = await response.json().catch(() => ({})) as { error?: { message?: string } }
     throw new Error(body.error?.message ?? '保存员工权限失败')
   }
-  return (await response.json() as { data: { employeeId: string; view: string[]; edit: string[] } }).data
+  return (await response.json() as { data: { employeeId: string; view: string[]; edit: string[]; actions?: WorkerActions } }).data
 }
 
 export async function logoutFromServer(): Promise<void> {

@@ -52,6 +52,10 @@ export interface LaborEntry extends BaseEntity {
   /** 凭证原始文件名，列表与打印直接显示，不用再查 blobs */
   voucherName?: string
   remark?: string
+  /** 作废：原单保留，只标状态；成本与余额在作废时一并冲销 */
+  voidedAt?: string
+  voidedBy?: string
+  voidReason?: string
 }
 
 /**

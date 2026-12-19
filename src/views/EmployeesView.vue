@@ -24,7 +24,7 @@ import { usePermission } from '@/composables/usePermission'
 import { employeeService } from '@/services/employeeService'
 import { certAlert } from '@/utils/cert'
 import { EMPLOYEE_STATUS, labelOf } from '@/constants'
-import { MODULE_LABEL, type PermModule } from '@/constants/permissions'
+import { BIZ_ACTIONS, BIZ_ACTION_LABEL, MODULE_LABEL, type BizAction, type PermModule } from '@/constants/permissions'
 import { money, n2 } from '@/utils'
 import type { Employee, EmployeeStatus } from '@/models'
 import { Download, Phone, RotateCcw, Search, Trash2, Users2 } from '@lucide/vue'
@@ -43,7 +43,9 @@ const accountSaving = ref('')
 const permissionSheetOpen = ref(false)
 const permissionTarget = ref<Employee | null>(null)
 const permissionSaving = ref(false)
-const permissionDraft = ref<Record<string, { view: boolean; edit: boolean }>>({})
+const permissionDraft = ref<Record<string, { view: boolean; edit: boolean; actions?: BizAction[] }>>({})
+/** 七动作细项：仅在「编辑」打开后展开，避免抽屉一屏全是开关 */
+const permissionActionsOpen = ref<Set<PermModule>>(new Set())
 const permissionModules = (Object.keys(MODULE_LABEL) as PermModule[]).filter((module) => module !== 'settings')
 const defaultWorkerView: PermModule[] = permissionModules.filter(m=>m!=='settlement')
 const defaultWorkerEdit = new Set(['task', 'report', 'photo'])
@@ -53,8 +55,43 @@ function openPermissions(employee: Employee) {
   const view = new Set(account?.permissions?.view ?? defaultWorkerView)
   const edit = new Set(account?.permissions?.edit ?? [...defaultWorkerEdit])
   permissionTarget.value = employee
-  permissionDraft.value = Object.fromEntries(permissionModules.map((module) => [module, { view: view.has(module), edit: edit.has(module) && view.has(module) }]))
+  const actions = account?.permissions?.actions ?? {}
+  permissionDraft.value = Object.fromEntries(
+    permissionModules.map((module) => {
+      const configured = actions[module]
+      return [
+        module,
+        {
+          view: view.has(module),
+          edit: edit.has(module) && view.has(module),
+          // 没配过动作 = 不收窄（等价全部动作）
+          actions: configured && configured.length ? (configured as BizAction[]) : undefined,
+        },
+      ]
+    }),
+  )
+  permissionActionsOpen.value = new Set()
   permissionSheetOpen.value = true
+}
+
+/** 勾掉/勾上某个动作；勾满就回到「不收窄」，免得配置里留一堆全选噪音 */
+function toggleAction(module: PermModule, action: BizAction) {
+  const current = permissionDraft.value[module] ?? { view: false, edit: false }
+  const base = current.actions ?? [...BIZ_ACTIONS]
+  const next = base.includes(action) ? base.filter((a) => a !== action) : [...base, action]
+  const normalized = next.length === BIZ_ACTIONS.length ? undefined : next
+  permissionDraft.value = { ...permissionDraft.value, [module]: { ...current, actions: normalized } }
+}
+
+function actionsOf(module: PermModule): BizAction[] {
+  return permissionDraft.value[module]?.actions ?? [...BIZ_ACTIONS]
+}
+
+function toggleActionsOpen(module: PermModule) {
+  const next = new Set(permissionActionsOpen.value)
+  if (next.has(module)) next.delete(module)
+  else next.add(module)
+  permissionActionsOpen.value = next
 }
 
 function setPermissionView(module: PermModule, value: boolean) {
@@ -69,7 +106,12 @@ async function savePermissions() {
   try {
     const view = permissionModules.filter((module) => permissionDraft.value[module]?.view)
     const edit = permissionModules.filter((module) => permissionDraft.value[module]?.view && permissionDraft.value[module]?.edit)
-    await setEmployeeAccountPermissions(employee.id, view, edit)
+    const actions: Record<string, BizAction[]> = {}
+    for (const module of edit) {
+      const configured = permissionDraft.value[module]?.actions
+      if (configured && configured.length) actions[module] = configured
+    }
+    await setEmployeeAccountPermissions(employee.id, view, edit, Object.keys(actions).length ? actions : undefined)
     const accounts = await listEmployeeAccounts()
     accountByEmployee.value = new Map(accounts.map((account) => [account.employeeId, account]))
     permissionSheetOpen.value = false
@@ -589,13 +631,35 @@ async function doExport() {
           <span class="text-center">查看</span>
           <span class="text-center">编辑</span>
         </div>
-        <div v-for="module in permissionModules" :key="module" class="grid grid-cols-[minmax(0,1fr)_56px_56px] items-center gap-3 rounded-[14px] border border-glass-line bg-nv-1 px-3 py-2.5">
-          <span class="truncate text-[13px] text-ink-1">{{ MODULE_LABEL[module] }}</span>
-          <div class="flex items-center justify-center">
-            <GlassSwitch :model-value="permissionDraft[module]?.view ?? false" @update:model-value="(value) => setPermissionView(module, value)" />
+        <div v-for="module in permissionModules" :key="module" class="rounded-[14px] border border-glass-line bg-nv-1 px-3 py-2.5">
+          <div class="grid grid-cols-[minmax(0,1fr)_56px_56px] items-center gap-3">
+            <span class="truncate text-[13px] text-ink-1">{{ MODULE_LABEL[module] }}</span>
+            <div class="flex items-center justify-center">
+              <GlassSwitch :model-value="permissionDraft[module]?.view ?? false" @update:model-value="(value) => setPermissionView(module, value)" />
+            </div>
+            <div class="flex items-center justify-center">
+              <GlassSwitch :model-value="permissionDraft[module]?.edit ?? false" :disabled="!(permissionDraft[module]?.view ?? false)" @update:model-value="(value) => permissionDraft = { ...permissionDraft, [module]: { ...(permissionDraft[module] ?? { view: true }), view: true, edit: value, actions: value ? permissionDraft[module]?.actions : undefined } }" />
+            </div>
           </div>
-          <div class="flex items-center justify-center">
-            <GlassSwitch :model-value="permissionDraft[module]?.edit ?? false" :disabled="!(permissionDraft[module]?.view ?? false)" @update:model-value="(value) => permissionDraft = { ...permissionDraft, [module]: { view: true, edit: value } }" />
+          <!-- 七动作：编辑权打开后才展开，未动过 = 全部动作 -->
+          <div v-if="permissionDraft[module]?.edit" class="mt-2 border-t border-glass-line pt-2">
+            <button type="button" class="flex w-full items-center justify-between text-[12px] text-ink-3" @click="toggleActionsOpen(module)">
+              <span>
+                动作范围
+                <span class="ml-1 text-ink-4">{{ permissionDraft[module]?.actions ? `已收窄到 ${permissionDraft[module]?.actions?.length ?? 0} 项` : '全部允许' }}</span>
+              </span>
+              <span class="text-ink-4">{{ permissionActionsOpen.has(module) ? '收起' : '细分' }}</span>
+            </button>
+            <div v-if="permissionActionsOpen.has(module)" class="mt-2 flex flex-wrap gap-1.5">
+              <button
+                v-for="action in BIZ_ACTIONS"
+                :key="action"
+                type="button"
+                class="rounded-full border px-2.5 py-1 text-[12px] transition-colors"
+                :class="actionsOf(module).includes(action) ? 'border-accent/40 bg-accent/10 text-accent' : 'border-glass-line bg-bg-raise text-ink-4'"
+                @click="toggleAction(module, action)"
+              >{{ BIZ_ACTION_LABEL[action] }}</button>
+            </div>
           </div>
         </div>
       </div>

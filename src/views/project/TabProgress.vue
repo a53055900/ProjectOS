@@ -174,7 +174,7 @@ const criticalChain = computed(() =>
         <div class="flex flex-wrap items-center gap-3 text-[12px] text-ink-3">
           <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full" style="background:linear-gradient(90deg,#30D15855,#30D158)"></span>正常</span>
           <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5" style="background:repeating-linear-gradient(45deg,#FF453A88 0 3px,#FF453Acc 3px 6px)"></span>延期</span>
-          <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rotate-45 border border-accent bg-surface-1"></span>里程碑</span>
+          <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rotate-45 border border-accent bg-bg-raise"></span>里程碑</span>
         </div>
       </template>
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -342,7 +342,7 @@ const criticalChain = computed(() =>
               />
               <div
                 v-if="barStyle(t).isMilestone"
-                class="absolute top-1/2 z-10 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-accent bg-surface-1 shadow-float"
+                class="absolute top-1/2 z-10 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-accent bg-bg-raise shadow-float"
                 :style="{ left: barStyle(t).left }"
                 :title="`◆ 里程碑 · ${t.name} · ${t.dueDate}`"
               />

@@ -34,7 +34,7 @@ const router = useRouter()
 const app = useAppStore()
 const { projName, projOptions } = useLookups()
 const toast = useToast()
-const { canEdit, can } = usePermission()
+const { canEdit, can, canDo } = usePermission()
 
 const contracts = ref<Contract[]>([])
 const payments = ref<Payment[]>([])
@@ -341,7 +341,7 @@ async function doExport() {
         <GlassButton v-if="can('contract.receive')" size="sm" variant="primary" @click="startReceive">
           <Wallet class="h-3.5 w-3.5" />登记回款
         </GlassButton>
-        <GlassButton v-if="canEdit('contract')" size="sm" variant="secondary" @click="doExport">
+        <GlassButton v-if="canDo('contract', 'export')" size="sm" variant="secondary" @click="doExport">
           <Download class="h-3.5 w-3.5" />导出 Excel
         </GlassButton>
         <GlassButton v-if="canEdit('contract')" size="sm" variant="ghost" @click="syncCustomers">
@@ -365,7 +365,7 @@ async function doExport() {
           <span class="text-[12px] font-medium text-ink-1">应收账龄</span>
           <GlassBadge v-if="worstOverdue" :label="`最长逾期 ${worstOverdue} 天`" size="xs" tone="risk" />
         </div>
-        <GlassButton v-if="canEdit('contract') && dunning.length" size="xs" variant="ghost" @click="exportDunning">
+        <GlassButton v-if="canDo('contract', 'export') && dunning.length" size="xs" variant="ghost" @click="exportDunning">
           <TriangleAlert class="h-3.5 w-3.5" />导出催款清单
         </GlassButton>
       </div>

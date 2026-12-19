@@ -11,6 +11,49 @@ const txRepo = createRepository<StockTransaction>(db.stockTx, 'stx')
 export const materialService = {
   ...matRepo,
 
+  /**
+   * 新建物料（95+ 方案 05 / B1）：
+   * 新档一律零库存建档；表单/导入里填的「期初库存」单独生成一张期初入库单，
+   * 由单据驱动流水与库存。这样每条库存流水都能回查到来源单，
+   * 不会出现「有库存、没有单据」的孤儿账，也不会再靠改 materials.stock 拍数。
+   */
+  async create(data: Omit<Material, 'id' | 'createdAt' | 'updatedAt'> & { operator?: string }) {
+    const opening = n2(Number((data as { stock?: number }).stock ?? 0))
+    if (!(opening > 0)) return matRepo.create(data)
+
+    const { operator, ...rest } = data as typeof data & { operator?: string }
+    const material = await matRepo.create({ ...rest, stock: 0 } as Omit<Material, 'id' | 'createdAt' | 'updatedAt'>)
+    try {
+      const { stockDocService } = await import('./stockDocService')
+      await stockDocService.create({
+        kind: 'in',
+        txType: 'in',
+        sourceType: 'manual',
+        purpose: '期初建账',
+        toWhere: 'MAIN',
+        date: TODAY(),
+        operator: operator || '系统',
+        remark: `期初建账 · ${material.name} ${opening}${material.unit ?? ''}`,
+        lines: [
+          {
+            materialId: material.id,
+            materialName: material.name,
+            spec: material.spec,
+            unit: material.unit,
+            quantity: opening,
+            unitPrice: n2(material.unitPrice ?? material.refPrice ?? 0),
+          },
+        ],
+      })
+    } catch (error) {
+      // 物料已经零库存建档，期初单没建成：不偷偷改库存，明确让用户补一张入库单
+      throw new Error(
+        `物料「${material.name}」已建档，但期初入库单生成失败（${(error as Error).message}）。请到库存中心手工补一张入库单，或在物料档案里把库存改为 0 后重试。`,
+      )
+    }
+    return (await matRepo.get(material.id)) ?? material
+  },
+
   /** 库存预警：低于安全库存 */
   async lowStock(): Promise<Material[]> {
     const all = await matRepo.list()

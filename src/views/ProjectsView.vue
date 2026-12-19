@@ -409,7 +409,7 @@ function useTemplate(t: ProjectTemplate) {
           v-for="t in templates"
           :key="t.id"
           type="button"
-          class="rounded-2xl border border-hairline bg-surface-2/60 p-4 text-left transition hover:border-accent/40 hover:bg-surface-2"
+          class="rounded-2xl border border-glass-line bg-nv-1/60 p-4 text-left transition hover:border-accent/40 hover:bg-nv-1"
           @click="useTemplate(t)"
         >
           <div class="flex items-center justify-between gap-2">
@@ -425,7 +425,7 @@ function useTemplate(t: ProjectTemplate) {
             <span>{{ t.bom.length }} 物料</span>
           </div>
           <div class="mt-2 flex flex-wrap gap-1">
-            <span v-for="tag in t.tags" :key="tag" class="rounded-md bg-surface-3/60 px-1.5 py-0.5 text-[12px] text-ink-3">{{ tag }}</span>
+            <span v-for="tag in t.tags" :key="tag" class="rounded-md bg-nv-2/60 px-1.5 py-0.5 text-[12px] text-ink-3">{{ tag }}</span>
           </div>
         </button>
       </div>

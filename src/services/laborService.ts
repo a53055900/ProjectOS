@@ -51,6 +51,8 @@ export function computeProjectDetail(projectId: string, list: LaborEntry[]): Lab
 export function computeAccount(sub: Subcontractor, entries: LaborEntry[]): LaborAccount {
   const mine = entries
     .filter((e) => e.subcontractorId === sub.id)
+    // 已作废的流水只在明细里显示为「已作废」，不再进任何金额口径
+    .filter((e) => !e.voidedAt)
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || cmpText(b.createdAt, a.createdAt))
   const paid = n2(mine.filter((e) => e.type === '付款').reduce((a, e) => a + n2(e.amount), 0))
 
@@ -131,6 +133,33 @@ export const laborService = {
     const entry = await entryRepo.create(data)
     await syncCostOfEntry(entry, sub)
     return entry
+  },
+
+  /**
+   * 作废流水（95+ 方案 08 / C3）：
+   * 已记账的流水不删除，只标作废并写原因；付款同时冲销对应人工成本。
+   * 服务端会在同一事务里复核余额、冲销成本、写审计；本地模式在这里做等价处理。
+   */
+  async voidEntry(id: string, reason: string, by = '管理员') {
+    const clean = String(reason || '').trim()
+    if (!clean) throw new Error('作废必须填写原因')
+    const entry = await entryRepo.get(id)
+    if (!entry) throw new Error('这笔流水不存在')
+    if (entry.voidedAt) return entry
+    if (entryRepo.source.mode !== 'local') {
+      const { apiPost } = await import('@/data/remote')
+      const res = await apiPost<{ id: string; voidedAt: string }>(`/labor-entries/${id}/void`, { reason: clean, operator: by })
+      return { ...entry, voidedAt: res.voidedAt, voidedBy: by, voidReason: clean }
+    }
+    await db.transaction('rw', db.laborEntries, db.costs, async () => {
+      await entryRepo.update(id, {
+        voidedAt: new Date().toISOString(),
+        voidedBy: by,
+        voidReason: clean,
+      } as Partial<LaborEntry>)
+      if (entry.type === '付款') await removeAutoCost('laborEntry', id)
+    })
+    return (await entryRepo.get(id)) ?? entry
   },
 
   /** 删除流水：付款要把对应的成本一起冲销，否则毛利会虚低 */

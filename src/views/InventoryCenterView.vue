@@ -37,7 +37,7 @@ import { WAREHOUSE_MAIN, projectIdOfWarehouse, type StockDoc, type Material } fr
 import { Truck, ClipboardList, PackagePlus, Undo2, TriangleAlert, ListChecks } from '@lucide/vue'
 import { usePermission } from '@/composables/usePermission'
 import { useNewIntent } from '@/composables/useNewIntent'
-const { canEdit } = usePermission()
+const { canEdit, canDo } = usePermission()
 const moves = [
   {mode:'request',title:'材料申请',icon:ClipboardList}, {mode:'transfer',title:'调拨到项目',icon:Truck},
   {mode:'issue',title:'项目领用',icon:PackagePlus}, {mode:'return',title:'余料退回',icon:Undo2},
@@ -634,7 +634,7 @@ async function backfillLedger(materialId?: string) {
     <!-- 采购与应付 -->
     <TabPurchases v-else-if="tab === 'purchases'" />
 
-    <StockDocDetail :open="docDetailOpen" :doc="docDetail" :can-void="canEdit('material')" @close="docDetailOpen = false" @void="voidFromDetail" />
+    <StockDocDetail :open="docDetailOpen" :doc="docDetail" :can-void="canDo('material', 'void')" @close="docDetailOpen = false" @void="voidFromDetail" />
 
     <StockMoveModal
       :open="modal.open"

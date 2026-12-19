@@ -764,7 +764,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 :key="d.code"
                 type="button"
                 class="focus-ring flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] transition-colors"
-                :class="placeCode === d.code && mode === 'place' ? 'border-accent/60 bg-accent/12 text-ink-1' : 'border-hairline text-ink-2 hover:bg-white/8'"
+                :class="placeCode === d.code && mode === 'place' ? 'border-accent/60 bg-accent/12 text-ink-1' : 'border-glass-line text-ink-2 hover:bg-white/8'"
                 @click="startPlace(d.code)"
               >
                 <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" :style="{ background: systemColor(d.system) }">{{ d.short }}</span>
@@ -797,7 +797,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             ref="stageEl"
             data-testid="draw-stage"
             :style="isCad && cadAspect ? { maxWidth: `calc((100vh - 280px) * ${cadAspect})` } : undefined"
-            class="relative mx-auto w-full overflow-hidden rounded-xl border border-hairline bg-black/20"
+            class="relative mx-auto w-full overflow-hidden rounded-xl border border-glass-line bg-black/20"
             :class="mode === 'draw' || mode === 'place' || calibMode ? 'cursor-crosshair' : ''"
             @click="onStageClick"
           >
@@ -951,7 +951,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
           <GlassEmpty v-if="!pagePaths.length" compact text="本页还没画路由" hint="点「画路由」在图上点选" />
           <div v-else class="max-h-[300px] space-y-1.5 overflow-auto pr-1">
-            <div v-for="p in pagePaths" :key="p.id" class="flex items-center justify-between gap-2 rounded-xl border border-hairline px-2 py-1.5">
+            <div v-for="p in pagePaths" :key="p.id" class="flex items-center justify-between gap-2 rounded-xl border border-glass-line px-2 py-1.5">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
                   <span class="h-2 w-2 rounded-full" :style="{ background: p.color }" />
@@ -981,7 +981,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               v-for="s2 in pageSymbols"
               :key="s2.id"
               class="flex cursor-pointer items-center justify-between gap-2 rounded-[12px] border px-2 py-1"
-              :class="selectedSymbolId === s2.id ? 'border-accent/50 bg-accent/8' : 'border-hairline'"
+              :class="selectedSymbolId === s2.id ? 'border-accent/50 bg-accent/8' : 'border-glass-line'"
               @click="selectSymbol(s2)"
               @dblclick="renameSymbol(s2)"
             >
@@ -1004,7 +1004,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <h3 class="mb-2 text-[13px] font-medium text-ink-1">算量汇总</h3>
           <GlassEmpty v-if="!summary.length && !symbolSummary.length" compact text="暂无工程量" hint="画路由算线缆，贴点位算设备" />
           <div v-else class="space-y-2">
-            <div v-for="s in summary" :key="s.kind" class="rounded-xl border border-hairline p-2">
+            <div v-for="s in summary" :key="s.kind" class="rounded-xl border border-glass-line p-2">
               <div class="flex items-center justify-between text-[12px]">
                 <span class="text-ink-1">{{ s.kind }}</span>
                 <span class="t-num text-ink-2">{{ s.count }} 段</span>
@@ -1076,7 +1076,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           :key="u"
           type="button"
           class="focus-ring rounded-xl border px-2 py-2 text-[13px]"
-          :class="unitForm === u ? 'border-accent/60 bg-accent/12 text-ink-1' : 'border-hairline text-ink-3 hover:bg-white/8'"
+          :class="unitForm === u ? 'border-accent/60 bg-accent/12 text-ink-1' : 'border-glass-line text-ink-3 hover:bg-white/8'"
           @click="unitForm = u"
         >
           {{ u }}
@@ -1102,7 +1102,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <label
           v-for="l in dxf?.layers ?? []"
           :key="l"
-          class="flex cursor-pointer items-center gap-2 rounded-lg border border-hairline px-2 py-1.5 text-[12px]"
+          class="flex cursor-pointer items-center gap-2 rounded-lg border border-glass-line px-2 py-1.5 text-[12px]"
         >
           <input type="checkbox" :checked="!hiddenLayers.includes(l)" @change="toggleLayer(l)" />
           <span class="truncate text-ink-2">{{ l }}</span>

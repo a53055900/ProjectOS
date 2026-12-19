@@ -205,7 +205,7 @@ export async function registerAuthRoutes(app: FastifyInstance, store: AuthStore)
     return { data }
   })
 
-  app.post<{ Body: { employeeId?: string; view?: string[]; edit?: string[] } }>('/api/v1/auth/accounts/permissions', async (request, reply) => {
+  app.post<{ Body: { employeeId?: string; view?: string[]; edit?: string[]; actions?: Record<string, string[]> } }>('/api/v1/auth/accounts/permissions', async (request, reply) => {
     if (request.session?.role !== 'admin' || !request.workspace) {
       reply.code(403)
       return { error: { code: 'ROLE_FORBIDDEN', message: '只有管理员可以配置员工权限', requestId: request.id } }
@@ -222,7 +222,7 @@ export async function registerAuthRoutes(app: FastifyInstance, store: AuthStore)
       return { error: { code: 'ACCOUNT_NOT_FOUND', message: '员工账号不存在，请先生成登录账号', requestId: request.id } }
     }
     store.setEmployeeAccountPermissions(request.workspace.id, employeeId, permissions)
-    return { data: { employeeId, view: permissions.view, edit: permissions.edit } }
+    return { data: { employeeId, view: permissions.view, edit: permissions.edit, actions: permissions.actions ?? null } }
   })
 
   app.post<{ Body: { employeeId?: string; enabled?: boolean } }>('/api/v1/auth/accounts/status', async (request, reply) => {

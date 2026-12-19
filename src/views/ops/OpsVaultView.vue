@@ -278,7 +278,7 @@ async function exportPlain() {
             </div>
             <p v-if="r.note" class="mt-1 line-clamp-1 text-[12px] text-ink-4">{{ r.note }}</p>
           </div>
-          <div class="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-hairline pt-2 sm:border-0 sm:pt-0">
+          <div class="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-glass-line pt-2 sm:border-0 sm:pt-0">
             <GlassButton size="xs" variant="ghost" @click="copySecret(r, 'account')">账号</GlassButton>
             <GlassButton size="xs" variant="ghost" @click="copySecret(r, 'password')"><Copy class="h-3.5 w-3.5" />密码</GlassButton>
             <GlassButton size="xs" variant="ghost" @click="reveal(r)">

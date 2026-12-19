@@ -297,7 +297,7 @@ async function save() {
 
   <!-- AI 月报摘要（P3-3） -->
   <GlassSheet :open="summaryOpen" title="AI 月报摘要" :subtitle="`${project.name} · ${month}`" size="auto" @close="summaryOpen = false">
-    <pre class="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-2xl border border-hairline bg-nv-1 p-4 text-[12px] leading-relaxed text-ink-1">{{ summary }}</pre>
+    <pre class="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-2xl border border-glass-line bg-nv-1 p-4 text-[12px] leading-relaxed text-ink-1">{{ summary }}</pre>
     <template #footer>
       <GlassButton variant="ghost" @click="downloadSummary">下载 Markdown</GlassButton>
       <GlassButton variant="ghost" @click="printSummary"><Printer class="h-3.5 w-3.5" :stroke-width="2.2" />打印 / PDF</GlassButton>

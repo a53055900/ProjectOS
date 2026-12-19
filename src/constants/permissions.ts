@@ -242,6 +242,46 @@ export function visibleModules(role: Role): PermModule[] {
  * 动作级权限：模块级「可编辑」还不够细，有些动作风险高、影响别人，
  * 必须在模块可编辑的基础上再收一层。没列出的动作按模块权限放行。
  */
+/* ---------------------------------------------------------------
+ * 七动作（95+ 方案 07 / A2）：模块内部的细粒度动作
+ * 旧配置只有 view/edit —— edit 等价于「全部动作」，新配置才逐项收窄。
+ * ------------------------------------------------------------- */
+export const BIZ_ACTIONS = ['create', 'update', 'void', 'print', 'export', 'delete', 'archive', 'unarchive'] as const
+export type BizAction = (typeof BIZ_ACTIONS)[number]
+
+export const BIZ_ACTION_LABEL: Record<BizAction, string> = {
+  create: '新增',
+  update: '修改',
+  void: '作废',
+  print: '打印',
+  export: '导出',
+  delete: '删除',
+  archive: '归档',
+  unarchive: '解除归档',
+}
+
+export interface WorkerActions {
+  [module: string]: BizAction[]
+}
+
+/**
+ * 纯函数：某个模块上能不能做某个动作。
+ * - 没有编辑权 → 一律不行；
+ * - 有编辑权但该模块没配动作清单 → 行（旧配置等于全动作）；
+ * - 配了清单 → 只看清单。
+ */
+export function bizActionAllowed(
+  permissions: { view: string[]; edit: string[]; actions?: Record<string, string[]> } | null | undefined,
+  module: PermModule,
+  action: BizAction,
+): boolean {
+  if (!permissions) return false
+  if (!permissions.edit.includes(module)) return false
+  const configured = permissions.actions?.[module]
+  if (!configured || !configured.length) return true
+  return configured.includes(action)
+}
+
 export type PermAction = 'project.archive' | 'project.restore' | 'project.delete' | 'contract.receive'
 
 export const ACTION_ROLES: Record<PermAction, Role[]> = {

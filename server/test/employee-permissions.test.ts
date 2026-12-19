@@ -71,7 +71,7 @@ describe('worker permission configuration', () => {
       payload: { employeeId: 'employee-1', view: ['project', 'report', 'photo'], edit: ['report', 'photo'] },
     })
     expect(setPermissions.statusCode).toBe(200)
-    expect(setPermissions.json().data).toEqual({ employeeId: 'employee-1', view: ['project', 'report', 'photo'], edit: ['report', 'photo'] })
+    expect(setPermissions.json().data).toEqual({ employeeId: 'employee-1', view: ['project', 'report', 'photo'], edit: ['report', 'photo'], actions: null })
 
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { username: '张三', password: activationCode } })
     expect(login.statusCode).toBe(200)
@@ -90,5 +90,34 @@ describe('worker permission configuration', () => {
     const ownReport = await app.inject({ method: 'POST', url: '/api/v1/reports', headers: { cookie, origin: 'http://localhost', host: 'localhost', 'x-projectos-csrf': csrf, 'x-projectos-workspace': 'legacy' }, payload: { id: 'report-own', projectId: 'project-1', date: '2026-10-26', location: '', content: '我的日报', taskIds: [], startTime: '08:00', endTime: '17:00', hours: 8, photoIds: [] } })
     expect(ownReport.statusCode).toBe(201)
     expect(ownReport.json().employeeId).toBe('employee-1')
+
+    // 七动作：同模块查看/编辑权之下，动作清单可再收窄；未配置动作时保持旧行为
+    const narrow = await app.inject({
+      method: 'POST', url: '/api/v1/auth/accounts/permissions',
+      headers: { cookie: admin.cookie, origin: 'http://localhost', host: 'localhost', 'x-projectos-csrf': admin.csrf, 'x-projectos-workspace': 'legacy' },
+      payload: { employeeId: 'employee-1', view: ['task'], edit: ['task'], actions: { task: ['create'] } },
+    })
+    expect(narrow.statusCode).toBe(200)
+    expect(narrow.json().data.actions).toEqual({ task: ['create'] })
+    // 权限变更会让旧会话失效，员工需重新登录（防止旧令牌绕过新授权）
+    const relogin1 = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { username: '张三', password: 'p' } })
+    expect(relogin1.statusCode).toBe(200)
+    const cookie1 = String(relogin1.headers['set-cookie']).split(';')[0]
+    const csrf1 = relogin1.json().data.csrfToken as string
+    const blockedUpdate = await app.inject({ method: 'PATCH', url: '/api/v1/tasks/task-1', headers: { cookie: cookie1, origin: 'http://localhost', host: 'localhost', 'x-projectos-csrf': csrf1, 'x-projectos-workspace': 'legacy' }, payload: { progress: 60 } })
+    expect(blockedUpdate.statusCode).toBe(403)
+    expect(blockedUpdate.json().error.code).toBe('ACTION_FORBIDDEN')
+
+    const widen = await app.inject({
+      method: 'POST', url: '/api/v1/auth/accounts/permissions',
+      headers: { cookie: admin.cookie, origin: 'http://localhost', host: 'localhost', 'x-projectos-csrf': admin.csrf, 'x-projectos-workspace': 'legacy' },
+      payload: { employeeId: 'employee-1', view: ['task'], edit: ['task'], actions: { task: ['update'] } },
+    })
+    expect(widen.statusCode).toBe(200)
+    const relogin2 = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { username: '张三', password: 'p' } })
+    const cookie2 = String(relogin2.headers['set-cookie']).split(';')[0]
+    const csrf2 = relogin2.json().data.csrfToken as string
+    const allowedUpdate = await app.inject({ method: 'PATCH', url: '/api/v1/tasks/task-1', headers: { cookie: cookie2, origin: 'http://localhost', host: 'localhost', 'x-projectos-csrf': csrf2, 'x-projectos-workspace': 'legacy' }, payload: { progress: 60 } })
+    expect(allowedUpdate.json().error?.code ?? '').not.toBe('ACTION_FORBIDDEN')
   })
 })

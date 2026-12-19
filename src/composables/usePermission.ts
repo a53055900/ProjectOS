@@ -2,11 +2,13 @@ import { computed } from 'vue'
 import { useSettingsStore } from '@/stores/settings'
 import { getStoredServerSession } from '@/data/serverSession'
 import {
+  bizActionAllowed,
   canAction,
   accessOf,
   normalizeRole,
   roleLabel,
   type Access,
+  type BizAction,
   type PermAction,
   type PermModule,
   type Role,
@@ -52,6 +54,16 @@ export function usePermission() {
     if (role.value === 'worker') return false
     return canAction(role.value, action)
   }
+  /**
+   * 动作级权限（七动作）：员工账号按配置的模块动作清单判定；
+   * 老板 / 项目经理等本地角色沿用「有编辑权即可」的旧语义。
+   */
+  function canDo(module: PermModule, action: BizAction): boolean {
+    if (serverSession?.role === 'worker') {
+      return bizActionAllowed(serverSession.permissions, module, action)
+    }
+    return canEdit(module)
+  }
   /** 取访问级别 */
   function access(module: PermModule) {
     return serverAccess(module) ?? accessOf(role.value, module)
@@ -62,5 +74,5 @@ export function usePermission() {
     await settings.setRole(next)
   }
 
-  return { role, label, canView, canEdit, can, access, setRole }
+  return { role, label, canView, canEdit, can, canDo, access, setRole }
 }

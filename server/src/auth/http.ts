@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { AuthStore, type Session } from './store.js'
 import type { WorkspaceDbContext, WorkspaceStore } from '../db/workspaces.js'
-import { resolveWorkerModule, workerAccessFor } from './permissions.js'
+import { resolveWorkerModule, workerAccessFor, workerActionAllowed, type BizAction } from './permissions.js'
 
 declare module 'fastify' {
   interface FastifyRequest { session?: Session }
@@ -154,6 +154,22 @@ export function installAuthHook(app: { addHook: (name: 'preHandler', hook: (requ
         reply.code(403).send({ error: { code: 'MODULE_EDIT_FORBIDDEN', message: '员工账号无权编辑此内容', requestId: request.id } })
         return
       }
+      /**
+       * 动作级权限（95+ 方案 07 / A2）：
+       * 有编辑权还要再看具体动作——只让开单的仓管不能作废，
+       * 能打印的文员不能导出。没配动作清单的旧账号照旧放行。
+       */
+      const bizAction = resolveBizAction(request.method, pathname)
+      if (!workerActionAllowed(session.permissions, module, bizAction)) {
+        reply.code(403).send({
+          error: {
+            code: 'ACTION_FORBIDDEN',
+            message: `员工账号在这个模块没有「${BIZ_ACTION_TEXT[bizAction]}」权限`,
+            requestId: request.id,
+          },
+        })
+        return
+      }
       const parts = pathname.split('/').filter(Boolean)
       const resource = parts[2]
       const id = parts[3]
@@ -292,4 +308,26 @@ export function installImmutableHook(app: { addHook: (name: 'preHandler', hook: 
       error: { code: 'AUDIT_IMMUTABLE', message: '审计日志只读：由系统自动记录，不能新增或修改', requestId: request.id },
     })
   })
+}
+
+/** 写请求落到哪个业务动作上（按方法 + 路径尾段判断） */
+export function resolveBizAction(method: string, pathname: string): BizAction {
+  const tail = pathname.split('/').filter(Boolean).pop() ?? ''
+  if (tail === 'void') return 'void'
+  if (tail === 'restore') return 'unarchive'
+  if (tail === 'archive') return 'archive'
+  if (method === 'POST') return 'create'
+  if (method === 'DELETE') return 'delete'
+  return 'update'
+}
+
+const BIZ_ACTION_TEXT: Record<BizAction, string> = {
+  create: '新增',
+  update: '修改',
+  void: '作废',
+  print: '打印',
+  export: '导出',
+  delete: '删除',
+  archive: '归档',
+  unarchive: '解除归档',
 }

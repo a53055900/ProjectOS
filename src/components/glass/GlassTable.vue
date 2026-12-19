@@ -282,14 +282,14 @@ function onRowKey(e: KeyboardEvent, row: T) {
     <div class="relative mb-2 hidden items-center justify-end gap-2 md:flex">
       <button
         type="button"
-        class="focus-ring touch-target inline-flex items-center gap-1 rounded-full border border-hairline bg-surface-2/60 px-2.5 py-1 text-[12px] text-ink-2 transition-colors hover:bg-surface-2"
+        class="focus-ring touch-target inline-flex items-center gap-1 rounded-full border border-glass-line bg-nv-1/60 px-2.5 py-1 text-[12px] text-ink-2 transition-colors hover:bg-nv-1"
         :aria-expanded="showColSettings"
         aria-label="设置表格显示列"
         @click="showColSettings = !showColSettings"
       >
         <Settings2 class="h-3.5 w-3.5" aria-hidden="true" />列设置
       </button>
-      <div v-if="showColSettings" class="absolute z-30 mt-1.5 rounded-2xl border border-hairline bg-surface-1/95 p-3 shadow-float backdrop-blur-xl">
+      <div v-if="showColSettings" class="absolute z-30 mt-1.5 rounded-2xl border border-glass-line bg-bg-raise/95 p-3 shadow-float backdrop-blur-xl">
         <div class="mb-2 flex items-center justify-between">
           <span class="text-[12px] font-semibold text-ink-1">显示列</span>
           <button class="focus-ring touch-target text-ink-3 hover:text-ink-1" aria-label="关闭列设置" @click="showColSettings = false"><X class="h-3.5 w-3.5" aria-hidden="true" /></button>
@@ -308,7 +308,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
         </div>
         <button
           type="button"
-          class="focus-ring mt-2 w-full rounded-lg bg-surface-2 py-1 text-[12px] text-ink-2 hover:bg-surface-3"
+          class="focus-ring mt-2 w-full rounded-lg bg-nv-1 py-1 text-[12px] text-ink-2 hover:bg-nv-2"
           @click="resetCols"
         >重置默认</button>
       </div>
@@ -398,7 +398,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
         </span>
         <div class="flex items-center gap-1.5">
           <select
-            class="focus-ring rounded-lg border border-hairline bg-surface-1 px-1.5 py-1 text-[12px] text-ink-2"
+            class="focus-ring rounded-lg border border-glass-line bg-bg-raise px-1.5 py-1 text-[12px] text-ink-2"
             :value="paging.pageSize"
             aria-label="每页显示条数"
             @change="emit('update:pageSize', Number(($event.target as HTMLSelectElement).value))"
@@ -421,7 +421,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
       <slot name="card" v-for="row in viewRows" :key="key(row)" :row="row">
         <button
           type="button"
-          class="focus-ring block w-full rounded-2xl border border-hairline bg-surface-1 p-3 text-left"
+          class="focus-ring block w-full rounded-2xl border border-glass-line bg-bg-raise p-3 text-left"
           @click="emit('rowClick', row)"
         >
           <div v-for="c in visibleColumns" :key="c.key" class="flex justify-between gap-2 py-0.5 text-[12px]">
@@ -438,7 +438,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
           <GlassButton size="xs" :disabled="clientPage >= clientPages" @click="goClientPage(clientPage + 1)">下一页</GlassButton>
         </div>
       </div>
-      <div v-if="paging" class="flex items-center justify-between rounded-2xl border border-hairline bg-surface-1 px-3 py-2">
+      <div v-if="paging" class="flex items-center justify-between rounded-2xl border border-glass-line bg-bg-raise px-3 py-2">
         <span class="text-[12px] text-ink-3">共 {{ paging.total }} 条 · {{ paging.page }}/{{ totalPages }}</span>
         <div class="flex items-center gap-1.5">
           <GlassButton size="xs" :disabled="paging.page <= 1" @click="goPage(paging.page - 1)">上一页</GlassButton>
@@ -446,7 +446,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
         </div>
       </div>
       <div v-if="hasMore" :ref="(el) => registerSentinel(el as Element | null)">
-        <button type="button" class="focus-ring w-full rounded-2xl border border-hairline bg-surface-1 py-2.5 text-[12px] text-ink-3" @click="loadMore">
+        <button type="button" class="focus-ring w-full rounded-2xl border border-glass-line bg-bg-raise py-2.5 text-[12px] text-ink-3" @click="loadMore">
           继续加载（还有 {{ remaining }} 条）
         </button>
       </div>

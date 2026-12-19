@@ -504,7 +504,7 @@ const subnetUsage = computed(() =>
         <textarea
           v-model="importText"
           rows="7"
-          class="w-full rounded-2xl border border-hairline bg-surface-1 p-3 text-[12px] text-ink-1 outline-none focus:border-accent/60"
+          class="w-full rounded-2xl border border-glass-line bg-bg-raise p-3 text-[12px] text-ink-1 outline-none focus:border-accent/60"
           placeholder="192.168.10.21,一层大厅球机,网络摄像机,10,192.168.10.0/24,张工,used,核心交换机,Gi1/0/21"
           @input="onImportText"
           @paste="onImportText"
@@ -513,7 +513,7 @@ const subnetUsage = computed(() =>
           <span class="text-[12px] text-ink-3">已识别 <strong class="text-ink-1">{{ importPreview.length }}</strong> 行</span>
           <GlassButton size="xs" variant="ghost" @click="onImportText">重新解析</GlassButton>
         </div>
-        <div v-if="importPreview.length" class="max-h-[220px] overflow-auto rounded-xl border border-hairline">
+        <div v-if="importPreview.length" class="max-h-[220px] overflow-auto rounded-xl border border-glass-line">
           <table class="w-full text-[12px]">
             <thead class="bg-white/5 text-ink-3">
               <tr><th class="px-2 py-1.5 text-left">IP</th><th class="px-2 py-1.5 text-left">设备</th><th class="px-2 py-1.5 text-left">VLAN</th><th class="px-2 py-1.5 text-left">状态</th></tr>

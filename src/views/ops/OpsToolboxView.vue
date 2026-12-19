@@ -283,7 +283,7 @@ const CABLE_SPEC = [
             <GlassInput v-model="splitTo" type="number" label="切成 /" class="w-[120px]" />
             <span class="pb-2 text-[12px] text-ink-4">共 {{ splits.length }} 个</span>
           </div>
-          <div class="mt-2 max-h-[180px] overflow-auto rounded-xl border border-hairline p-2">
+          <div class="mt-2 max-h-[180px] overflow-auto rounded-xl border border-glass-line p-2">
             <div v-for="s in splits" :key="s" class="t-num flex items-center justify-between py-0.5 text-[12px] text-ink-2">
               <span>{{ s }}</span>
               <button type="button" class="text-[11px] text-accent hover:underline" @click="copy(s, '子网')">复制</button>
@@ -425,7 +425,7 @@ const CABLE_SPEC = [
       </GlassCard>
       <GlassCard>
         <div class="space-y-2">
-          <div v-for="(r, i) in fiberResult" :key="i" class="rounded-xl border border-hairline p-3">
+          <div v-for="(r, i) in fiberResult" :key="i" class="rounded-xl border border-glass-line p-3">
             <div class="flex flex-wrap items-center gap-2">
               <GlassBadge :label="r.scene" tone="accent" size="xs" />
               <span class="text-[13px] text-ink-1">{{ r.media }}</span>

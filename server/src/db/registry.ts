@@ -431,6 +431,8 @@ export const TABLES: TableDef[] = [
     cols: [
       t('subcontractorId'), t('projectId'), t('type'), t('date'), r('amount'),
       t('method'), t('progress'), t('voucher'), t('voucherFileId'), t('voucherName'), t('remark'),
+      // 作废不是删除：原单保留，标人、标时间、标原因，成本另行走冲销（95+ 方案 C3）
+      t('voidedAt'), t('voidedBy'), t('voidReason'),
     ],
   },
   {

@@ -37,13 +37,14 @@ import {
   type SettleMode,
   type Subcontractor,
 } from '@/models'
-import { Plus, Printer, Trash2 } from '@lucide/vue'
+import { Plus, Printer, Trash2, Undo2 } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
 const { ok, err } = useToast()
-const { canEdit } = usePermission()
+const { canEdit, canDo } = usePermission()
 const editable = computed(() => canEdit('settlement'))
+const canDelete = computed(() => canDo('settlement', 'delete'))
 
 const subs = ref<Subcontractor[]>([])
 const entries = ref<LaborEntry[]>([])
@@ -400,11 +401,40 @@ function toggle(id: string) {
 }
 const openAccount = computed(() => accounts.value.find((a) => a.sub.id === openId.value) ?? null)
 
-async function removeEntry(row: LaborEntry) {
-  if (!window.confirm(`删除这笔「${row.type} ${money(row.amount)}」？${row.type === '付款' ? '对应的人工成本会一并冲销。' : ''}`)) return
-  await laborService.removeEntry(row.id)
-  ok('已删除')
-  await load()
+/* ---------------- 作废（不真删，留原单和原因） ---------------- */
+const voidOpen = ref(false)
+const voidTarget = ref<LaborEntry | null>(null)
+const voidReason = ref('')
+const voidBusy = ref(false)
+
+/** 作废前把「欠款会怎么变」摆出来，财务点确认之前心里有数 */
+const voidImpact = computed(() => {
+  const entry = voidTarget.value
+  const account = accounts.value.find((a) => a.sub.id === entry?.subcontractorId)
+  if (!entry || !account) return null
+  const dueAfter = entry.type === '付款' ? n2(account.due + n2(entry.amount)) : account.due
+  return { dueBefore: account.due, dueAfter, isPay: entry.type === '付款' }
+})
+
+function openVoid(row: LaborEntry) {
+  voidTarget.value = row
+  voidReason.value = ''
+  voidOpen.value = true
+}
+
+async function confirmVoid() {
+  const entry = voidTarget.value
+  if (!entry) return
+  if (!voidReason.value.trim()) return
+  voidBusy.value = true
+  try {
+    await laborService.voidEntry(entry.id, voidReason.value.trim())
+    voidOpen.value = false
+    ok('已作废', '原单保留，可随时查这笔流水')
+    await load()
+  } catch (error) {
+    err('作废失败', error instanceof Error ? error.message : String(error))
+  } finally { voidBusy.value = false }
 }
 
 const ENTRY_TONE: Record<LaborEntryType, 'accent' | 'ok' | 'warn' | 'violet'> = {
@@ -563,8 +593,9 @@ function percentText(a: LaborAccount) {
                 <span v-else-if="e.type === '付款'" class="rounded-full bg-warn/12 px-1.5 py-[1px] text-[11px] text-warn">缺凭证</span>
                 <span v-if="e.type === '付款' && e.projectId" class="rounded-full bg-ok/12 px-1.5 py-[1px] text-[11px] text-ok">已入人工成本</span>
                 <span v-if="e.type === '结算确认'" class="rounded-full bg-nv-4 px-1.5 py-[1px] text-[11px] text-ink-3">累计终价</span>
-                <GlassButton v-if="editable" size="xs" variant="ghost" class="ml-auto" @click="removeEntry(e)">
-                  <Trash2 class="h-3.5 w-3.5" />
+                <span v-if="e.voidedAt" class="rounded-full bg-risk/12 px-1.5 py-[1px] text-[11px] text-risk" :title="`${e.voidedBy || ''} ${e.voidReason || ''}`">已作废</span>
+                <GlassButton v-if="canDelete && !e.voidedAt" size="xs" variant="ghost" class="ml-auto" title="作废（不删除原单）" @click="openVoid(e)">
+                  <Undo2 class="h-3.5 w-3.5" />
                 </GlassButton>
               </li>
             </ul>
@@ -572,6 +603,36 @@ function percentText(a: LaborAccount) {
         </GlassCard>
       </div>
     </template>
+
+    <!-- 作废确认：原单不删，只标状态；付款同时冲销人工成本 -->
+    <GlassModal
+      :open="voidOpen"
+      title="作废这笔流水"
+      subtitle="原单会保留在明细里，只是不再计入应付与已付"
+      width="520px"
+      @close="voidOpen = false"
+    >
+      <div v-if="voidTarget" class="space-y-3">
+        <div class="rounded-[14px] border border-glass-line bg-nv-1 px-3 py-2.5 text-[13px] text-ink-2">
+          <p class="text-ink-1"><b>{{ voidTarget.type }}</b> · {{ money(voidTarget.amount) }} · {{ voidTarget.date }}</p>
+          <p v-if="voidTarget.progress" class="mt-1 text-[12px] text-ink-3">{{ voidTarget.progress }}</p>
+          <p v-if="voidImpact" class="mt-2 text-[12px]">
+            <span class="text-ink-3">欠款</span>
+            <span class="t-num text-ink-1">{{ money(voidImpact.dueBefore) }}</span>
+            <span class="text-ink-3"> → </span>
+            <span class="t-num" :class="voidImpact.dueAfter > voidImpact.dueBefore ? 'text-warn' : 'text-ok'">{{ money(voidImpact.dueAfter) }}</span>
+            <span v-if="voidImpact.isPay" class="ml-1 text-ink-4">（这笔人工成本会一并冲销）</span>
+          </p>
+        </div>
+        <GlassField label="作废原因" required hint="写清为什么作废，日后对账就靠这句话">
+          <GlassInput v-model="voidReason" placeholder="如：付款重复录入 / 金额填错 / 对方退款" />
+        </GlassField>
+      </div>
+      <template #footer>
+        <GlassButton variant="ghost" @click="voidOpen = false">取消</GlassButton>
+        <GlassButton variant="primary" :loading="voidBusy" :disabled="voidBusy || !voidReason.trim()" @click="confirmVoid">确认作废</GlassButton>
+      </template>
+    </GlassModal>
 
     <GlassModal
       :open="subOpen"
