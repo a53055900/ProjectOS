@@ -214,7 +214,9 @@ async function save() {
     toast.ok('已保存', data.name)
   } else {
     // 新建才带均价初值：参考价作为账面均价起点，之后由入库流水滚动
-    await materialService.create({ ...data, stock: 0, unitPrice: data.refPrice ?? 0 })
+    // 期初库存 > 0 时，materialService 会先建零库存档案再补一张期初入库单，库存只由单据驱动
+    const opening = Math.max(0, Math.floor(Number(page.value.stock) || 0))
+    await materialService.create({ ...data, stock: opening, unitPrice: data.refPrice ?? 0 })
     toast.ok('已新增物料', data.name)
   }
   page.value.open = false
@@ -443,8 +445,19 @@ watch(
         <GlassField label="安全库存（预警线）">
           <GlassInput v-model="page.safeStock" type="number" placeholder="0" />
         </GlassField>
-        <GlassField label="结存数量（只读）" hint="保存后请在库存中心凭单入库或盘点。">
+        <GlassField
+          v-if="page.id"
+          label="结存数量（只读）"
+          hint="保存后请在库存中心凭单入库或盘点。"
+        >
           <span class="t-num text-ink-1">{{ page.stock || 0 }} {{ page.unit }}</span>
+        </GlassField>
+        <GlassField
+          v-else
+          label="期初库存"
+          hint="有实物就直接填数量，保存时自动生成一张「期初建账」入库单，账实一次对齐；没有实物留 0。"
+        >
+          <GlassInput v-model="page.stock" type="number" placeholder="0" />
         </GlassField>
         <GlassField label="存放位置">
           <GlassInput v-model="page.location" placeholder="A 架 2 层" />

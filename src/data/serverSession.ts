@@ -275,10 +275,11 @@ export async function setEmployeeAccountPermissions(
   view: string[],
   edit: string[],
   actions?: WorkerActions,
+  reason?: string,
 ): Promise<{ employeeId: string; view: string[]; edit: string[]; actions?: WorkerActions }> {
   const response = await fetch(API_BASE + '/auth/accounts/permissions', {
     method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ employeeId, view, edit, actions }),
+    body: JSON.stringify({ employeeId, view, edit, actions, reason: reason || undefined }),
   })
   if (!response.ok) {
     const body = await response.json().catch(() => ({})) as { error?: { message?: string } }

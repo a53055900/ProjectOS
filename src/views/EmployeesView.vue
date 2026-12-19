@@ -43,6 +43,8 @@ const accountSaving = ref('')
 const permissionSheetOpen = ref(false)
 const permissionTarget = ref<Employee | null>(null)
 const permissionSaving = ref(false)
+/** 这次改权限的理由（可选）：写进审计日志，日后追“为什么给他开放这个” */
+const permissionReason = ref('')
 const permissionDraft = ref<Record<string, { view: boolean; edit: boolean; actions?: BizAction[] }>>({})
 /** 七动作细项：仅在「编辑」打开后展开，避免抽屉一屏全是开关 */
 const permissionActionsOpen = ref<Set<PermModule>>(new Set())
@@ -71,6 +73,7 @@ function openPermissions(employee: Employee) {
     }),
   )
   permissionActionsOpen.value = new Set()
+  permissionReason.value = ''
   permissionSheetOpen.value = true
 }
 
@@ -111,7 +114,7 @@ async function savePermissions() {
       const configured = permissionDraft.value[module]?.actions
       if (configured && configured.length) actions[module] = configured
     }
-    await setEmployeeAccountPermissions(employee.id, view, edit, Object.keys(actions).length ? actions : undefined)
+    await setEmployeeAccountPermissions(employee.id, view, edit, Object.keys(actions).length ? actions : undefined, permissionReason.value.trim() || undefined)
     const accounts = await listEmployeeAccounts()
     accountByEmployee.value = new Map(accounts.map((account) => [account.employeeId, account]))
     permissionSheetOpen.value = false
@@ -662,6 +665,11 @@ async function doExport() {
             </div>
           </div>
         </div>
+      </div>
+      <div class="mt-3 border-t border-glass-line pt-3">
+        <GlassField label="变更说明（可选）" hint="比如「新来施工员，只给日报和照片」；会随本次授权一起进审计日志">
+          <GlassInput v-model="permissionReason" placeholder="这次为什么改权限" />
+        </GlassField>
       </div>
       <template #footer>
         <GlassButton variant="ghost" @click="permissionSheetOpen = false">取消</GlassButton>
