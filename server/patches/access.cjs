@@ -1,4 +1,5 @@
 'use strict'
+const rejectNow = require('./reject-now.cjs')
 /**
  * 补丁：项目级数据隔离 + 角色模板
  *
@@ -201,8 +202,7 @@ module.exports = async function accessPatch(app) {
 
     // 项目详情
     if (resource === 'projects' && id && !allow.has(id)) {
-      reply.code(403).send({ error: { code: 'PROJECT_SCOPE_FORBIDDEN', message: '无权访问该项目', requestId: request.id } })
-      return
+      return rejectNow(reply, 403, 'PROJECT_SCOPE_FORBIDDEN', '无权访问该项目')
     }
 
     const isWrite = request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS'
@@ -211,8 +211,7 @@ module.exports = async function accessPatch(app) {
     // 写操作：目标项目必须在范围内
     if (isWrite && body && typeof body === 'object' && body.projectId) {
       if (!allow.has(String(body.projectId))) {
-        reply.code(403).send({ error: { code: 'PROJECT_SCOPE_FORBIDDEN', message: '无权操作该项目的数据', requestId: request.id } })
-        return
+        return rejectNow(reply, 403, 'PROJECT_SCOPE_FORBIDDEN', '无权操作该项目的数据')
       }
     }
 
@@ -227,8 +226,7 @@ module.exports = async function accessPatch(app) {
           row = null
         }
         if (row && row.projectId && !allow.has(String(row.projectId))) {
-          reply.code(403).send({ error: { code: 'PROJECT_SCOPE_FORBIDDEN', message: '无权访问该项目的数据', requestId: request.id } })
-          return
+          return rejectNow(reply, 403, 'PROJECT_SCOPE_FORBIDDEN', '无权访问该项目的数据')
         }
       }
     }
@@ -273,7 +271,7 @@ module.exports = async function accessPatch(app) {
   /* ---------- 管理接口（仅 admin） ---------- */
   const adminGuard = (request, reply) => {
     if (request.session?.role !== 'admin' || !request.workspace) {
-      reply.code(403).send({ error: { code: 'ROLE_FORBIDDEN', message: '只有管理员可以管理权限', requestId: request.id } })
+      rejectNow(reply, 403, 'ROLE_FORBIDDEN', '只有管理员可以管理权限')
       return false
     }
     return true

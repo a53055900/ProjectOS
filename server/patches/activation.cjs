@@ -1,4 +1,5 @@
 'use strict'
+const rejectNow = require('./reject-now.cjs')
 /*
  * 激活码发放 / 重置 + 登录审计（P0-D 账号开通闭环 / P0-E 安全基线最小实现）
  * 挂载：boot.cjs 补丁列表末尾加 'patches/activation'
@@ -71,13 +72,13 @@ module.exports = async function activation(app) {
     const body = request.body && typeof request.body === 'object' ? request.body : {}
     const bad = weakPassword(body.password, request.session?.username)
     if (bad) {
-      reply.code(400).send({ error: { code: 'WEAK_PASSWORD', message: bad, requestId: request.id } })
+      return rejectNow(reply, 400, 'WEAK_PASSWORD', bad)
     }
   })
 
   const adminGuard = (request, reply) => {
     if (request.session?.role !== 'admin' || !request.workspace) {
-      reply.code(403).send({ error: { code: 'ROLE_FORBIDDEN', message: '只有管理员可以发放激活码', requestId: request.id } })
+      rejectNow(reply, 403, 'ROLE_FORBIDDEN', '只有管理员可以发放激活码')
       return false
     }
     return true
@@ -114,8 +115,7 @@ module.exports = async function activation(app) {
       if (employeeId) {
         const one = db.prepare('SELECT id, name FROM employees WHERE id = ? AND deletedAt IS NULL').get(employeeId)
         if (!one) {
-          reply.code(404).send({ error: { code: 'EMPLOYEE_NOT_FOUND', message: '员工不存在', requestId: request.id } })
-          return
+          return rejectNow(reply, 404, 'EMPLOYEE_NOT_FOUND', '员工不存在')
         }
         employees = [one]
       } else {

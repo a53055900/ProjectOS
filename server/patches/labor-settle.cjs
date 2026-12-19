@@ -61,6 +61,8 @@ function fail(reply, code, message, extra) {
   })
 }
 
+const rejectNow = require('./reject-now.cjs')
+
 module.exports = async function laborSettle(app) {
   /* ---------------- 1. 超付拦截 ---------------- */
   app.addHook('preHandler', async (request, reply) => {
@@ -105,8 +107,10 @@ module.exports = async function laborSettle(app) {
         const paid = paidCents(sameProject, item.id)
         const remain = payable - paid
         if (amount > remain) {
-          return fail(
+          // 拒绝必须立即中止：否则超付请求仍会被 handler 写进库（r188 修复）
+          return rejectNow(
             reply,
+            409,
             'LABOR_OVERPAY',
             `这笔付款超出剩余应付款：应付 ¥${yuan(payable)}，已付 ¥${yuan(paid)}，可用额度 ¥${yuan(Math.max(0, remain))}`,
             { payable: yuan(payable), paid: yuan(paid), available: yuan(Math.max(0, remain)) },

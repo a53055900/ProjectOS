@@ -1,4 +1,5 @@
 'use strict'
+const rejectNow = require('./reject-now.cjs')
 /**
  * 补丁：分包付款必须带凭证
  *
@@ -30,13 +31,9 @@ function blobOk(db, fileId) {
 }
 
 function reject(reply, message) {
-  return reply.code(400).send({
-    error: {
-      code: 'VOUCHER_REQUIRED',
-      message,
-      requestId: String(reply.request && reply.request.id ? reply.request.id : ''),
-    },
-  })
+  // 立即中止：reply.send() 在有异步 onSend 钩子时不会立刻置 sent，
+  // 会导致「拒了但还是写进库」（r188 修复）
+  return rejectNow(reply, 400, 'VOUCHER_REQUIRED', message)
 }
 
 module.exports = async function payProof(app) {

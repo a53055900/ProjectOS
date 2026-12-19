@@ -1,4 +1,5 @@
 'use strict'
+const rejectNow = require('./reject-now.cjs')
 /**
  * 补丁：登录安全加固
  *
@@ -126,9 +127,7 @@ module.exports = async function securityPatch(app) {
     const now = Date.now()
     if (row && row.lockedUntil && row.lockedUntil > now) {
       const mins = Math.ceil((row.lockedUntil - now) / 60000)
-      reply.code(429).send({
-        error: { code: 'ACCOUNT_LOCKED', message: '登录失败次数过多，账号已锁定，请 ' + mins + ' 分钟后再试或联系管理员解锁', requestId: request.id },
-      })
+      return rejectNow(reply, 429, 'ACCOUNT_LOCKED', '登录失败次数过多，账号已锁定，请 ' + mins + ' 分钟后再试或联系管理员解锁')
       return
     }
     // 已过锁定期：清掉计数
@@ -137,11 +136,9 @@ module.exports = async function securityPatch(app) {
     // 需要验证码却缺失/错误
     if (row && row.fails >= CAPTCHA_AFTER) {
       if (!checkCaptcha(body.captchaAnswer, body.captchaToken)) {
-        reply.code(400).send({
-          error: { code: 'CAPTCHA_REQUIRED', message: '请输入验证码', requestId: request.id },
+        return rejectNow(reply, 400, 'CAPTCHA_REQUIRED', '请输入验证码', undefined, {
           captcha: makeCaptcha(),
         })
-        return
       }
     }
   })
@@ -181,7 +178,7 @@ module.exports = async function securityPatch(app) {
   /* ---------- 管理员解锁 ---------- */
   const guard = (request, reply) => {
     if (request.session?.role !== 'admin') {
-      reply.code(403).send({ error: { code: 'ROLE_FORBIDDEN', message: '只有管理员可以解锁账号', requestId: request.id } })
+      rejectNow(reply, 403, 'ROLE_FORBIDDEN', '只有管理员可以解锁账号')
       return false
     }
     return true
@@ -219,7 +216,7 @@ module.exports = async function securityPatch(app) {
     if (pathname !== '/api/v1/auth/set-password' || request.method !== 'POST') return
     const pwd = String((request.body || {}).password || '')
     if (pwd.length < 4) {
-      reply.code(400).send({ error: { code: 'WEAK_PASSWORD', message: '密码至少 4 位', requestId: request.id } })
+      return rejectNow(reply, 400, 'WEAK_PASSWORD', '密码至少 4 位')
     }
   })
 

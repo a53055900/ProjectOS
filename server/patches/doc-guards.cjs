@@ -35,14 +35,15 @@ const ARCHIVE_BLOCK = new Set([
   'orders',
 ])
 
+const rejectNow = require('./reject-now.cjs')
+
+/**
+ * 409 必须真正中止请求。
+ * 直接 reply.send() 在有异步 onSend 钩子时不会立刻结束响应，
+ * handler 仍会执行（出现「报错但已改数据」），所以统一走 rejectNow。
+ */
 function fail(reply, code, message) {
-  reply.code(409).send({
-    error: {
-      code,
-      message,
-      requestId: String(reply.request && reply.request.id ? reply.request.id : ''),
-    },
-  })
+  return rejectNow(reply, 409, code, message)
 }
 
 function tableExists(db, name) {
