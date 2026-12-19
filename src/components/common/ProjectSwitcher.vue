@@ -7,7 +7,7 @@
  * 加上 iOS Safari 对 backdrop-filter 图层的处理差异，absolute 下拉在真机上会被后面的卡片盖住、
  * 表现为「点了没反应」。所以面板改挂到 body、用 fixed 定位在按钮正下方，彻底不受祖先层叠/裁剪影响。
  */
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAppStore } from '@/stores/app'
 import { Check, ChevronDown, FolderKanban } from '@lucide/vue'
 import { moneyShort } from '@/utils'
@@ -26,7 +26,7 @@ const choices = computed(() => app.projects.filter((p) => p.status !== 'archived
 function computePos() {
   const r = btn.value?.getBoundingClientRect()
   if (!r) return
-  const w = Math.min(Math.max(260, r.width), Math.min(window.innerWidth - 24, 440))
+  const w = Math.min(window.innerWidth - 24, 420)
   const x = Math.max(12, Math.min(r.left, window.innerWidth - w - 12))
   const y = Math.min(r.bottom + 8, window.innerHeight - 160)
   pos.value = { x, y, w }
@@ -39,6 +39,7 @@ function toggle() {
   }
   computePos()
   open.value = true
+  startWatch()
 }
 
 function onDocClick(e: MouseEvent) {
@@ -47,9 +48,27 @@ function onDocClick(e: MouseEvent) {
   if (btn.value?.contains(t) || panel.value?.contains(t)) return
   open.value = false
 }
-/** 页面一动位置就不对了，直接收起，避免面板飘在别处 */
-function closeOnMove() {
-  if (open.value) open.value = false
+/** 按钮一动位置就不对了，直接收起，避免面板飘在别处（页面滚动容器不一定是 window，所以盯按钮本身） */
+let rafId = 0
+let anchor = { x: 0, y: 0 }
+function watchAnchor() {
+  const r = btn.value?.getBoundingClientRect()
+  if (!r) return
+  if (Math.abs(r.top - anchor.y) > 1 || Math.abs(r.left - anchor.x) > 1) {
+    open.value = false
+    return
+  }
+  rafId = requestAnimationFrame(watchAnchor)
+}
+function stopWatch() {
+  if (rafId) cancelAnimationFrame(rafId)
+  rafId = 0
+}
+function startWatch() {
+  const r = btn.value?.getBoundingClientRect()
+  if (r) anchor = { x: r.left, y: r.top }
+  stopWatch()
+  rafId = requestAnimationFrame(watchAnchor)
 }
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') open.value = false
@@ -57,21 +76,25 @@ function onKey(e: KeyboardEvent) {
 
 onMounted(() => {
   document.addEventListener('click', onDocClick)
-  window.addEventListener('scroll', closeOnMove, true)
-  window.addEventListener('resize', closeOnMove)
+  window.addEventListener('resize', stopWatch)
   window.addEventListener('keydown', onKey)
 })
 onUnmounted(() => {
   document.removeEventListener('click', onDocClick)
-  window.removeEventListener('scroll', closeOnMove, true)
-  window.removeEventListener('resize', closeOnMove)
+  window.removeEventListener('resize', stopWatch)
   window.removeEventListener('keydown', onKey)
+  stopWatch()
 })
 
 function pick(id: string) {
   void app.setCurrentProject(id)
   open.value = false
+  stopWatch()
 }
+
+watch(open, (v) => {
+  if (!v) stopWatch()
+})
 </script>
 
 <template>
@@ -106,7 +129,7 @@ function pick(id: string) {
         <div
           v-if="open"
           ref="panel"
-          class="glass glass-strong fixed z-[140] overflow-hidden rounded-[20px] p-1.5 shadow-xl"
+          class="fixed z-[140] overflow-hidden rounded-[20px] border border-hairline bg-surface-1/95 p-1.5 shadow-float backdrop-blur-xl"
           :style="{ left: pos.x + 'px', top: pos.y + 'px', width: pos.w + 'px' }"
           role="listbox"
           aria-label="切换当前项目"
