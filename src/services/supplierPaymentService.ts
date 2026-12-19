@@ -65,16 +65,25 @@ export const supplierPaymentService = {
    * 只统计已下单（非 draft / canceled）的单据；已作废的订单不该形成欠款。
    */
   async aging(now = new Date()): Promise<PayableAgingRow[]> {
-    const [orders, pays] = await Promise.all([db.orders.toArray(), repo.list()])
+    const [orders, pays, docs] = await Promise.all([db.orders.toArray(), repo.list(), db.stockDocs.toArray()])
     const day = 86400000
     const keyOf = (id?: string, name?: string) => id || name || '未知供应商'
     const byKey = new Map<string, { supplierId?: string; supplierName: string; orders: Array<{ date: string; amount: number }>; paid: number }>()
+
+    /* 采购退货抵款：钱没付也没欠，必须从原订单余额里扣掉，否则账龄会比应付虚高。
+       按原订单（sourceId）扣，账龄才落在正确的时间桶里；作废的退货（voidedAt）不算。 */
+    const creditByOrder = new Map<string, number>()
+    for (const doc of docs) {
+      if (doc.voidedAt || doc.toWhere !== 'SUPPLIER' || doc.purpose !== '采购退货抵款' || !doc.sourceId) continue
+      creditByOrder.set(doc.sourceId, n2((creditByOrder.get(doc.sourceId) ?? 0) + Math.max(0, Number(doc.amount) || 0)))
+    }
 
     for (const o of orders) {
       if (o.status === 'canceled' || o.status === 'draft') continue
       const key = keyOf(o.supplierId, o.supplierName)
       const row = byKey.get(key) ?? { supplierId: o.supplierId, supplierName: o.supplierName || '未知供应商', orders: [], paid: 0 }
-      row.orders.push({ date: o.orderDate || o.createdAt?.slice(0, 10) || '', amount: Math.max(0, Number(o.amount) || 0) })
+      const net = n2(Math.max(0, Number(o.amount) || 0) - (creditByOrder.get(o.id) ?? 0))
+      if (net > 0) row.orders.push({ date: o.orderDate || o.createdAt?.slice(0, 10) || '', amount: net })
       byKey.set(key, row)
     }
     for (const p of pays) {
@@ -172,14 +181,18 @@ export const supplierPaymentService = {
       map.set(key, row)
     }
     for (const doc of await db.stockDocs.toArray()) {
-      if (doc.voidedAt || doc.toWhere !== 'SUPPLIER' || doc.purpose !== '采购退货抵款') continue
-      const order = orders.find(o=>o.id===doc.sourceId)
-      if (!order || order.status==='draft' || order.status==='canceled') continue
-      const row=map.get(keyOf(order.supplierId,order.supplierName))
-      if(row) row.creditAmount=n2((row.creditAmount??0)+doc.amount)
+      if (doc.voidedAt || doc.toWhere !== 'SUPPLIER' || doc.purpose !== '采购退货抵款' || !doc.sourceId) continue
+      const order = orders.find((o) => o.id === doc.sourceId)
+      if (!order || order.status === 'draft' || order.status === 'canceled') continue
+      const row = map.get(keyOf(order.supplierId, order.supplierName))
+      if (row) row.creditAmount = n2((row.creditAmount ?? 0) + doc.amount)
     }
     const out = [...map.values()]
-    for (const r of out) r.unpaidAmount = n2(r.purchaseAmount - (r.creditAmount??0) - r.paidAmount)
+    /* 退货抵款不超过原单金额：抵多了只说明单价录错，不能把应付算成负数 */
+    for (const r of out) {
+      r.creditAmount = n2(Math.min(r.creditAmount ?? 0, r.purchaseAmount))
+      r.unpaidAmount = n2(r.purchaseAmount - (r.creditAmount ?? 0) - r.paidAmount)
+    }
     return out.sort((a, b) => b.unpaidAmount - a.unpaidAmount)
   },
 

@@ -360,9 +360,31 @@ async function submit() {
         </GlassField>
       </div>
 
-      <div v-if="outbound && totalAmount > 0" class="rounded-[14px] bg-nv-1 px-3 py-2 text-[12px] text-ink-2">
-        本次金额 <span class="t-num font-semibold text-ink-1">{{ money(totalAmount) }}</span>
-        <span class="text-ink-4"> · {{ mode !== 'issue' ? '只变更仓位，不影响成本' : '将计入项目材料成本' }}</span>
+      <!--
+        确认前把「这次会不会动成本」说死：调拨、余料退回只挪仓位，成本必须是 0；
+        领用才按均价结转。写金额而不是只写一句话，仓管看一眼就能确认自己点对了按钮。
+      -->
+      <div
+        v-if="(outbound || mode === 'transfer') && totalAmount > 0"
+        class="rounded-[14px] px-3 py-2 text-[12px]"
+        :class="mode === 'issue' ? 'bg-warn/10 text-ink-2' : 'bg-nv-1 text-ink-2'"
+      >
+        <template v-if="mode === 'issue'">
+          本次成本 <span class="t-num font-semibold text-warn">{{ money(totalAmount) }}</span>
+          <span class="text-ink-4"> · 货被用掉，按均价计入项目材料成本</span>
+        </template>
+        <template v-else-if="mode === 'transfer'">
+          本次成本 <span class="t-num font-semibold text-ok">0 元</span>
+          <span class="text-ink-4"> · 只移库到大仓/项目仓之间，公司总量和成本都不变</span>
+        </template>
+        <template v-else-if="mode === 'return'">
+          本次成本 <span class="t-num font-semibold text-ok">0 元</span>
+          <span class="text-ink-4"> · 余料退回大库，已领用的成本保持不变</span>
+        </template>
+        <template v-else>
+          本次金额 <span class="t-num font-semibold text-ink-1">{{ money(totalAmount) }}</span>
+          <span class="text-ink-4"> · 报损出账，计入损失</span>
+        </template>
       </div>
     </div>
 

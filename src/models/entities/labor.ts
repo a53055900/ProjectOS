@@ -54,10 +54,34 @@ export interface LaborEntry extends BaseEntity {
   remark?: string
 }
 
+/**
+ * 一个分包商在一个项目上的确认额明细。
+ *
+ * 口径（2026-12 修）：**「结算确认」记的是这个项目干完的总价，是覆盖值，不是增量**。
+ * 早期实现把进度确认和结算确认直接相加，录了「进度 6 万 + 终价 10 万」会算成 16 万。
+ * 现在：终价覆盖此前的进度确认，终价之后新报的进度才算增补。
+ */
+export interface LaborProjectDetail {
+  /** 空字符串表示没挂项目的流水 */
+  projectId: string
+  /** 结算之前累计报的进度 */
+  progress: number
+  /** 最后一条结算确认的金额（累计终价），没有则为 null */
+  settledTotal: number | null
+  /** 结算之后新报的增补进度 */
+  afterSettle: number
+  /** 生效的累计确认额 = 终价 + 增补；无终价时等于进度合计 */
+  confirmed: number
+  /** 扣款合计（代垫、罚款、返工） */
+  deduct: number
+  /** 本项目应付 = confirmed − deduct */
+  payable: number
+}
+
 /** 单人账本：由流水实时算出，不落库，避免两份数据打架 */
 export interface LaborAccount {
   sub: Subcontractor
-  /** 应付 = 进度确认 + 结算确认 − 扣款 */
+  /** 应付 = 各项目累计确认 − 扣款（终价覆盖进度，不重复相加） */
   payable: number
   /** 已付 */
   paid: number
@@ -68,4 +92,8 @@ export interface LaborAccount {
   /** 最近一笔流水的日期，没有流水则为空 */
   lastDate: string
   entries: LaborEntry[]
+  /** 分项目明细，用于「已确认 / 本次调差」展示和按项目核对 */
+  projects: LaborProjectDetail[]
+  /** 累计确认额（不含扣款），录终价时用来算本次新增 */
+  confirmed: number
 }

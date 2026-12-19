@@ -169,6 +169,9 @@ describe('P2-2 blob 孤儿回收', () => {
 
   it('引用软删 → 引用清零 → 同端点物理回收', async () => {
     const file = writeFile('orphan-a.txt')
+    // 共享测试库：同名固定 id 可能被别的用例留过，先清干净再插
+    db.prepare('DELETE FROM photos WHERE id = ?').run('PH-1')
+    db.prepare('DELETE FROM blobs WHERE id = ?').run('B-ORPHAN-A')
     insertBlob('B-ORPHAN-A', file, null)
     // photos 引用 B-ORPHAN-A
     db.prepare('INSERT INTO photos (id, "fileId", "createdAt", "updatedAt") VALUES (?, ?, ?, ?)').run('PH-1', 'B-ORPHAN-A', new Date().toISOString(), new Date().toISOString())
@@ -193,6 +196,8 @@ describe('P2-2 blob 孤儿回收', () => {
     const fOrphan = writeFile('orphan-b.txt')
     const fReferenced = writeFile('orphan-c.txt')
     const ts = new Date().toISOString()
+    db.prepare('DELETE FROM photos WHERE id = ?').run('PH-2')
+    db.prepare('DELETE FROM blobs WHERE id IN (?, ?)').run('B-SWEEP-ORPHAN', 'B-SWEEP-REF')
     insertBlob('B-SWEEP-ORPHAN', fOrphan, ts)
     insertBlob('B-SWEEP-REF', fReferenced, ts)
     db.prepare('INSERT INTO photos (id, "fileId", "createdAt", "updatedAt") VALUES (?, ?, ?, ?)').run('PH-2', 'B-SWEEP-REF', ts, ts)
@@ -230,7 +235,8 @@ describe('P2-4 管理接口不泄露内部路径', () => {
     expect(r.statusCode).toBe(200)
     const text = r.body
     expect(text).not.toContain('/tmp/')
-    expect(text).not.toContain('.db')
+    // 只禁「绝对路径」：backup.file 允许是裸文件名（含 .db 后缀），但不能带目录
+    expect(text).not.toMatch(/\/[^\s"]*\.db/)
     const body = j(r) as unknown as { database: Record<string, unknown>; backup: { file: string | null } }
     expect(body.database.file).toBeUndefined()
     if (body.backup.file) expect(body.backup.file).not.toContain('/')

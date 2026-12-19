@@ -243,12 +243,28 @@ const entryTypeHint = computed(() => {
     case '进度确认':
       return '这一期实际干了多少活，折成金额记进来，欠款随之增加'
     case '结算确认':
-      return '这单活最终结清时的总价确认（含增补/调价）'
+      return '填这个项目干完的累计总价（覆盖此前的进度确认，不是本期新增）'
     case '扣款':
       return '代垫材料、罚款、返工扣款等，会冲减应付'
     default:
       return '真实付出去的钱，欠款随之减少'
   }
+})
+
+/**
+ * 录「结算确认」时的实时对照。
+ * 这个字段填的是项目累计总价（覆盖值），所以必须当场告诉用户：
+ * 这个项目此前已经确认了多少、这一笔实际新增多少；如果填得比原来低，是调减。
+ */
+const settlePreview = computed(() => {
+  if (entry.value.type !== '结算确认') return null
+  const acc = accounts.value.find((a) => a.sub.id === entry.value.subcontractorId)
+  if (!acc) return null
+  const pid = acc.sub.projectId || ''
+  const g = acc.projects.find((x) => x.projectId === pid)
+  const already = n2(g?.confirmed ?? 0)
+  const total = n2(Number(entry.value.amount) || 0)
+  return { already, total, delta: n2(total - already), hasSettled: g?.settledTotal != null }
 })
 
 function openEntry(sub: Subcontractor, type: LaborEntryType = '付款') {
@@ -546,6 +562,7 @@ function percentText(a: LaborAccount) {
                 >凭证</button>
                 <span v-else-if="e.type === '付款'" class="rounded-full bg-warn/12 px-1.5 py-[1px] text-[11px] text-warn">缺凭证</span>
                 <span v-if="e.type === '付款' && e.projectId" class="rounded-full bg-ok/12 px-1.5 py-[1px] text-[11px] text-ok">已入人工成本</span>
+                <span v-if="e.type === '结算确认'" class="rounded-full bg-nv-4 px-1.5 py-[1px] text-[11px] text-ink-3">累计终价</span>
                 <GlassButton v-if="editable" size="xs" variant="ghost" class="ml-auto" @click="removeEntry(e)">
                   <Trash2 class="h-3.5 w-3.5" />
                 </GlassButton>
@@ -628,6 +645,17 @@ function percentText(a: LaborAccount) {
         <GlassField label="日期" required>
           <GlassInput v-model="entry.date" type="date" />
         </GlassField>
+        <div v-if="settlePreview" class="sm:col-span-2 rounded-[12px] border border-nv-line bg-nv-2/60 px-3 py-2 text-[12px] leading-relaxed">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span class="text-ink-3">这个项目此前已确认 <b class="t-num text-ink-1">{{ money(settlePreview.already) }}</b></span>
+            <span class="text-ink-3">本次实际<b :class="settlePreview.delta < 0 ? 'text-risk' : 'text-ok'" class="t-num"> {{ settlePreview.delta < 0 ? '调减' : '新增' }} {{ money(Math.abs(settlePreview.delta)) }}</b></span>
+          </div>
+          <p class="mt-1 text-ink-4">
+            结算确认填的是<b class="text-ink-2">累计总价</b>，系统用「终价 − 已确认」算本次增量，不会和进度重复相加。
+            <template v-if="settlePreview.delta < 0">这次填的比已确认少，差额会作为调减记下来。</template>
+            <template v-else-if="settlePreview.hasSettled">这是第二次结算，上一次终价会被这次覆盖。</template>
+          </p>
+        </div>
         <GlassField v-if="entry.type === '付款'" label="付款方式">
           <GlassInput v-model="entry.method" :options="methodOptions" />
         </GlassField>

@@ -2,27 +2,71 @@ import { db } from '@/database'
 import { createRepository } from './base'
 import { upsertAutoCost, removeAutoCost } from '@/automation/engine'
 import { n2 } from '@/utils'
-import type { LaborAccount, LaborEntry, Subcontractor } from '@/models'
+import type { LaborAccount, LaborEntry, LaborProjectDetail, Subcontractor } from '@/models'
 import { cmpText } from '@/utils/sort'
 
 const subRepo = createRepository<Subcontractor>(db.subcontractors, 'sc')
 const entryRepo = createRepository<LaborEntry>(db.laborEntries, 'lb')
 
-const PAYABLE: LaborEntry['type'][] = ['进度确认', '结算确认']
+const PROGRESS: LaborEntry['type'][] = ['进度确认']
+const SETTLE: LaborEntry['type'][] = ['结算确认']
 
-/** 单条流水对「应付」的增量：进度/结算确认加、扣款减、付款不计 */
-function payableDelta(e: LaborEntry): number {
-  if (PAYABLE.includes(e.type)) return n2(e.amount)
-  if (e.type === '扣款') return -n2(e.amount)
-  return 0
+/** 流水按账务顺序排：日期优先，同日按创建时间 */
+function chrono(a: LaborEntry, b: LaborEntry): number {
+  return (a.date || '').localeCompare(b.date || '') || cmpText(a.createdAt, b.createdAt)
+}
+
+/**
+ * 一个项目上的确认额。
+ *
+ * 规则（对应 95+ 方案 C1）：
+ * - 没有「结算确认」：确认额 = 进度确认合计；
+ * - 有「结算确认」：以**最后一条**为准，它是这个项目的累计终价，覆盖之前的进度；
+ * - 终价之后又报了进度：说明有增补工程，增补额再加进去；
+ * - 终价低于此前进度：允许（调减/让价），差额自然体现为负向调整，不吞掉；
+ * - 扣款始终单独减。
+ */
+export function computeProjectDetail(projectId: string, list: LaborEntry[]): LaborProjectDetail {
+  const sorted = [...list].sort(chrono)
+  let settleIdx = -1
+  sorted.forEach((e, i) => {
+    if (SETTLE.includes(e.type)) settleIdx = i
+  })
+  const deduct = n2(sorted.filter((e) => e.type === '扣款').reduce((a, e) => a + n2(e.amount), 0))
+
+  if (settleIdx < 0) {
+    const progress = n2(sorted.filter((e) => PROGRESS.includes(e.type)).reduce((a, e) => a + n2(e.amount), 0))
+    return { projectId, progress, settledTotal: null, afterSettle: 0, confirmed: progress, deduct, payable: n2(progress - deduct) }
+  }
+
+  const before = sorted.slice(0, settleIdx)
+  const after = sorted.slice(settleIdx + 1)
+  const progress = n2(before.filter((e) => PROGRESS.includes(e.type)).reduce((a, e) => a + n2(e.amount), 0))
+  const settledTotal = n2(sorted[settleIdx]!.amount)
+  const afterSettle = n2(after.filter((e) => PROGRESS.includes(e.type)).reduce((a, e) => a + n2(e.amount), 0))
+  const confirmed = n2(settledTotal + afterSettle)
+  return { projectId, progress, settledTotal, afterSettle, confirmed, deduct, payable: n2(confirmed - deduct) }
 }
 
 export function computeAccount(sub: Subcontractor, entries: LaborEntry[]): LaborAccount {
   const mine = entries
     .filter((e) => e.subcontractorId === sub.id)
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || cmpText(b.createdAt, a.createdAt))
-  const payable = n2(mine.reduce((a, e) => a + payableDelta(e), 0))
   const paid = n2(mine.filter((e) => e.type === '付款').reduce((a, e) => a + n2(e.amount), 0))
+
+  /* 按项目分组算确认额：同一个分包商跨两个项目时，各自的终价互不覆盖 */
+  const byProject = new Map<string, LaborEntry[]>()
+  for (const e of mine) {
+    const key = e.projectId || ''
+    const list = byProject.get(key)
+    if (list) list.push(e)
+    else byProject.set(key, [e])
+  }
+  const projects: LaborProjectDetail[] = []
+  for (const [projectId, list] of byProject) projects.push(computeProjectDetail(projectId, list))
+
+  const payable = n2(projects.reduce((a, p) => a + p.payable, 0))
+  const confirmed = n2(projects.reduce((a, p) => a + p.confirmed, 0))
   const due = n2(payable - paid)
   return {
     sub,
@@ -32,6 +76,8 @@ export function computeAccount(sub: Subcontractor, entries: LaborEntry[]): Labor
     ratio: payable > 0 ? Math.min(1, Math.max(0, paid / payable)) : 0,
     lastDate: mine[0]?.date ?? '',
     entries: mine,
+    projects,
+    confirmed,
   }
 }
 

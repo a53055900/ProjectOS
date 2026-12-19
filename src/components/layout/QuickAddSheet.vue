@@ -48,7 +48,9 @@ const ACTIONS: Action[] = [
   { label: '填写日报', icon: ClipboardList, to: '/reports?new=1', color: '#30D158', perm: 'report' },
   { label: '现场拍照', icon: Camera, drawer: 'photo', color: '#FF9F0A', needView: 'photo' },
   { label: '材料入库', icon: PackagePlus, to: '/inventory?new=in', color: '#40C8E0', perm: 'material' },
-  { label: '材料出库', icon: Truck, to: '/inventory?new=out', color: '#FF6B35', perm: 'material' },
+  // 「出库」这个词在仓管嘴里既可能指调拨也可能指领用，而两者成本规则相反，
+  // 所以这里写清楚是「领用」；只挪仓库的调拨留在库存中心里，避免误点记错成本。
+  { label: '材料领用', icon: Truck, to: '/inventory?new=out', color: '#FF6B35', perm: 'material' },
   { label: '成本补录', icon: Wallet, drawer: 'cost', color: '#FFD60A', needView: 'cost' },
 ]
 

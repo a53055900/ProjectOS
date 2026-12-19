@@ -31,7 +31,19 @@ export const contractService = {
     return db.contracts.where('projectId').equals(projectId).toArray()
   },
 
+  /**
+   * 删除合同。
+   *
+   * 远端：只发一次 DELETE，由服务端在同一个事务里软删合同并级联软删回款计划。
+   * 以前前端先删计划再删合同，两步之间断了就会留下「合同还在、计划没了」的半截数据，
+   * 而且回收站恢复时只能恢复合同本身，计划回不来。
+   * 本地（IndexedDB）没有事务，仍按先计划后合同的顺序删，避免统计出现孤儿计划。
+   */
   async remove(id: string): Promise<void> {
+    if (dataMode.value !== 'local') {
+      await ctRepo.remove(id)
+      return
+    }
     const pays = await db.payments.where('contractId').equals(id).toArray()
     await payRepo.bulkRemove(pays.map((p) => p.id))
     await ctRepo.remove(id)

@@ -632,11 +632,16 @@ export async function registerResourceRoutes(app: FastifyInstance) {
         })
       }
 
-      // 架构设计 3.6：删除一律置位 deletedAt 而非物理删除
-      const now = new Date().toISOString()
-      db.prepare(`UPDATE ${quoted(def.name)} SET "deletedAt" = ?, "updatedAt" = ? WHERE id = ?`)
-        .run(now, now, req.params.id)
-      cascadeSoftDelete(db, def.name, req.params.id, now)
+      // 架构设计 3.6：删除一律置位 deletedAt 而非物理删除。
+      // 主表和级联子表放进同一个事务：中途失败就整体回滚，不会出现「合同已删、计划还在」的半截数据。
+      // 时间戳必须单调递增：同一毫秒内先后撤掉两条单据时，如果戳相同，
+      // 恢复主表会把「之前单独删过」的子记录一起复活。这里保证每次删除都拿到不同的戳。
+      const now = nextDeletionStamp()
+      db.transaction(() => {
+        db.prepare(`UPDATE ${quoted(def.name)} SET "deletedAt" = ?, "updatedAt" = ? WHERE id = ?`)
+          .run(now, now, req.params.id)
+        cascadeSoftDelete(db, def.name, req.params.id, now)
+      })()
       return { success: true, deletedAt: now }
     },
   )
@@ -646,11 +651,31 @@ export async function registerResourceRoutes(app: FastifyInstance) {
     const db = req.workspace!.db
     const def = TABLE_BY_RESOURCE.get(req.params.resource)
     if (!def) return err(rep, 404, 'NOT_FOUND', `未知资源 ${req.params.resource}`)
-    const res = db.prepare(`UPDATE ${quoted(def.name)} SET "deletedAt" = NULL, "updatedAt" = ? WHERE id = ?`)
-      .run(new Date().toISOString(), req.params.id)
-    if (res.changes === 0) return err(rep, 404, 'NOT_FOUND', '记录不存在')
+    const cur = db.prepare(`SELECT "deletedAt" FROM ${quoted(def.name)} WHERE id = ?`).get(req.params.id) as
+      | { deletedAt: string | null }
+      | undefined
+    if (!cur) return err(rep, 404, 'NOT_FOUND', '记录不存在')
+    /** 删除时主表与级联子表写的是同一个时间戳，用它认「这一批一起撤的」 */
+    const stamp = cur.deletedAt
+    db.transaction(() => {
+      db.prepare(`UPDATE ${quoted(def.name)} SET "deletedAt" = NULL, "updatedAt" = ? WHERE id = ?`)
+        .run(new Date().toISOString(), req.params.id)
+      /* 恢复只带回同一批被连带撤销的子表；单独删过的（时间戳不同）留在回收站，不能顺手复活 */
+      if (stamp) cascadeRestore(db, def.name, req.params.id, stamp)
+    })()
     return { success: true }
   })
+}
+
+/**
+ * 单调递增的删除时间戳（毫秒精度 ISO 串）。
+ * 同一毫秒内连续两次删除也一定拿到不同戳，恢复时才能准确区分「同批级联」与「单独删除」。
+ */
+let lastDeletionStamp = 0
+function nextDeletionStamp(): string {
+  const t = Math.max(Date.now(), lastDeletionStamp + 1)
+  lastDeletionStamp = t
+  return new Date(t).toISOString()
 }
 
 /**
@@ -671,6 +696,36 @@ const CASCADE_CHILDREN: Record<string, { table: string; column: string }[]> = {
     { table: 'opsDrawingPaths', column: 'drawingId' },
     { table: 'opsDrawingSymbols', column: 'drawingId' },
   ],
+}
+
+/**
+ * 恢复主表时，把同一批被连带软删的子表一起恢复。
+ * 判定依据是删除时写入的同一个 deletedAt：同一批次才恢复，之前单独删过的不动。
+ */
+function cascadeRestore(
+  db: import('better-sqlite3').Database,
+  table: string,
+  id: string,
+  stamp: string,
+  depth = 0,
+): void {
+  const children = CASCADE_CHILDREN[table]
+  if (!children || depth > 3) return
+  for (const child of children) {
+    let rows: { id: string }[] = []
+    try {
+      rows = db
+        .prepare(`SELECT id FROM "${child.table}" WHERE "${child.column}" = ? AND "deletedAt" = ?`)
+        .all(id, stamp) as { id: string }[]
+    } catch {
+      continue
+    }
+    for (const row of rows) {
+      db.prepare(`UPDATE "${child.table}" SET "deletedAt" = NULL, "updatedAt" = ? WHERE id = ?`)
+        .run(new Date().toISOString(), row.id)
+      cascadeRestore(db, child.table, row.id, stamp, depth + 1)
+    }
+  }
 }
 
 function cascadeSoftDelete(
