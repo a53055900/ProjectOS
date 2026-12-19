@@ -634,7 +634,17 @@ function fmtAt(ms: number) {
         <GlassButton variant="ghost" size="sm" @click="loadAudit">刷新</GlassButton>
       </div>
       <div v-if="auditNote" class="mt-2 text-[12px] text-ink-4">{{ auditNote }}</div>
-      <div v-else class="mt-2 overflow-hidden rounded-[14px] border border-glass-line-2/60">
+      <!-- 手机：登录记录改为卡片，避免 4 列表格在 390 宽里挤成一条线 -->
+      <div v-if="!auditNote" class="mt-2 space-y-1.5 sm:hidden">
+        <div v-for="(r, i) in pagedAudit" :key="`m-${auditPage}-${i}`" class="rounded-[12px] border border-glass-line-2/60 bg-nv-1 px-3 py-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[12px] font-medium text-ink-1">{{ r.username || '—' }}</span>
+            <GlassBadge :label="r.ok ? '成功' : '失败'" size="xs" :tone="r.ok ? 'ok' : 'risk'" />
+          </div>
+          <p class="t-num mt-0.5 text-[11.5px] text-ink-4">{{ fmtAt(r.at) }} · {{ r.ip || '—' }}</p>
+        </div>
+      </div>
+      <div v-if="!auditNote" class="mt-2 hidden overflow-hidden rounded-[14px] border border-glass-line-2/60 sm:block">
         <table class="w-full text-[12px]">
           <thead class="bg-nv-2/70 text-ink-3">
             <tr>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** 玻璃弹窗：桌面居中 Dialog；移动端自动降级为 Bottom Sheet */
 import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { isTopModal, lockScroll, popModal, pushModal, unlockScroll } from '@/utils/modalStack'
 
 const props = withDefaults(
   defineProps<{
@@ -19,6 +20,8 @@ const props = withDefaults(
 const emit = defineEmits<{ close: [] }>()
 
 const panel = ref<HTMLElement | null>(null)
+/** 本层在弹窗栈里的身份：决定谁响应 Esc、谁负责锁滚动 */
+const stackToken = Symbol('glass-modal')
 let lastFocused: HTMLElement | null = null
 const uid = Math.random().toString(36).slice(2, 8)
 const titleId = `gm-title-${uid}`
@@ -35,6 +38,8 @@ function close() {
 /** 键盘：Esc 关闭（可关闭时）+ Tab 焦点圈在弹窗内 */
 function onKey(e: KeyboardEvent) {
   if (!props.open) return
+  // 叠层时只有最上层响应，否则一次 Esc 会把下面正在填的表单也关掉
+  if (!isTopModal(stackToken)) return
   if (e.key === 'Escape') {
     if (props.dismissible) {
       e.stopPropagation()
@@ -82,9 +87,15 @@ function unbindKey() {
 watch(
   () => props.open,
   async (v) => {
-    if (v) bindKey()
-    else unbindKey()
-    document.body.style.overflow = v ? 'hidden' : ''
+    if (v) {
+      bindKey()
+      pushModal(stackToken)
+      lockScroll()
+    } else {
+      unbindKey()
+      popModal(stackToken)
+      unlockScroll()
+    }
     if (v) {
       lastFocused = (document.activeElement as HTMLElement | null) ?? null
       await nextTick()
@@ -97,7 +108,8 @@ watch(
 )
 onUnmounted(() => {
   unbindKey()
-  document.body.style.overflow = ''
+  popModal(stackToken)
+  if (props.open) unlockScroll()
 })
 </script>
 
