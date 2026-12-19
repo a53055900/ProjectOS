@@ -28,8 +28,10 @@ const choices = computed(() => app.projects.filter((p) => p.status !== 'archived
 function computePos() {
   const r = btn.value?.getBoundingClientRect()
   if (!r) return
-  const w = Math.min(window.innerWidth - 24, 420)
-  const x = Math.max(12, Math.min(r.left, window.innerWidth - w - 12))
+  /* 左边缘跟按钮对齐，右侧留 12px；宽度不够时先保左对齐再收窄，避免面板突出卡片外 */
+  const minW = Math.min(268, window.innerWidth - 24)
+  const x = Math.min(Math.max(12, r.left), window.innerWidth - minW - 12)
+  const w = Math.min(420, window.innerWidth - x - 12)
   const y = Math.min(r.bottom + 8, window.innerHeight - 160)
   pos.value = { x, y, w }
 }
