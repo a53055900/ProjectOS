@@ -94,4 +94,12 @@ CREATE INDEX IF NOT EXISTS idx_migration_checkpoint_job ON _migration_checkpoint
   passed INTEGER NOT NULL DEFAULT 0,
   "createdAt" TEXT NOT NULL
 );`,
+  // 审计日志只追加（P0）：应用层已经拦了，这里再从数据库层兜一道，
+  // 防止将来某个新接口 / 迁移脚本误改历史留痕。
+  `CREATE TRIGGER IF NOT EXISTS audit_logs_no_update
+BEFORE UPDATE ON "auditLogs"
+BEGIN SELECT RAISE(ABORT, '审计日志不可修改'); END;`,
+  `CREATE TRIGGER IF NOT EXISTS audit_logs_no_delete
+BEFORE DELETE ON "auditLogs"
+BEGIN SELECT RAISE(ABORT, '审计日志不可删除'); END;`,
 ].join('\n\n')

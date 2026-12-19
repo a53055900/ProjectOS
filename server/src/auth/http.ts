@@ -274,3 +274,22 @@ export function installAuthHook(app: { addHook: (name: 'preHandler', hook: (requ
     }
   })
 }
+
+
+/**
+ * 审计日志只追加（P0）。
+ *
+ * 单独成一个钩子而不是挂在鉴权钩子里：鉴权钩子在测试环境会被
+ * PROJECTOS_TEST_AUTH_BYPASS 整体跳过，而「审计不可改」是数据结构层面的约束，
+ * 不应该因为有测试后门就失效。
+ */
+export function installImmutableHook(app: { addHook: (name: 'preHandler', hook: (request: FastifyRequest, reply: FastifyReply) => Promise<void>) => void }): void {
+  app.addHook('preHandler', async (request, reply) => {
+    const pathname = request.url.split('?')[0]
+    if (pathname !== '/api/v1/audit-logs' && !pathname.startsWith('/api/v1/audit-logs/')) return
+    if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return
+    reply.code(405).send({
+      error: { code: 'AUDIT_IMMUTABLE', message: '审计日志只读：由系统自动记录，不能新增或修改', requestId: request.id },
+    })
+  })
+}

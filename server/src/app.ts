@@ -18,7 +18,8 @@ import { registerStockRoutes } from './routes/stock.js'
 import { registerOpsRoutes } from './routes/ops.js'
 import { registerAuthRoutes } from './routes/auth.js'
 import { AuthStore } from './auth/store.js'
-import { installAuthHook, installWorkspaceHook } from './auth/http.js'
+import { installAuthHook, installWorkspaceHook, installImmutableHook } from './auth/http.js'
+import { installAuditHook } from './audit/recorder.js'
 import { installListCache } from './http/listCacheHook.js'
 import { WorkspaceStore } from './db/workspaces.js'
 import { registerWorkspaceRoutes } from './routes/workspaces.js'
@@ -88,6 +89,10 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   // 工作区钩子先解析已登录请求；匿名业务请求不提前报工作区错误，
   // 交给认证钩子统一返回 401。
   installAuthHook(app, authStore)
+  // 审计日志只追加：独立钩子，不受测试后门影响
+  installImmutableHook(app)
+  // 全局写操作审计：必须在工作区/鉴权钩子之后，才能拿到 workspace 与操作人
+  installAuditHook(app)
   // GET 列表短缓存必须挂在鉴权之后：未登录请求不能进缓存，key 也依赖 session/workspace
   const listCache = installListCache(app)
   app.decorate('listCache', listCache)

@@ -55,6 +55,9 @@ describe('① 表注册表与 schema 同源', () => {
 describe('② 通用端点模板 · 全表逐一验证', () => {
   it('每张表都能 list / create / get / patch / soft-delete / restore', async () => {
     for (const t of TABLES) {
+      // 审计日志是只追加的系统表（P0），不参与通用 CRUD 往返，
+      // 它的只读约束由下方独立用例覆盖。
+      if (t.resource === 'audit-logs') continue
       const id = `T-${t.resource}-1`
       const payload = {
         id,
@@ -88,7 +91,7 @@ describe('② 通用端点模板 · 全表逐一验证', () => {
         url: `/api/v1/${t.resource}/${id}`,
         payload: { updatedAt: '2026-02-02T00:00:00+08:00' },
       })
-      expect(patched.statusCode).toBe(200)
+      expect(patched.statusCode, `${t.resource} patch: ${patched.body.slice(0, 200)}`).toBe(200)
 
       // blobs 走 4.7 的专属 DELETE（引用计数为零即物理删除），不参与软删除往返
       if (t.resource === 'blobs') {
@@ -112,6 +115,18 @@ describe('② 通用端点模板 · 全表逐一验证', () => {
       const back = await app.inject({ method: 'GET', url: `/api/v1/${t.resource}?limit=1000` })
       expect(j(back).items.map((i: { id: string }) => i.id)).toContain(id)
     }
+  })
+})
+
+describe('②-1 审计日志只追加（P0）', () => {
+  it('不能通过 API 新增 / 修改 / 删除审计日志', async () => {
+    const id = 'T-audit-logs-1'
+    const created = await app.inject({ method: 'POST', url: '/api/v1/audit-logs', payload: { id, entity: 'projects', entityId: 'x', action: 'create', at: new Date().toISOString() } })
+    expect(created.statusCode, '审计表不允许客户端写入').toBe(405)
+    const patched = await app.inject({ method: 'PATCH', url: `/api/v1/audit-logs/${id}`, payload: { action: 'delete' } })
+    expect(patched.statusCode, '审计表不允许修改').toBe(405)
+    const removed = await app.inject({ method: 'DELETE', url: `/api/v1/audit-logs/${id}` })
+    expect(removed.statusCode, '审计表不允许删除').toBe(405)
   })
 })
 
