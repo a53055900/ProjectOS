@@ -115,3 +115,52 @@ export function copyText(text: string): Promise<boolean> {
   }
   return Promise.resolve(false)
 }
+/* ---------------- 签到轨迹用的距离计算 ---------------- */
+/*
+ * 不引第三方库：只有两三个函数，装一个地图库不值当。
+ * 精度：haversine 把地球当正球，1 公里内误差在米级，用于核对出勤足够，
+ * 不要拿它做导航或工程放样。
+ */
+
+const EARTH_R = 6371008.8
+
+/** 两点间球面距离（米） */
+export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const toRad = (d: number) => (d * Math.PI) / 180
+  const dLat = toRad(b.lat - a.lat)
+  const dLng = toRad(b.lng - a.lng)
+  const lat1 = toRad(a.lat)
+  const lat2 = toRad(b.lat)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2
+  return Math.round(2 * EARTH_R * Math.asin(Math.min(1, Math.sqrt(h))))
+}
+
+/** 轨迹总里程（米）：相邻点累加 */
+export function trailDistance(points: Array<{ lat: number; lng: number }>): number {
+  let total = 0
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i]
+    const q = points[i - 1]
+    if (!p || !q) continue
+    total += distanceMeters(q, p)
+  }
+  return total
+}
+
+/** 公里显示：不足 1 公里显示米 */
+export function formatDistance(meters: number): string {
+  if (!Number.isFinite(meters) || meters <= 0) return '0 米'
+  if (meters < 1000) return `${Math.round(meters)} 米`
+  return `${(meters / 1000).toFixed(2)} 公里`
+}
+
+/** 高德导航链接（手机点开即可；走 uri 协议，无需 key） */
+export function amapRouteUrl(points: Array<{ lat: number; lng: number; name?: string }>): string {
+  if (points.length < 2) return ''
+  const p = (x: { lat: number; lng: number; name?: string }) =>
+    `${x.lng.toFixed(6)},${x.lat.toFixed(6)},${encodeURIComponent(x.name ?? '打卡点')}`
+  const from = points[0]
+  const to = points[points.length - 1]
+  if (!from || !to) return ''
+  return `https://uri.amap.com/navigation?from=${p(from)}&to=${p(to)}&mode=car&coordinate=gaode&callnative=0`
+}

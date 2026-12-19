@@ -18,6 +18,8 @@ import { useGeo } from '@/composables/useGeo'
 import { useAppStore } from '@/stores/app'
 import { getStoredServerSession } from '@/data/serverSession'
 import { checkInService, checkinToday } from '@/services/checkinService'
+import { enqueueCheckin } from '@/data/fieldQueue'
+import { amapRouteUrl, formatDistance, trailDistance } from '@/utils/geo'
 import { saveBlob, resolveUrl, revokeUrl } from '@/database/blob'
 import { fmtDate } from '@/utils'
 import { Camera, LogIn, LogOut, MapPin, RefreshCw } from '@lucide/vue'
@@ -37,6 +39,21 @@ const loading = ref(true)
 const submitting = ref(false)
 const state = ref<Awaited<ReturnType<typeof checkInService.todayState>> | null>(null)
 const myRecent = ref<CheckIn[]>([])
+
+/** 今日轨迹：当天所有打卡点按时间串起来，用来看「今天到底跑了哪几个地方」 */
+const todayTrail = computed(() => {
+  const today = checkinToday()
+  const pts = myRecent.value
+    .filter((r) => r.date === today && Number.isFinite(r.latitude) && Number.isFinite(r.longitude))
+    .slice()
+    .sort((a, b) => a.at.localeCompare(b.at))
+  const total = trailDistance(pts.map((p) => ({ lat: p.latitude, lng: p.longitude })))
+  return {
+    points: pts,
+    total,
+    mapUrl: amapRouteUrl(pts.map((p) => ({ lat: p.latitude, lng: p.longitude, name: p.address || timeOf(p.at) }))),
+  }
+})
 const thumbs = ref<Record<string, string>>({})
 const captureOpen = ref(false)
 const pendingKind = ref<CheckInKind>('in')
@@ -161,7 +178,7 @@ async function onCaptured(file: File) {
   try {
     const photoId = await saveBlob(file)
     const at = new Date()
-    await checkInService.create({
+    const body = {
       employeeId: myId,
       kind: pendingKind.value,
       projectId: projectId.value || undefined,
@@ -174,8 +191,16 @@ async function onCaptured(file: File) {
       photoId,
       remark: remark.value.trim() || undefined,
       device: navigator.userAgent.slice(0, 120),
-    })
-    ok(pendingKind.value === 'in' ? '上班签到成功' : '下班签到成功')
+    }
+    try {
+      await checkInService.create(body)
+      ok(pendingKind.value === 'in' ? '上班签到成功' : '下班签到成功')
+    } catch (submitError) {
+      // 断网/服务端不可达：打卡时点与坐标已经固定，先入本地队列，联网后自动补传
+      await enqueueCheckin(body as unknown as Record<string, unknown>)
+      ok('已保存到待补传', '当前网络不通，打卡记录（含定位与时间）已存在本机，联网后自动上传')
+      void submitError
+    }
     await loadMine()
   } catch (e) {
     err('签到提交失败：' + (e instanceof Error ? e.message : String(e)))
@@ -304,6 +329,26 @@ onUnmounted(() => {
         <p class="mt-2.5 text-[12px] text-ink-4">
           签到会自动读取手机定位并调起相机，照片左下角烧录「姓名 · 时间 · 地点 · 经纬度」，拍完即上传，不能从相册导入旧照片。
         </p>
+      </GlassCard>
+
+      <GlassCard v-if="todayTrail.points.length >= 2" padding="lg" class="mb-3">
+        <template #header>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="t-display text-[15px] font-semibold text-ink-1">今日现场轨迹</h3>
+              <p class="mt-0.5 text-[12px] text-ink-3">{{ todayTrail.points.length }} 个打卡点 · 累计移动 {{ formatDistance(todayTrail.total) }}</p>
+            </div>
+            <a v-if="todayTrail.mapUrl" :href="todayTrail.mapUrl" target="_blank" rel="noopener" class="text-[12px] text-accent underline-offset-2 hover:underline">在高德地图查看</a>
+          </div>
+        </template>
+        <ol class="relative ml-1.5 border-l border-glass-line pl-4">
+          <li v-for="(p, i) in todayTrail.points" :key="p.id" class="relative pb-3 last:pb-0">
+            <span class="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-nv-1" :class="i === 0 ? 'bg-ok' : i === todayTrail.points.length - 1 ? 'bg-accent' : 'bg-ink-4'"></span>
+            <p class="text-[12.5px] font-medium text-ink-1">{{ timeOf(p.at) }} · {{ kindText(p.kind) }}<span class="ml-1.5 font-normal text-ink-4">{{ projName(p.projectId) }}</span></p>
+            <p class="mt-0.5 truncate text-[12px] text-ink-3">{{ p.address || `${p.latitude}, ${p.longitude}` }}</p>
+          </li>
+        </ol>
+        <p class="mt-1 text-[11px] text-ink-4">距离按打卡点直线累加，不含绕行；精度受定位质量影响，仅用于核对出勤范围</p>
       </GlassCard>
 
       <GlassCard padding="lg">

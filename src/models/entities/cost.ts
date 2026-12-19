@@ -27,6 +27,8 @@ export type CostSourceType =
   | 'tool'
   /** 分包用工的付款记录（laborEntries.type === '付款'） */
   | 'laborEntry'
+  /** 采购费用分摊：运费、装卸、安装等（记在成本表里，sourceId = 采购单 id） */
+  | 'purchaseCharge'
   | 'manual'
 
 export interface ProjectCost extends BaseEntity {

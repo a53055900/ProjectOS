@@ -17,9 +17,10 @@ import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import PurchaseOrderSheet from '@/components/purchase/PurchaseOrderSheet.vue'
 import PointDelivery from '@/components/PointDelivery.vue'
 import { db } from '@/database'
-import { supplierPaymentService, type SupplierPayableRow } from '@/services/supplierPaymentService'
+import { supplierPaymentService, type PayableAgingRow, type SupplierPayableRow } from '@/services/supplierPaymentService'
 import { inventoryService } from '@/services/inventoryService'
 import { purchaseService } from '@/services/purchaseService'
+import { costService } from '@/services/costService'
 import { apiPost } from '@/data/remote'
 import { usePermission } from '@/composables/usePermission'
 import { useReportFilter } from '@/composables/useReportFilter'
@@ -41,6 +42,9 @@ const app = useAppStore()
 const toast = useToast()
 
 const payables = ref<SupplierPayableRow[]>([])
+const agingRows = ref<PayableAgingRow[]>([])
+/** 采购费用（运费/装卸/安装）：记在成本表，按 sourceId 归到采购单 */
+const charges = ref<Array<{ id: string; orderId: string; title: string; amount: number; date: string; note?: string }>>([])
 const payments = ref<SupplierPayment[]>([])
 const orders = ref<PurchaseOrder[]>([])
 const materials = ref<Material[]>([])
@@ -90,11 +94,77 @@ const supplierOptions = computed(() => {
   return [...set.entries()].map(([value, label]) => ({ value, label }))
 })
 
+/** 账龄合计：四桶相加应等于「未付」，对不上说明有数据异常，页面会提示核对 */
+const agingTotals = computed(() => {
+  const acc = { b30: 0, b60: 0, b90: 0, b90p: 0, unpaid: 0, oldest: 0 }
+  for (const r of agingRows.value) {
+    acc.b30 += r.b30; acc.b60 += r.b60; acc.b90 += r.b90; acc.b90p += r.b90p
+    acc.unpaid += r.unpaid
+    if (r.oldestDays > acc.oldest) acc.oldest = r.oldestDays
+  }
+  return {
+    b30: n2(acc.b30), b60: n2(acc.b60), b90: n2(acc.b90), b90p: n2(acc.b90p),
+    unpaid: n2(acc.unpaid), oldest: acc.oldest,
+  }
+})
+
 const totals = computed(() => ({
   purchase: payables.value.reduce((a, r) => a + r.purchaseAmount, 0),
   paid: payables.value.reduce((a, r) => a + r.paidAmount, 0),
   unpaid: payables.value.reduce((a, r) => a + Math.max(0, r.unpaidAmount), 0),
 }))
+
+/** 每张采购单已登记的费用合计 */
+function chargeOfOrder(orderId: string): number {
+  return n2(charges.value.filter((c) => c.orderId === orderId).reduce((a, c) => a + c.amount, 0))
+}
+/** 含费用后的到货成本（货款 + 费用），用于看真实单位成本 */
+function landedCostOf(o: PurchaseOrder): number {
+  return n2((o.amount ?? 0) + chargeOfOrder(o.id))
+}
+/** 费用登记弹窗 */
+const chargeForm = ref<{ open: boolean; order?: PurchaseOrder; kind: 'transport' | 'other' | 'install'; amount: string; date: string; remark: string }>({
+  open: false, kind: 'transport', amount: '', date: TODAY(), remark: '',
+})
+const CHARGE_KINDS = [
+  { value: 'transport', label: '运费 / 装卸', category: 'transport' as const },
+  { value: 'install', label: '安装 / 吊装', category: 'other' as const },
+  { value: 'other', label: '其他杂费', category: 'other' as const },
+]
+function openCharge(o: PurchaseOrder) {
+  chargeForm.value = { open: true, order: o, kind: 'transport', amount: '', date: TODAY(), remark: '' }
+}
+async function submitCharge() {
+  const o = chargeForm.value.order
+  const amount = Number(chargeForm.value.amount)
+  if (!o) return
+  if (!(amount > 0)) {
+    toast.warn('费用金额必须大于 0')
+    return
+  }
+  const kind = CHARGE_KINDS.find((k) => k.value === chargeForm.value.kind) ?? CHARGE_KINDS[0]!
+  busy.value = true
+  try {
+    await costService.create({
+      projectId: o.projectId,
+      category: kind.category,
+      amount,
+      date: chargeForm.value.date,
+      title: `采购费用·${kind.label}（${o.code}）`,
+      remark: chargeForm.value.remark || undefined,
+      sourceType: 'purchaseCharge',
+      sourceId: o.id,
+      origin: 'manual',
+    } as never)
+    toast.ok('费用已登记', `计入项目成本 · 可分摊到 ${itemsMap.value[o.id]?.length ?? 0} 行明细`)
+    chargeForm.value.open = false
+    await load()
+  } catch (e) {
+    toast.warn(e instanceof Error ? e.message : '登记失败')
+  } finally {
+    busy.value = false
+  }
+}
 
 const recentOrders = computed(() =>
   orders.value
@@ -105,6 +175,16 @@ const recentOrders = computed(() =>
 
 async function load() {
   payables.value = await supplierPaymentService.payables()
+  agingRows.value = await supplierPaymentService.aging()
+  const costRows = (await db.costs.toArray()).filter((c) => c.sourceType === 'purchaseCharge' && c.sourceId)
+  charges.value = costRows.map((c) => ({
+    id: c.id,
+    orderId: String(c.sourceId),
+    title: c.title,
+    amount: Number(c.amount) || 0,
+    date: c.date,
+    note: c.remark,
+  }))
   payments.value = await supplierPaymentService.listBySupplier()
   orders.value = await db.orders.toArray()
   materials.value = (await db.materials.toArray()).sort((a, b) => cmpText(a.name, b.name))
@@ -343,6 +423,42 @@ async function submitReturn() {
       </GlassCard>
     </div>
 
+    <!-- 应付账龄：按 FIFO 冲销后落到 30/60/90/90+ 四桶 -->
+    <GlassCard v-if="agingTotals.unpaid > 0" padding="lg">
+      <template #header>
+        <div>
+          <h3 class="text-[14px] font-semibold text-ink-1">应付账龄</h3>
+          <p class="mt-0.5 text-[12px] text-ink-4">付款按先进先出抵最早订单；最老一笔已欠 {{ agingTotals.oldest }} 天</p>
+        </div>
+      </template>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div class="rounded-[12px] bg-nv-2/60 px-3 py-2">
+          <p class="text-[11.5px] text-ink-4">0–30 天</p>
+          <p class="t-num mt-0.5 text-[15px] font-semibold text-ink-1">{{ money(agingTotals.b30) }}</p>
+        </div>
+        <div class="rounded-[12px] bg-nv-2/60 px-3 py-2">
+          <p class="text-[11.5px] text-ink-4">31–60 天</p>
+          <p class="t-num mt-0.5 text-[15px] font-semibold text-warn">{{ money(agingTotals.b60) }}</p>
+        </div>
+        <div class="rounded-[12px] bg-nv-2/60 px-3 py-2">
+          <p class="text-[11.5px] text-ink-4">61–90 天</p>
+          <p class="t-num mt-0.5 text-[15px] font-semibold text-warn">{{ money(agingTotals.b90) }}</p>
+        </div>
+        <div class="rounded-[12px] bg-risk/8 px-3 py-2">
+          <p class="text-[11.5px] text-ink-4">90 天以上</p>
+          <p class="t-num mt-0.5 text-[15px] font-semibold text-risk">{{ money(agingTotals.b90p) }}</p>
+        </div>
+      </div>
+      <p v-if="Math.abs(agingTotals.b30 + agingTotals.b60 + agingTotals.b90 + agingTotals.b90p - agingTotals.unpaid) > 0.02"
+         class="mt-2 text-[11.5px] text-warn">账龄合计与未付金额有差异，请核对是否有跨供应商付款或重复付款</p>
+      <ul v-if="agingRows.some(r => r.b90p > 0)" class="mt-2.5 space-y-1">
+        <li v-for="r in agingRows.filter(x => x.b90p > 0)" :key="r.key" class="flex items-center justify-between gap-2 text-[12px]">
+          <span class="min-w-0 truncate text-ink-2">{{ r.supplierName }}</span>
+          <span class="t-num shrink-0 text-risk">90 天以上 {{ money(r.b90p) }} · 最老 {{ r.oldestDays }} 天</span>
+        </li>
+      </ul>
+    </GlassCard>
+
     <GlassCard padding="lg">
       <template #header>
         <div class="flex w-full flex-wrap items-center justify-between gap-2">
@@ -444,8 +560,9 @@ async function submitReturn() {
           </div>
           <div class="mt-2 flex items-center justify-between gap-2">
             <p class="t-num text-[12px] text-ink-4">{{ o.orderDate }}</p>
-            <p class="t-num text-[15px] font-semibold text-ink-1">{{ money(o.amount) }}</p>
+            <p class="t-num text-[15px] font-semibold text-ink-1">{{ chargeOfOrder(o.id) ? money(landedCostOf(o)) : money(o.amount) }}</p>
           </div>
+          <p v-if="chargeOfOrder(o.id)" class="mt-0.5 text-[11px] text-ink-4">含费用 {{ money(chargeOfOrder(o.id)) }}（货款 {{ money(o.amount) }}）</p>
           <div class="mt-2 flex flex-wrap gap-1.5">
             <GlassButton v-if="canEdit('purchase') && o.status === 'pending'" size="xs" variant="ghost" @click="approve(o)">批准</GlassButton>
             <GlassButton v-if="canEdit('purchase') && o.status === 'pending'" size="xs" variant="ghost" @click="approve(o, 'reject')">驳回</GlassButton>
@@ -453,6 +570,7 @@ async function submitReturn() {
               <Truck class="h-3.5 w-3.5" />到货入库
             </GlassButton>
             <GlassButton size="xs" variant="ghost" @click="openReturn(o)">退货</GlassButton>
+            <GlassButton v-if="canEdit('purchase')" size="xs" variant="ghost" @click="openCharge(o)">费用</GlassButton>
           </div>
         </div>
       </div>
@@ -464,6 +582,8 @@ async function submitReturn() {
               <th class="py-2 pr-3 font-medium">供应商</th>
               <th class="py-2 pr-3 font-medium">日期</th>
               <th class="py-2 pr-3 text-right font-medium">金额</th>
+              <th class="py-2 pr-3 text-right font-medium">费用</th>
+              <th class="py-2 pr-3 text-right font-medium">到货成本</th>
               <th class="py-2 pr-3 font-medium">状态</th>
               <th class="py-2 font-medium">操作</th>
             </tr>
@@ -474,6 +594,8 @@ async function submitReturn() {
               <td class="py-2 pr-3 text-ink-1">{{ o.supplierName }}</td>
               <td class="t-num py-2 pr-3 text-ink-3">{{ o.orderDate }}</td>
               <td class="t-num py-2 pr-3 text-right">{{ money(o.amount) }}</td>
+              <td class="t-num py-2 pr-3 text-right" :class="chargeOfOrder(o.id) ? 'text-ink-2' : 'text-ink-4'">{{ chargeOfOrder(o.id) ? money(chargeOfOrder(o.id)) : '—' }}</td>
+              <td class="t-num py-2 pr-3 text-right font-medium" :title="'货款 + 费用，按明细金额比例分摊'">{{ money(landedCostOf(o)) }}</td>
               <td class="py-2 pr-3">
                 <GlassBadge
                   :label="ORDER_STATUS[o.status] ?? o.status"
@@ -499,6 +621,7 @@ async function submitReturn() {
                     <Truck class="h-3.5 w-3.5" />到货入库
                   </GlassButton>
                   <GlassButton size="xs" variant="ghost" @click="openReturn(o)">退货</GlassButton>
+                  <GlassButton v-if="canEdit('purchase')" size="xs" variant="ghost" @click="openCharge(o)">费用</GlassButton>
                 </div>
               </td>
             </tr>
@@ -553,6 +676,30 @@ async function submitReturn() {
         </table>
       </div>
     </GlassCard>
+
+    <GlassModal :open="chargeForm.open" title="采购费用" subtitle="运费、装卸、安装等，计入项目成本并可分摊到明细" width="480px" @close="chargeForm.open = false">
+      <div class="space-y-3">
+        <p v-if="chargeForm.order" class="rounded-[10px] bg-nv-2/70 px-2.5 py-2 text-[12px] text-ink-3">
+          {{ chargeForm.order.code }} · 货款 {{ money(chargeForm.order.amount) }} ·
+          已登记费用 {{ money(chargeOfOrder(chargeForm.order.id)) }}
+        </p>
+        <GlassField label="费用类型">
+          <select v-model="chargeForm.kind" class="h-10 w-full rounded-[10px] border border-glass-line bg-nv-2 px-2.5 text-[13px]">
+            <option v-for="k in CHARGE_KINDS" :key="k.value" :value="k.value">{{ k.label }}</option>
+          </select>
+        </GlassField>
+        <div class="grid grid-cols-2 gap-3">
+          <GlassField label="金额（元）"><GlassInput v-model="chargeForm.amount" type="number" placeholder="0.00" /></GlassField>
+          <GlassField label="发生日期"><GlassInput v-model="chargeForm.date" type="date" /></GlassField>
+        </div>
+        <GlassField label="备注（可选）"><GlassInput v-model="chargeForm.remark" placeholder="如：3 车运费 1200 元" /></GlassField>
+        <p class="text-[11.5px] text-ink-4">保存后计入该项目成本；分摊只在展示与打印时按明细金额比例计算，不改变库存均价。</p>
+        <div class="flex justify-end gap-2">
+          <GlassButton size="sm" variant="ghost" @click="chargeForm.open = false">取消</GlassButton>
+          <GlassButton size="sm" variant="primary" :disabled="busy" @click="submitCharge">{{ busy ? '保存中…' : '保存' }}</GlassButton>
+        </div>
+      </div>
+    </GlassModal>
 
     <GlassModal :open="payForm.open" title="登记付款" subtitle="付款与入库分开记：入库不代表已付款" width="560px" @close="payForm.open = false">
       <div class="grid gap-3 sm:grid-cols-2">

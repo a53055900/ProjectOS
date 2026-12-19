@@ -10,6 +10,7 @@ const SOURCE_ROUTE_MAP: Record<CostSourceType, (id: string) => { path: string; q
   purchase: (id) => ({ path: '/inventory', query: { tab: 'purchases', orderId: id } }),
   tool: (id) => ({ path: '/tools', query: { toolId: id } }),
   laborEntry: (id) => ({ path: '/labor', query: { entryId: id } }),
+  purchaseCharge: (id) => ({ path: '/inventory', query: { tab: 'purchases', orderId: id } }),
   manual: () => ({ path: '' }),
 }
 

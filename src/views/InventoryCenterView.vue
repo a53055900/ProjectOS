@@ -27,10 +27,12 @@ import {
   type WarehouseInfo,
 } from '@/services/inventoryService'
 import { stockDocService } from '@/services/stockDocService'
+import { materialService } from '@/services/materialService'
+import { purchaseService } from '@/services/purchaseService'
 import { useAppStore } from '@/stores/app'
 import { useToast } from '@/composables/useToast'
 import { money } from '@/utils'
-import { WAREHOUSE_MAIN, projectIdOfWarehouse, type StockDoc } from '@/models'
+import { WAREHOUSE_MAIN, projectIdOfWarehouse, type StockDoc, type Material } from '@/models'
 
 import { Truck, ClipboardList, PackagePlus, Undo2, TriangleAlert, ListChecks } from '@lucide/vue'
 import { usePermission } from '@/composables/usePermission'
@@ -123,6 +125,66 @@ async function voidFromDetail() {
   await voidDoc(doc)
 }
 
+/* ---------------- 安全库存 → 一键补货 ---------------- */
+
+/**
+ * 为什么放在库存中心而不是采购页：缺料是「看见余额才知道要买」，
+ * 让仓库在一屏里从"看到少"直接走到"生成申请单"，少一次手工抄写。
+ * 生成的单是 draft，仍需到「采购与应付」确认供应商与价格再提交，
+ * 所以不会绕过审批，也不会在没确认价格的情况下把账做进去。
+ */
+const restockMaterials = ref<Material[]>([])
+const restockPid = ref('')
+const restockBusy = ref(false)
+
+const restockRows = computed(() =>
+  restockMaterials.value
+    .filter((m) => m.enabled !== false && Number(m.safeStock) > 0 && Number(m.stock) < Number(m.safeStock))
+    .map((m) => ({ ...m, shortage: Math.max(1, Math.ceil(Number(m.safeStock) - Number(m.stock))) }))
+    .sort((a, b) => b.shortage * (b.unitPrice || 0) - a.shortage * (a.unitPrice || 0)),
+)
+const restockTotal = computed(() => restockRows.value.reduce((a, m) => a + m.shortage * (m.unitPrice || 0), 0))
+const restockProjects = computed(() =>
+  app.projects.filter((p) => p.status !== 'archived' && p.status !== 'completed'),
+)
+
+async function createRestockOrder() {
+  if (!restockPid.value) {
+    toast.warn('先选归属项目', '采购单要落到项目上，成本才能归集')
+    return
+  }
+  const rows = restockRows.value
+  if (!rows.length) return
+  restockBusy.value = true
+  try {
+    const order = await purchaseService.createWithItems(
+      {
+        code: '',
+        projectId: restockPid.value,
+        supplierName: '待定',
+        status: 'draft',
+        orderDate: new Date().toISOString().slice(0, 10),
+        remark: `安全库存自动补货建议（${rows.length} 项）`,
+      },
+      rows.map((m) => ({
+        materialId: m.id,
+        name: m.name,
+        spec: m.spec ?? '',
+        unit: m.unit,
+        quantity: m.shortage,
+        receivedQty: 0,
+        unitPrice: m.unitPrice || m.refPrice || 0,
+      })),
+    )
+    toast.ok(`已生成采购申请 ${order.code}`, `${rows.length} 项 · 草稿状态，确认供应商与价格后再提交`)
+    tab.value = 'purchases'
+  } catch (e) {
+    toast.err('生成采购申请失败', e instanceof Error ? e.message : '请稍后重试')
+  } finally {
+    restockBusy.value = false
+  }
+}
+
 const activeInfo = computed(() => warehouses.value.find((w) => w.id === activeWh.value))
 const activeProjectId = computed(() => projectIdOfWarehouse(activeWh.value))
 
@@ -147,6 +209,7 @@ async function reload() {
     gaps.value = await inventoryService.discrepancies()
     quarantine.value = await inventoryService.quarantineBalances()
     requests.value = await inventoryService.materialRequests()
+    restockMaterials.value = await materialService.list()
   } finally {
     busy.value = false
   }
@@ -300,6 +363,34 @@ async function backfillLedger(materialId?: string) {
         <p class="mt-0.5 text-[12px] text-ink-4">{{ deviceDiff.length ? '台账条数与库存数量不一致' : '设备数量相符' }}</p>
       </GlassCard>
     </div>
+
+    <!-- 安全库存 → 一键补货 -->
+    <GlassCard v-if="tab === 'stock' && restockRows.length" class="mb-3" padding="lg">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-[13px] font-semibold text-ink-1">补货建议 · {{ restockRows.length }} 种物料低于安全库存</p>
+            <p class="mt-0.5 text-[12px] text-ink-3">按缺口生成采购申请草稿，约 {{ money(restockTotal) }}；价格与供应商到采购页再确认</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select v-model="restockPid" class="focus-ring h-9 rounded-[10px] border border-glass-line bg-nv-2 px-2.5 text-[12px] text-ink-1" aria-label="补货归属项目">
+              <option value="">选择归属项目</option>
+              <option v-for="p in restockProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
+            </select>
+            <GlassButton size="sm" :disabled="restockBusy || !restockPid" @click="createRestockOrder">
+              {{ restockBusy ? '生成中…' : '一键生成采购申请' }}
+            </GlassButton>
+          </div>
+        </div>
+      </template>
+      <ul class="grid gap-1.5 sm:grid-cols-2">
+        <li v-for="m in restockRows.slice(0, 8)" :key="m.id" class="flex items-center justify-between gap-2 rounded-[10px] bg-nv-2/60 px-2.5 py-1.5 text-[12px]">
+          <span class="min-w-0 truncate text-ink-2">{{ m.name }}<span v-if="m.spec" class="text-ink-4"> · {{ m.spec }}</span></span>
+          <span class="t-num shrink-0 text-ink-3">现 {{ m.stock }}/安全 {{ m.safeStock }} {{ m.unit }} · 建议 <b class="text-ink-1">{{ m.shortage }}</b></span>
+        </li>
+      </ul>
+      <p v-if="restockRows.length > 8" class="mt-1.5 text-[11px] text-ink-4">另有 {{ restockRows.length - 8 }} 种，生成时会一并带入</p>
+    </GlassCard>
 
     <!-- 仓库与余额 -->
     <template v-if="tab === 'stock'">

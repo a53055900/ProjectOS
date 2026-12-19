@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import { photoService } from '@/services/photoService'
 import { reportService } from '@/services/reportService'
 import { costService } from '@/services/costService'
+import { checkInService } from '@/services/checkinService'
 import { uid } from '@/utils'
 import type { DailyReport, Photo } from '@/models'
 
@@ -15,7 +16,7 @@ import type { DailyReport, Photo } from '@/models'
  * 与主数据库（db）分开：主库在浏览器里是远程表适配器，不适合存二进制。
  */
 
-export type OutboxKind = 'photo' | 'report' | 'cost'
+export type OutboxKind = 'photo' | 'report' | 'cost' | 'checkin'
 
 export interface OutboxItem {
   id: string
@@ -78,6 +79,26 @@ export async function enqueueCost(payload: Record<string, unknown>): Promise<str
   return id
 }
 
+/**
+ * 签到入队。
+ *
+ * 工地经常没信号：现场点了签到、定位和照片都在手上了，网络传不上去。
+ * 直接丢一条打卡记录比"让人回办公室补签"更接近事实，所以断网时先落本地队列。
+ * 注意 payload 里的 at / latitude / longitude 是**点击时刻**的值，不是补传时刻，
+ * 补传后时间与坐标不会漂移。
+ */
+export async function enqueueCheckin(payload: Record<string, unknown>): Promise<string> {
+  const id = uid('oq')
+  await fieldDb.outbox.add({
+    id,
+    kind: 'checkin',
+    payload: { ...payload },
+    createdAt: new Date().toISOString(),
+    tries: 0,
+  })
+  return id
+}
+
 export async function pendingItems(): Promise<OutboxItem[]> {
   return fieldDb.outbox.orderBy('createdAt').toArray()
 }
@@ -121,12 +142,15 @@ export async function flushQueue(): Promise<FlushResult> {
         await reportService.create(it.payload as unknown as Omit<DailyReport, 'id' | 'createdAt' | 'updatedAt'>)
       } else if (it.kind === 'cost') {
         await costService.create(it.payload as never)
+      } else if (it.kind === 'checkin') {
+        await checkInService.create(it.payload as never)
       }
       await fieldDb.outbox.delete(it.id)
       done += 1
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e)
-      errors.push(`${it.kind === 'photo' ? '照片' : it.kind === 'report' ? '日报' : '成本'}：${message}`)
+      const KIND_LABEL: Record<OutboxKind, string> = { photo: '照片', report: '日报', cost: '成本', checkin: '签到' }
+      errors.push(`${KIND_LABEL[it.kind] ?? it.kind}：${message}`)
       await fieldDb.outbox.update(it.id, { tries: it.tries + 1, lastError: message })
     }
   }
