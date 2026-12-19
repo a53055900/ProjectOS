@@ -71,7 +71,16 @@ describe('worker permission configuration', () => {
       payload: { employeeId: 'employee-1', view: ['project', 'report', 'photo'], edit: ['report', 'photo'] },
     })
     expect(setPermissions.statusCode).toBe(200)
-    expect(setPermissions.json().data).toEqual({ employeeId: 'employee-1', view: ['project', 'report', 'photo'], edit: ['report', 'photo'], actions: null })
+    expect(setPermissions.json().data).toEqual({ employeeId: 'employee-1', view: ['project', 'report', 'photo'], edit: ['report', 'photo'], actions: null, audited: true })
+
+    // A3：授权变更必须留痕（谁、对象、旧值、新值、理由）
+    const audit = await app.inject({ method: 'GET', url: '/api/v1/audit-logs?limit=50', headers: { cookie: admin.cookie, 'x-projectos-workspace': 'legacy' } })
+    expect(audit.statusCode).toBe(200)
+    const logs = (audit.json().items ?? audit.json().data ?? []) as Array<{ entity?: string; entityId?: string; action?: string; after?: string }>
+    const hit = logs.find((l) => l.entity === 'employeePermission' && l.entityId === 'employee-1')
+    expect(hit, '权限变更应写入审计日志').toBeTruthy()
+    expect(hit?.after ?? '').toContain('"view"')
+    expect(hit?.action).toBe('grant')
 
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { username: '张三', password: activationCode } })
     expect(login.statusCode).toBe(200)

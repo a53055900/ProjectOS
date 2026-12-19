@@ -224,13 +224,14 @@ export async function registerAuthRoutes(app: FastifyInstance, store: AuthStore)
     const before = account.permissions ?? null
     store.setEmployeeAccountPermissions(request.workspace.id, employeeId, permissions)
     // A3 授权留痕：谁、何时、把谁的权限从什么改成了什么、理由是什么，一次不落
+    let audited = false
     try {
       const db = (request.workspace as unknown as { db?: { prepare: (sql: string) => { run: (...args: unknown[]) => unknown } } }).db
-      const now = new Date().toISOString()
+      if (!db) throw new Error('workspace db unavailable')
       const reason = String(request.body?.reason ?? '').slice(0, 200)
-      db?.prepare('INSERT INTO "auditLogs" (id, entity, "entityId", action, before, after, "operatorId", "operatorName", at) VALUES (?,?,?,?,?,?,?,?,?)')
+      db.prepare('INSERT INTO "auditLogs" (id, entity, "entityId", action, before, after, "operatorId", "operatorName", at) VALUES (?,?,?,?,?,?,?,?,?)')
         .run(
-          `al_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+          `al_${crypto.randomUUID()}`,
           'employeePermission',
           employeeId,
           'grant',
@@ -238,13 +239,14 @@ export async function registerAuthRoutes(app: FastifyInstance, store: AuthStore)
           JSON.stringify({ ...permissions, reason }),
           request.session.username,
           request.session.username,
-          now,
+          new Date().toISOString(),
         )
+      audited = true
     } catch (error) {
       // 审计写失败不影响授权本身，但必须留痕到服务日志，避免“改了没记录”没人知道
-      request.log?.warn?.({ err: String(error) }, 'permission audit log failed')
+      request.log?.error?.({ err: String(error) }, 'permission audit log failed')
     }
-    return { data: { employeeId, view: permissions.view, edit: permissions.edit, actions: permissions.actions ?? null } }
+    return { data: { employeeId, view: permissions.view, edit: permissions.edit, actions: permissions.actions ?? null, audited } }
   })
 
   app.post<{ Body: { employeeId?: string; enabled?: boolean } }>('/api/v1/auth/accounts/status', async (request, reply) => {
