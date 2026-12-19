@@ -95,12 +95,14 @@ export function useGeo() {
       return data.value
     } catch (e) {
       const code = (e as GeolocationPositionError)?.code
-      const touch =
+      // 手机/平板上"地址栏左侧允许"这种说法不适用，得指向系统权限
+      const isPhone =
         typeof navigator !== 'undefined' &&
-        (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)))
+        (/Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent) ||
+          (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && window.innerWidth <= 820))
       error.value =
         code === 1
-          ? touch
+          ? isPhone
             ? '定位权限被拒绝：请在手机「设置 → 浏览器 → 位置」中允许使用位置，回到本页点「重新定位」'
             : '定位权限被拒绝，请在浏览器地址栏左侧允许「位置」后重试'
           : code === 2
