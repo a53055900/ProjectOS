@@ -129,7 +129,7 @@ watch(open, (v) => {
         <div
           v-if="open"
           ref="panel"
-          class="fixed z-[140] overflow-hidden rounded-[20px] border border-hairline bg-surface-1/95 p-1.5 shadow-float backdrop-blur-xl"
+          class="fixed z-[140] overflow-hidden rounded-[20px] border border-glass-line bg-glass-3 p-1.5 shadow-float"
           :style="{ left: pos.x + 'px', top: pos.y + 'px', width: pos.w + 'px' }"
           role="listbox"
           aria-label="切换当前项目"
