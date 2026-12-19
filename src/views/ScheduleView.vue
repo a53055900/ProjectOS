@@ -435,8 +435,8 @@ function goProject(id: string) {
 .month-chip {
   position: absolute;
   top: 2px;
-  height: 14px;
-  font-size: 10.5px;
+  height: 16px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--color-ink-3, #86868b);
   overflow: visible;
@@ -523,7 +523,7 @@ function goProject(id: string) {
 }
 .bar-text {
   position: relative;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
@@ -531,13 +531,14 @@ function goProject(id: string) {
   white-space: nowrap;
   pointer-events: none;
 }
-.bar.is-doing { background: rgba(10, 132, 255, 0.85); }
-.bar.is-todo { background: rgba(142, 142, 147, 0.42); }
-.bar.is-late { background: rgba(255, 159, 10, 0.85); }
-.bar.is-done { background: rgba(48, 209, 88, 0.72); }
-.bar.is-paused { background: rgba(175, 82, 222, 0.7); }
+/* 条上要承载 10.5px 白字：底色统一压到能保证 ≥4.5:1，不再用淡色条 */
+.bar.is-doing { background: var(--gantt-doing); }
+.bar.is-todo { background: var(--gantt-todo); }
+.bar.is-late { background: var(--gantt-late); }
+.bar.is-done { background: var(--gantt-done); }
+.bar.is-paused { background: var(--gantt-paused); }
 .bar.is-overdue {
-  background: rgba(255, 69, 58, 0.85);
+  background: var(--gantt-overdue);
   box-shadow: 0 0 0 1px rgba(255, 69, 58, 0.5);
 }
 .bar.is-overdue .bar-text { color: #fff; }

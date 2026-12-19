@@ -143,6 +143,13 @@
   --arrow: rgba(120, 124, 134, 0.9);
   --critical: #e2372d;
 
+  /* ---- 甘特条：底色需承载 11px 白字，浅色主题取同色相深色（白字 ≥4.5:1） ---- */
+  --gantt-doing: #0060df;
+  --gantt-todo: #6b6b70;
+  --gantt-late: #b26a00;
+  --gantt-done: #1a7f3c;
+  --gantt-paused: #7b2fa8;
+  --gantt-overdue: #c22a20;
   /* ---- 状态徽章：前景取同色相深色（白底对比度 ≥5.5:1），底色取同色相 12% ---- */
   --badge-accent-fg: #0a5ac2;
   --badge-accent-bg: rgba(10, 90, 194, 0.12);
@@ -196,6 +203,13 @@
   --arrow: rgba(174, 178, 188, 0.9);
   --critical: #ff453a;
 
+  /* ---- 甘特条：深色底上保持同色相，白字 ≥4.5:1 ---- */
+  --gantt-doing: #0a6ed1;
+  --gantt-todo: #55555c;
+  --gantt-late: #8a5200;
+  --gantt-done: #16792f;
+  --gantt-paused: #6b2b93;
+  --gantt-overdue: #a82820;
   /* ---- 状态徽章：深色下前景提亮，保证在 #1c1c1e 卡片上 ≥5:1 ---- */
   --badge-accent-fg: #82c0ff;
   --badge-accent-bg: rgba(10, 132, 255, 0.16);
