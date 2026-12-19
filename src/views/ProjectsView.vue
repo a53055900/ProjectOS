@@ -209,7 +209,7 @@ function useTemplate(t: ProjectTemplate) {
       class="mb-2.5 flex flex-wrap items-center gap-2 rounded-[14px] border border-warn/25 bg-warn/[0.07] px-3 py-2 text-[12px] text-ink-2"
     >
       <span>已收起 {{ demoHidden.length }} 个演示项目（demo- 前缀），不计入卡片与经营统计。</span>
-      <button type="button" class="ml-auto font-medium text-accent" @click="showDemo = !showDemo">
+      <button type="button" class="ml-auto -my-1.5 py-1.5 font-medium text-accent" @click="showDemo = !showDemo">
         {{ showDemo ? '收起演示数据' : '显示演示数据' }}
       </button>
     </div>
