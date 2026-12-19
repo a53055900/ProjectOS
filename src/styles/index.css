@@ -1174,3 +1174,25 @@ tbody tr:focus-visible {
   background: var(--color-nv-1);
   border: 0.5px solid transparent;
 }
+
+/* ---- 移动端可点区域底线（iOS HIG / WCAG 2.5.8）----
+   视觉尺寸不动，只补最小可点高度：输入/选择 40px，图标按钮 32px。
+   桌面（鼠标）不受影响，避免为了触屏把密度改稀。 */
+@media (max-width: 640px) {
+  main input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']),
+  main select:not(.board-move),
+  main textarea {
+    min-height: 40px;
+  }
+  main button.p-1,
+  main button.p-1\.5,
+  main a.p-1,
+  main a.p-1\.5 {
+    min-height: 32px;
+  }
+  /* 卡片角上的状态下拉：位置固定在右下，只加纵向内边距，不外扩占地 */
+  main select.board-move {
+    min-height: 28px;
+    padding-bottom: 4px;
+  }
+}

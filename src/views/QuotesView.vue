@@ -301,7 +301,7 @@ const TAX_OPTS = [
           v-for="t in [{ id: 'quotes', label: '报价单' }, { id: 'rates', label: '计件标准' }]"
           :key="t.id"
           type="button"
-          class="rounded-full px-3.5 py-1.5 text-[12px] transition-all"
+          class="rounded-full px-3.5 py-2 text-[12px] transition-all"
           :class="tab === t.id ? 'tab-pill-active font-medium text-ink-1' : 'text-ink-3 hover:text-ink-1'"
           @click="tab = t.id as 'quotes' | 'rates'"
         >
@@ -329,7 +329,7 @@ const TAX_OPTS = [
               v-for="s in [{ value: 'all', label: '全部' }, ...STATUS]"
               :key="s.value"
               type="button"
-              class="rounded-full px-2.5 py-1 text-[12px] transition-colors"
+              class="rounded-full px-2.5 py-1.5 text-[12px] transition-colors"
               :class="statusFilter === s.value ? 'bg-accent/15 text-accent' : 'text-ink-3 hover:bg-nv-3'"
               @click="statusFilter = s.value as 'all' | QuoteStatus"
             >
