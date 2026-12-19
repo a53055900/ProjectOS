@@ -648,7 +648,7 @@ function percentText(a: LaborAccount) {
         <div v-if="settlePreview" class="sm:col-span-2 rounded-[12px] border border-nv-line bg-nv-2/60 px-3 py-2 text-[12px] leading-relaxed">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span class="text-ink-3">这个项目此前已确认 <b class="t-num text-ink-1">{{ money(settlePreview.already) }}</b></span>
-            <span class="text-ink-3">本次实际<b :class="settlePreview.delta < 0 ? 'text-risk' : 'text-ok'" class="t-num"> {{ settlePreview.delta < 0 ? '调减' : '新增' }} {{ money(Math.abs(settlePreview.delta)) }}</b></span>
+            <span class="text-ink-3">本次实际<b :class="settlePreview.delta < 0 ? 'text-risk' : 'text-ok'" class="t-num">{{ settlePreview.delta < 0 ? '调减' : '新增' }} {{ money(Math.abs(settlePreview.delta)) }}</b></span>
           </div>
           <p class="mt-1 text-ink-4">
             结算确认填的是<b class="text-ink-2">累计总价</b>，系统用「终价 − 已确认」算本次增量，不会和进度重复相加。
