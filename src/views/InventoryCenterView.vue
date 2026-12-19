@@ -562,7 +562,7 @@ async function backfillLedger(materialId?: string) {
       <p v-if="!recon.length" class="py-4 text-center text-[12px] text-ink-4">档案数与流水结存全部一致，没有需要处理的差异</p>
       <template v-else>
         <p class="mb-2 text-[12px] text-ink-4">{{ reconStat.count }} 种物料有差异 · 差额合计 {{ reconStat.diffQty }} · 缺单据 {{ reconStat.noDoc }} 笔 · 缺仓位 {{ reconStat.missing }} 笔<span v-if="reconStat.negative"> · 负结存 {{ reconStat.negative }} 种</span></p>
-        <div class="overflow-x-auto">
+        <div class="hidden overflow-x-auto sm:block">
           <table class="w-full text-[13px]">
             <thead>
               <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
@@ -589,6 +589,21 @@ async function backfillLedger(materialId?: string) {
               </tr>
             </tbody>
           </table>
+        </div>
+        <!-- 手机端：宽表换卡片，避免差额与建议被裁掉 -->
+        <div class="divide-y divide-glass-line sm:hidden">
+          <div v-for="r in reconHead" :key="r.materialId" class="py-3">
+            <div class="flex items-start justify-between gap-3">
+              <p class="min-w-0 flex-1 truncate text-[13px] text-ink-1"><span class="text-ink-3">{{ r.code }}</span> {{ r.name }}</p>
+              <span class="shrink-0 rounded-full bg-nv-1 px-2 py-0.5 text-[12px] font-medium" :class="r.diff === 0 ? 'text-ink-3' : 'text-warn'">差 {{ r.diff > 0 ? '+' : '' }}{{ r.diff }}</span>
+            </div>
+            <p class="mt-1 text-[12px] text-ink-4">
+              档案 <span class="t-num text-ink-2">{{ r.stock }}</span> {{ r.unit }} · 流水
+              <span class="t-num" :class="r.ledger < 0 ? 'text-warn' : 'text-ink-2'">{{ r.ledger }}</span> {{ r.unit }} · {{ r.txn }} 笔
+            </p>
+            <p class="mt-2 text-[12px] leading-5 text-ink-3">{{ r.advice }}</p>
+            <GlassButton v-if="canEdit('material')" variant="ghost" size="sm" class="mt-2" @click="openStocktakeFor(r)">盘点</GlassButton>
+          </div>
         </div>
         <button v-if="recon.length > 6" type="button" class="mt-2 text-[12px] text-accent underline underline-offset-2" @click="reconOpen = !reconOpen">{{ reconOpen ? '收起' : `查看全部 ${recon.length} 种` }}</button>
         <p class="mt-3 rounded-lg bg-nv-1 px-3 py-2 text-[12px] text-ink-3">处理口径：有单据的差异走「盘点」按实盘数调平并生成盘盈/盘亏流水；没单据的历史入库先补单，再核对。所有调整都会留单据与操作留痕，可作废回滚。</p>
