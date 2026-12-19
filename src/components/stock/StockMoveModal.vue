@@ -364,8 +364,9 @@ async function submit() {
         确认前把「这次会不会动成本」说死：调拨、余料退回只挪仓位，成本必须是 0；
         领用才按均价结转。写金额而不是只写一句话，仓管看一眼就能确认自己点对了按钮。
       -->
+      <!-- 调拨 / 余料退回不产生成本，与金额无关：没填物料也要先把「本次成本 0 元」摆出来 -->
       <div
-        v-if="(outbound || mode === 'transfer') && totalAmount > 0"
+        v-if="mode === 'transfer' || mode === 'return' || (outbound && totalAmount > 0)"
         class="rounded-[14px] px-3 py-2 text-[12px]"
         :class="mode === 'issue' ? 'bg-warn/10 text-ink-2' : 'bg-nv-1 text-ink-2'"
       >
