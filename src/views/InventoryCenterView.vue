@@ -612,7 +612,7 @@ async function backfillLedger(materialId?: string) {
 
     <GlassCard title="收发存汇总" padding="lg">
       <p class="mb-2 text-[12px] text-ink-4">期末 = 累计入库 − 累计领用/出库；在项目量单独列出，不等于消耗</p>
-      <div class="overflow-x-auto">
+      <div class="hidden overflow-x-auto sm:block">
         <table class="w-full text-[13px]">
           <thead>
             <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
@@ -637,6 +637,21 @@ async function backfillLedger(materialId?: string) {
             </tr>
           </tbody>
         </table>
+      </div>
+      <!-- 手机端：七列宽表换卡片，结存与金额一屏看全 -->
+      <div class="divide-y divide-glass-line sm:hidden">
+        <div v-for="r in summary" :key="'m-' + r.materialId" class="flex items-start justify-between gap-3 py-3">
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-[13px] text-ink-1">{{ r.name }}</p>
+            <p class="mt-1 text-[12px] text-ink-4">
+              入 <span class="t-num text-ink-2">{{ r.inQty }}</span>{{ r.unit }} · {{ money(r.inAmount) }} ·
+              出 <span class="t-num text-ink-2">{{ r.outQty }}</span> · 在项目 <span class="t-num text-ink-2">{{ r.projectQty }}</span>
+            </p>
+          </div>
+          <p class="shrink-0 text-right text-[12px] text-ink-4">
+            期末<br /><span class="t-num text-[15px] font-semibold text-ink-1">{{ r.stockQty }}</span>
+          </p>
+        </div>
       </div>
       <p v-if="!summary.length" class="py-6 text-center text-[12px] text-ink-4">还没有库存流水</p>
     </GlassCard>
