@@ -377,6 +377,8 @@ function gotoSettle() {
 }
 
 watch(() => data.value, (v) => { if (v) checkMargin() }, { immediate: true })
+/* 切换当前项目后重取一次概览：hero 靠本地列表即时刷新，其余卡片也一并跟上最新口径 */
+watch(() => app.settings.currentProjectId, () => { retry() })
 </script>
 
 <template>

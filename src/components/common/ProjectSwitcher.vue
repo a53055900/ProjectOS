@@ -11,8 +11,10 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAppStore } from '@/stores/app'
 import { Check, ChevronDown, FolderKanban } from '@lucide/vue'
 import { moneyShort } from '@/utils'
+import { useToast } from '@/composables/useToast'
 
 const app = useAppStore()
+const toast = useToast()
 const open = ref(false)
 const btn = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
@@ -87,7 +89,9 @@ onUnmounted(() => {
 })
 
 function pick(id: string) {
+  const target = choices.value.find((p) => p.id === id)
   void app.setCurrentProject(id)
+  if (target) toast.ok(`已切换到「${target.name}」`)
   open.value = false
   stopWatch()
 }
