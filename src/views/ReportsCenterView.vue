@@ -174,8 +174,8 @@ const TONE = {
   ok: { bg: 'bg-ok/12', text: 'text-ok', ring: 'ring-ok/24' },
   warn: { bg: 'bg-warn/12', text: 'text-warn', ring: 'ring-warn/24' },
   risk: { bg: 'bg-risk/12', text: 'text-risk', ring: 'ring-risk/24' },
-  violet: { bg: 'bg-violet/12', text: 'text-violet', ring: 'ring-violet/24' },
-  teal: { bg: 'bg-teal/12', text: 'text-teal', ring: 'ring-teal/24' },
+  violet: { bg: 'bg-violet/12', text: 'text-[var(--badge-violet-fg)]', ring: 'ring-violet/24' },
+  teal: { bg: 'bg-teal/12', text: 'text-[var(--badge-teal-fg)]', ring: 'ring-teal/24' },
 } as const
 
 const summary = computed(() => ({

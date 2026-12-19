@@ -141,7 +141,7 @@ const DOC_META = {
   purchase: { label: '采购', cls: 'bg-accent/12 text-accent' },
   in: { label: '入库', cls: 'bg-ok/12 text-ok' },
   out: { label: '出库', cls: 'bg-warn/12 text-warn' },
-  pay: { label: '回款', cls: 'bg-violet/12 text-violet' },
+  pay: { label: '回款', cls: 'bg-violet/12 text-[var(--badge-violet-fg)]' },
 } as const
 
 /* ---------- 资金视角两张图 ---------- */
