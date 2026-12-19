@@ -34,14 +34,21 @@ export interface WatermarkOptions {
   quality?: number
 }
 
+/** HEIC 解不开时给用户的指引：不要说「上传失败」，要说清楚怎么改设置 */
+export const HEIC_HINT = '这张照片是 HEIC 格式，当前浏览器解不开。请在手机「相机 → 格式」里选「兼容性最佳」，或先把照片存成 JPG 再上传。'
+
 /**
  * 生成带水印的图片文件。
- * - 非图片 / HEIC（部分安卓与 iOS 原图浏览器解不了）原样返回，交给服务端转码链路
+ * - 非图片原样返回
+ * - HEIC/HEIF 不再静默放过：以前是原样上传，结果存进去一张打不开的图，
+ *   用户看到的是「上传成功但没图」。现在先尝试解码（Safari 能解）并转成 JPEG，
+ *   解不开就抛出可读提示，宁可当场拦住，也不留一张坏图在库里。
  * - 文字用 maxWidth 压缩绘制而不是换行，保证多行水印不会溢出画布
  */
 export async function watermarkImage(file: File, lines: string[], opts: WatermarkOptions = {}): Promise<File> {
   const { maxEdge = 1920, quality = 0.82 } = opts
-  if (!file.type.startsWith('image/') || /heic|heif/i.test(file.type)) return file
+  if (!file.type.startsWith('image/')) return file
+  const isHeic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name)
 
   const clean = lines.map((s) => s.trim()).filter(Boolean)
   if (!clean.length) return file
@@ -95,7 +102,10 @@ export async function watermarkImage(file: File, lines: string[], opts: Watermar
     const name = file.name.replace(/\.\w+$/, '') || 'photo'
     return new File([blob], `${name}.jpg`, { type: 'image/jpeg', lastModified: Date.now() })
   } catch {
-    // 解不了这张图（格式怪 / 内存不足）就别拦住上传，原图照传
+    // HEIC/HEIF 解不开时不能原样放过：存进去就是一张打不开的图。
+    // 当场拦住并告诉用户怎么改，比留下坏数据好。
+    if (isHeic) throw new Error(HEIC_HINT)
+    // 其他格式（内存不足 / 罕见编码）仍按原图上传，不耽误干活
     return file
   }
 }

@@ -135,7 +135,8 @@ export async function flushQueue(): Promise<FlushResult> {
 
 /** 图片压缩：长边 1920、JPEG 0.82，落在 1MB 以内（一线手机 4G 上传友好） */
 export async function compressImage(file: File, maxEdge = 1920, quality = 0.82): Promise<File> {
-  if (!file.type.startsWith('image/') || file.type === 'image/heic' || file.type === 'image/heif') return file
+  if (!file.type.startsWith('image/')) return file
+  const isHeic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name)
   try {
     const bitmap = await createImageBitmap(file)
     const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height))
@@ -150,6 +151,8 @@ export async function compressImage(file: File, maxEdge = 1920, quality = 0.82):
     if (!blob) return file
     return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })
   } catch {
+    // HEIC 这类浏览器解不开的格式不再静默放过：存进去就是一张打不开的图
+    if (isHeic) throw new Error('这张照片是 HEIC 格式，当前浏览器解不开。请在手机「相机 → 格式」里选「兼容性最佳」，或先转成 JPG 再上传。')
     return file
   }
 }

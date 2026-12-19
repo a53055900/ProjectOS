@@ -189,6 +189,76 @@ function locked(db:import('better-sqlite3').Database,table:string,id:string,patc
  return false
 }
 function validateBusinessRules(db: import('better-sqlite3').Database, resource: string, entity: Entity, currentId?: string): { code: string; message: string; status: number } | null {
+  /**
+   * 归档 = 结案存档，只读（P1）。
+   *
+   * 之前归档只是把 status 改了个字，项目里的任务、单据、成本全都能继续改，
+   * 等于「归档」没有任何约束力。这里在唯一入口拦一次，覆盖 POST / PATCH /
+   * 批量 / 事务四条写路径（它们都经过本函数）。
+   *
+   * 只放行一种例外：把 status 从 archived 改成别的（恢复项目），
+   * 否则归档就成了走不出来的死胡同。
+   */
+  if (resource !== 'projects' && resource !== 'audit-logs') {
+    const projectId = String(entity.projectId ?? '')
+    if (projectId) {
+      const owner = db.prepare('SELECT status FROM projects WHERE id = ? AND deletedAt IS NULL').get(projectId) as { status?: string } | undefined
+      if (owner?.status === 'archived') {
+        return { code: 'PROJECT_ARCHIVED', message: '所属项目已归档（只读），请先恢复项目再修改', status: 423 }
+      }
+    }
+  }
+  if (resource === 'projects') {
+    const cur = currentId
+      ? (db.prepare('SELECT status FROM projects WHERE id = ?').get(currentId) as { status?: string } | undefined)
+      : undefined
+    const nextStatus = String(entity.status ?? '')
+    if (cur?.status === 'archived' && nextStatus === 'archived') {
+      return { code: 'PROJECT_ARCHIVED', message: '项目已归档（只读），请先在项目页恢复', status: 423 }
+    }
+  }
+  /**
+   * 分包用工：付款必须带凭证，且不能超付（P1）。
+   *
+   * 前端已经挡了一道，但前端挡不住直接调接口。应付金额在这里用服务端
+   * 实时聚合重算，不采信前端传来的 due——与库存的 available() 同一个思路。
+   */
+  if (resource === 'laborEntries') {
+    const subcontractorId = String(entity.subcontractorId ?? '')
+    const sub = db.prepare('SELECT id FROM subcontractors WHERE id = ? AND deletedAt IS NULL').get(subcontractorId)
+    if (!sub) return { code: 'REFERENCE_INVALID', message: '分包商不存在', status: 400 }
+    const amount = Number(entity.amount ?? 0)
+    if (!Number.isFinite(amount) || amount <= 0) return { code: 'VALIDATION_FAILED', message: '金额要大于 0', status: 400 }
+    const type = String(entity.type ?? '')
+    // 类型为空时放行（通用模板 / 历史数据），有值时必须是认识的四种
+    if (type && !['进度确认', '结算确认', '扣款', '付款'].includes(type)) {
+      return { code: 'VALIDATION_FAILED', message: '流水类型不认识', status: 400 }
+    }
+    if (type === '付款') {
+      if (!String(entity.voucherFileId ?? '').trim()) {
+        return { code: 'VOUCHER_REQUIRED', message: '付款必须上传凭证：转账回单、收据或签字单', status: 400 }
+      }
+      const rows = db
+        .prepare('SELECT type, amount FROM laborEntries WHERE subcontractorId = ? AND deletedAt IS NULL AND id != ?')
+        .all(subcontractorId, currentId ?? '') as Array<{ type: string; amount: number }>
+      let payable = 0
+      let paid = 0
+      for (const r of rows) {
+        const a = Number(r.amount) || 0
+        if (r.type === '进度确认' || r.type === '结算确认') payable += a
+        else if (r.type === '扣款') payable -= a
+        else if (r.type === '付款') paid += a
+      }
+      const due = Math.round((payable - paid) * 100) / 100
+      if (amount > due + 0.005) {
+        return {
+          code: 'OVERPAY',
+          message: `超付：当前应付 ¥${due.toFixed(2)}，本次付款 ¥${amount.toFixed(2)}`,
+          status: 409,
+        }
+      }
+    }
+  }
   if (resource === 'employees') {
     if (!String(entity.name ?? '').trim()) return { code: 'VALIDATION_FAILED', message: '员工姓名不能为空', status: 400 }
     const code = String(entity.code ?? '').trim()
