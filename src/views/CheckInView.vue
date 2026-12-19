@@ -69,6 +69,21 @@ const adminLoading = ref(false)
 const detail = ref<CheckIn | null>(null)
 const detailUrl = ref('')
 
+/** 明细里的「这名员工当天跑了哪几个点」——管理视角也能核对路线，不必登录成他本人 */
+const detailTrail = computed(() => {
+  const cur = detail.value
+  if (!cur) return { points: [] as CheckIn[], total: 0, mapUrl: '' }
+  const pts = adminRows.value
+    .filter((r) => r.employeeId === cur.employeeId && r.date === cur.date && Number.isFinite(r.latitude) && Number.isFinite(r.longitude))
+    .slice()
+    .sort((a, b) => a.at.localeCompare(b.at))
+  return {
+    points: pts,
+    total: trailDistance(pts.map((p) => ({ lat: p.latitude, lng: p.longitude }))),
+    mapUrl: pts.length >= 2 ? amapRouteUrl(pts.map((p) => ({ lat: p.latitude, lng: p.longitude, name: p.address || timeOf(p.at) }))) : '',
+  }
+})
+
 const now = ref(new Date())
 let timer = 0
 
@@ -282,9 +297,9 @@ onUnmounted(() => {
           <div>
             <p class="text-[12px] text-ink-3">{{ dayText }}</p>
             <p class="t-num mt-1 text-[34px] font-semibold leading-none text-ink-1">{{ clock }}</p>
-            <p class="mt-2 inline-flex items-center gap-1.5 text-[12px]" :class="geo.data.value ? 'text-ok' : 'text-warn'">
-              <MapPin class="h-3.5 w-3.5" />
-              <span class="max-w-[420px] truncate">
+            <p class="mt-2 flex items-start gap-1.5 text-[12px]" :class="geo.data.value ? 'text-ok' : 'text-warn'">
+              <MapPin class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span class="min-w-0 flex-1 break-words leading-[1.45] sm:max-w-[460px]">
                 {{ geo.loading.value ? '正在获取定位…' : geo.data.value ? geo.data.value.address : geo.error.value || '尚未定位' }}
               </span>
               <span v-if="geo.data.value" class="text-ink-3">· 精度 {{ geo.data.value.accuracy }} 米</span>
@@ -550,6 +565,21 @@ onUnmounted(() => {
           <p><span class="text-ink-3">经纬度：</span>{{ detail.latitude }}, {{ detail.longitude }}（精度 {{ Math.round(detail.accuracy || 0) }} 米）</p>
           <p><span class="text-ink-3">项目：</span>{{ projName(detail.projectId) }}</p>
           <p v-if="detail.remark"><span class="text-ink-3">备注：</span>{{ detail.remark }}</p>
+        </div>
+        <div v-if="detailTrail.points.length >= 2" class="rounded-[14px] bg-nv-1 p-3">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <p class="text-[12.5px] font-medium text-ink-1">
+              当日现场轨迹 · {{ detailTrail.points.length }} 个打卡点 · 累计 {{ formatDistance(detailTrail.total) }}
+            </p>
+            <a v-if="detailTrail.mapUrl" :href="detailTrail.mapUrl" target="_blank" rel="noopener" class="text-[12px] text-accent underline-offset-2 hover:underline">高德路线</a>
+          </div>
+          <ol class="relative ml-1.5 mt-2 border-l border-glass-line pl-4">
+            <li v-for="(p, i) in detailTrail.points" :key="p.id" class="relative pb-2 last:pb-0">
+              <span class="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-nv-1" :class="i === 0 ? 'bg-ok' : i === detailTrail.points.length - 1 ? 'bg-accent' : 'bg-ink-4'"></span>
+              <p class="text-[12.5px] text-ink-1">{{ timeOf(p.at) }} · {{ kindText(p.kind) }}</p>
+              <p class="mt-0.5 break-words text-[12px] text-ink-3">{{ p.address || `${p.latitude}, ${p.longitude}` }}</p>
+            </li>
+          </ol>
         </div>
       </div>
       <template #footer>

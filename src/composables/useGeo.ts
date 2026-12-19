@@ -95,9 +95,14 @@ export function useGeo() {
       return data.value
     } catch (e) {
       const code = (e as GeolocationPositionError)?.code
+      const touch =
+        typeof navigator !== 'undefined' &&
+        (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)))
       error.value =
         code === 1
-          ? '定位权限被拒绝，请在浏览器地址栏左侧允许「位置」后重试'
+          ? touch
+            ? '定位权限被拒绝：请在手机「设置 → 浏览器 → 位置」中允许使用位置，回到本页点「重新定位」'
+            : '定位权限被拒绝，请在浏览器地址栏左侧允许「位置」后重试'
           : code === 2
             ? '暂时取不到位置（信号弱或在室内），请到空旷处重试'
             : code === 3
