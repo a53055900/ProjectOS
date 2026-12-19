@@ -27,6 +27,7 @@ import {
   type WarehouseInfo,
 } from '@/services/inventoryService'
 import { stockDocService } from '@/services/stockDocService'
+import { reconSummary, type ReconRow } from '@/metrics/stockRecon'
 import { materialService } from '@/services/materialService'
 import { purchaseService } from '@/services/purchaseService'
 import { useAppStore } from '@/stores/app'
@@ -81,7 +82,11 @@ const rows = ref<BalanceRow[]>([])
 const docs = ref<StockDoc[]>([])
 const summary = ref<Awaited<ReturnType<typeof inventoryService.summary>>>([])
 const aging = ref<Awaited<ReturnType<typeof inventoryService.aging>>>([])
-const gaps = ref<Awaited<ReturnType<typeof inventoryService.discrepancies>>>([])
+/** 账实对账结果（档案 vs 流水），summary 页与 stock 页提示共用 */
+const recon = ref<ReconRow[]>([])
+const reconStat = computed(() => reconSummary(recon.value))
+const reconOpen = ref(false)
+const reconHead = computed(() => (reconOpen.value ? recon.value : recon.value.slice(0, 6)))
 const deviceDiff = ref<Awaited<ReturnType<typeof inventoryService.deviceDiff>>>([])
 const quarantine = ref<Awaited<ReturnType<typeof inventoryService.quarantineBalances>>>([])
 const requests = ref<MaterialRequestRow[]>([])
@@ -206,7 +211,11 @@ async function reload() {
     summary.value = await inventoryService.summary()
     aging.value = await inventoryService.aging()
     deviceDiff.value = await inventoryService.deviceDiff()
-    gaps.value = await inventoryService.discrepancies()
+    try {
+      recon.value = await inventoryService.reconcile()
+    } catch {
+      recon.value = []
+    }
     quarantine.value = await inventoryService.quarantineBalances()
     requests.value = await inventoryService.materialRequests()
     restockMaterials.value = await materialService.list()
@@ -225,6 +234,12 @@ async function pickWh(id: string) {
 function open(mode: MoveMode, projectId = '') {
   const pid = mode === 'stocktake' ? activeProjectId.value || '' : projectId || activeProjectId.value || (app.currentProject?.id ?? '') || ''
   modal.value = { open: true, mode, projectId: pid, requestId: '', materialId: '', maxQty: 0 }
+}
+
+/** 从账实差异直接开盘点单：把物料带进去，实盘数仍由人填 */
+function openStocktakeFor(row: ReconRow) {
+  if (!canEdit('material')) return
+  modal.value = { open: true, mode: 'stocktake', projectId: '', requestId: '', materialId: row.materialId, maxQty: 0 }
 }
 
 /** 按申请单实发：把剩余待发数量带进弹窗，避免多发 */
@@ -325,11 +340,11 @@ async function backfillLedger(materialId?: string) {
       <label class="directory lg:hidden"><span>库存目录</span><select v-model="tab" aria-label="库存目录"><option v-for="item in TAB_OPTIONS" :key="item.value" :value="item.value">{{item.label}}</option></select></label>
       <div class="hidden lg:block"><GlassSegmented v-model="tab" :options="TAB_OPTIONS" /></div>
     </div>
-    <details v-if="gaps.length && tab === 'stock'" class="mb-3 rounded-xl bg-warn/10 px-4 py-3 text-sm text-ink-1">
-      <summary class="cursor-pointer font-medium">{{gaps.length}} 种物料需对账 · 展开查看库存与流水</summary>
-      <p class="mt-2 text-ink-2">缺仓位的流水未计入。请先核对原单、仓位和实盘数，再处理差异。</p>
-      <p v-for="g in gaps" :key="g.code+g.name" class="mt-2 border-t border-glass-line pt-2">{{g.code}} {{g.name}} · 档案 {{g.stock}}{{g.unit}} / 流水 {{g.ledger}}{{g.unit}} · 缺仓位 {{g.missing}} 笔</p>
-    </details>
+    <div v-if="recon.length && tab === 'stock'" class="mb-3 rounded-xl bg-warn/10 px-4 py-3 text-sm text-ink-1">
+      <p class="font-medium">{{ reconStat.count }} 种物料账实不符 · 打开「收发存汇总」看逐项建议</p>
+      <p class="mt-1 text-ink-2">档案数与流水结存对不上，不要直接改数字：先核原单，再走盘点单（调档案）或补单（补流水）。</p>
+      <button type="button" class="mt-2 underline underline-offset-2" @click="tab = 'summary'">去看差异明细</button>
+    </div>
     <div v-if="tab === 'stock'" class="stock-summary mb-3 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
       <GlassCard padding="md">
         <p class="text-[12px] text-ink-3">中心大库</p>
@@ -542,7 +557,45 @@ async function backfillLedger(materialId?: string) {
     />
 
     <!-- 收发存汇总 -->
-    <GlassCard v-else-if="tab === 'summary'" title="收发存汇总" padding="lg">
+    <template v-else-if="tab === 'summary'">
+    <GlassCard title="账实对账（档案 vs 流水）" padding="lg" class="mb-3">
+      <p v-if="!recon.length" class="py-4 text-center text-[12px] text-ink-4">档案数与流水结存全部一致，没有需要处理的差异</p>
+      <template v-else>
+        <p class="mb-2 text-[12px] text-ink-4">{{ reconStat.count }} 种物料有差异 · 差额合计 {{ reconStat.diffQty }} · 缺单据 {{ reconStat.noDoc }} 笔 · 缺仓位 {{ reconStat.missing }} 笔<span v-if="reconStat.negative"> · 负结存 {{ reconStat.negative }} 种</span></p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
+                <th class="py-2 pr-3 font-medium">物料</th>
+                <th class="py-2 pr-3 text-right font-medium">档案</th>
+                <th class="py-2 pr-3 text-right font-medium">流水结存</th>
+                <th class="py-2 pr-3 text-right font-medium">差额</th>
+                <th class="py-2 pr-3 text-right font-medium">流水</th>
+                <th class="py-2 pr-3 font-medium">原因与建议</th>
+                <th class="py-2 font-medium">处理</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in reconHead" :key="r.materialId" class="border-b border-glass-line/60">
+                <td class="py-2 pr-3 text-ink-1"><span class="text-ink-3">{{ r.code }}</span> {{ r.name }}</td>
+                <td class="t-num py-2 pr-3 text-right text-ink-1">{{ r.stock }} {{ r.unit }}</td>
+                <td class="t-num py-2 pr-3 text-right" :class="r.ledger < 0 ? 'text-warn' : 'text-ink-2'">{{ r.ledger }} {{ r.unit }}</td>
+                <td class="t-num py-2 pr-3 text-right font-medium" :class="r.diff === 0 ? 'text-ink-3' : 'text-warn'">{{ r.diff > 0 ? '+' : '' }}{{ r.diff }}</td>
+                <td class="t-num py-2 pr-3 text-right text-ink-3">{{ r.txn }} 笔</td>
+                <td class="py-2 pr-3 text-ink-2">{{ r.advice }}</td>
+                <td class="py-2">
+                  <GlassButton v-if="canEdit('material')" variant="ghost" size="sm" @click="openStocktakeFor(r)">盘点</GlassButton>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <button v-if="recon.length > 6" type="button" class="mt-2 text-[12px] text-accent underline underline-offset-2" @click="reconOpen = !reconOpen">{{ reconOpen ? '收起' : `查看全部 ${recon.length} 种` }}</button>
+        <p class="mt-3 rounded-lg bg-nv-1 px-3 py-2 text-[12px] text-ink-3">处理口径：有单据的差异走「盘点」按实盘数调平并生成盘盈/盘亏流水；没单据的历史入库先补单，再核对。所有调整都会留单据与操作留痕，可作废回滚。</p>
+      </template>
+    </GlassCard>
+
+    <GlassCard title="收发存汇总" padding="lg">
       <p class="mb-2 text-[12px] text-ink-4">期末 = 累计入库 − 累计领用/出库；在项目量单独列出，不等于消耗</p>
       <div class="overflow-x-auto">
         <table class="w-full text-[13px]">
@@ -572,6 +625,7 @@ async function backfillLedger(materialId?: string) {
       </div>
       <p v-if="!summary.length" class="py-6 text-center text-[12px] text-ink-4">还没有库存流水</p>
     </GlassCard>
+    </template>
 
     <!-- 库龄与台账 -->
     <template v-else-if="tab === 'aging'">

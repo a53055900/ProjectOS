@@ -21,11 +21,13 @@ import { useToast } from '@/composables/useToast'
 import { useReportFilter } from '@/composables/useReportFilter'
 import { usePermission } from '@/composables/usePermission'
 import { useAppStore } from '@/stores/app'
-import { CONTRACT_STATUS, PAYMENT_KIND, labelOf } from '@/constants'
+import { CONTRACT_STATUS, PAYMENT_KIND, PAYMENT_METHOD, labelOf } from '@/constants'
 import { TODAY, money, n2 } from '@/utils'
 import { exportToExcel } from '@/utils/exporters'
 import type { Contract, Payment } from '@/models'
 import { Download, RefreshCw, RotateCcw, Search, TriangleAlert, Wallet } from '@lucide/vue'
+import ReceivePaymentModal from '@/components/contract/ReceivePaymentModal.vue'
+import { openAttachment } from '@/utils/attachment'
 import DemoTag from '@/components/common/DemoTag.vue'
 import { isDemoId } from '@/utils/demoData'
 import { cmpText } from '@/utils/sort'
@@ -104,14 +106,12 @@ async function syncCustomers() {
 
 /* ----------------------------- 登记回款（支持部分收款） ----------------------------- */
 const payOpen = ref(false)
+/** 到账表单与项目页共用（09 包 B4）：本页只负责选款，表单统一交给组件 */
+const receiveOpen = ref(false)
 /** 顶部「登记回款」先让用户选哪笔：回款入口不该藏在列表底部 */
 const pickOpen = ref(false)
 const openPlans = computed(() => ownPayments.value.filter((p) => p.received < p.amount))
 const paying = ref<Payment | null>(null)
-const payForm = ref({ amount: 0, date: TODAY(), remark: '' })
-const payErr = ref('')
-/** 提交锁：双击/连点只发一次请求，这是客户端的第一道防重（服务端幂等是第二道） */
-const paySubmitting = ref(false)
 
 function startReceive() {
   if (!ownPayments.value.length) {
@@ -128,36 +128,10 @@ function startReceive() {
 function openReceive(p: Payment) {
   pickOpen.value = false
   paying.value = p
-  payForm.value = { amount: n2(p.amount - p.received), date: TODAY(), remark: '' }
-  payErr.value = ''
   payOpen.value = true
+  receiveOpen.value = true
 }
 
-async function submitReceive() {
-  const p = paying.value
-  if (!p || paySubmitting.value) return
-  const rest = n2(p.amount - p.received)
-  const amt = n2(Number(payForm.value.amount) || 0)
-  if (amt <= 0) return (payErr.value = '回款金额要大于 0')
-  if (amt > rest + 0.001) return (payErr.value = `本次最多可收 ${money(rest)}`)
-  paySubmitting.value = true
-  payErr.value = ''
-  try {
-    const r = await paymentService.receive(p.id, amt, payForm.value.date || TODAY())
-    toast.ok(
-      '已登记回款',
-      `${money(r.applied)}${r.settled ? '，该笔已结清' : `，还剩 ${money(r.remaining)} 未收`}`,
-    )
-    payOpen.value = false
-    await load()
-  } catch (e) {
-    // 失败必须让用户看见：旧版把异常吞在 await 后面，界面只会"没反应"
-    payErr.value = e instanceof Error ? e.message : '登记失败，请刷新后重试'
-    await load()
-  } finally {
-    paySubmitting.value = false
-  }
-}
 
 /* ----------------------------- 排回款计划（合同 → 计划） -----------------------------
    合同页原来只能对「已存在的回款计划」登记收款，新建计划得回项目详情里点。
@@ -567,7 +541,7 @@ async function doExport() {
                   {{ p.planDate }}
                 </td>
                 <td class="t-num px-4 py-2.5 text-right text-ink-1">{{ money(p.amount) }}</td>
-                <td class="t-num px-4 py-2.5 text-right" :class="p.received >= p.amount ? 'text-ok' : 'text-warn'">{{ money(p.received) }}<details v-if="p.receipts?.length" class="text-xs"><summary class="cursor-pointer text-accent">到账明细</summary><div v-for="r in p.receipts" :key="r.id">{{ r.legacy ? '历史汇总 ' : '' }}{{ r.date || '待核对' }} {{ money(r.amount) }}</div></details></td>
+                <td class="t-num px-4 py-2.5 text-right" :class="p.received >= p.amount ? 'text-ok' : 'text-warn'">{{ money(p.received) }}<details v-if="p.receipts?.length" class="text-xs"><summary class="cursor-pointer text-accent">到账明细</summary><div v-for="r in p.receipts" :key="r.id" class="flex flex-wrap items-center gap-1.5"><span>{{ r.legacy ? '历史汇总 ' : '' }}{{ r.date || '待核对' }} {{ money(r.amount) }}</span><span v-if="r.method" class="text-ink-4">{{ labelOf(PAYMENT_METHOD, r.method) }}</span><button v-for="fid in r.fileIds ?? []" :key="fid" type="button" class="text-accent underline underline-offset-2" @click="openAttachment(fid)">回单</button><span v-if="r.remark" class="text-ink-4">· {{ r.remark }}</span></div></details></td>
                 <td class="px-4 py-2.5 text-right">
                   <GlassButton v-if="can('contract.receive') && p.received < p.amount" size="sm" variant="secondary" @click.stop="openReceive(p)">登记回款</GlassButton>
                 </td>
@@ -652,35 +626,7 @@ async function doExport() {
       </div>
     </GlassSheet>
 
-    <!-- 登记回款 -->
-    <GlassSheet :open="payOpen" title="登记回款" :subtitle="paying ? `${projName(paying.projectId)} · 计划日 ${paying.planDate}` : ''" @close="payOpen = false">
-      <div v-if="paying" class="space-y-3 px-5 pb-5">
-        <div class="grid grid-cols-3 gap-2 rounded-xl bg-nv-1 px-3 py-2.5 text-center">
-          <div>
-            <p class="text-[12px] text-ink-4">应收</p>
-            <p class="t-num text-[13px] text-ink-1">{{ money(paying.amount) }}</p>
-          </div>
-          <div>
-            <p class="text-[12px] text-ink-4">已收</p>
-            <p class="t-num text-[13px] text-ok">{{ money(paying.received) }}</p>
-          </div>
-          <div>
-            <p class="text-[12px] text-ink-4">剩余</p>
-            <p class="t-num text-[13px] text-warn">{{ money(n2(paying.amount - paying.received)) }}</p>
-          </div>
-        </div>
-        <GlassInput v-model="payForm.amount" type="number" label="本次回款金额" placeholder="可只收一部分" />
-        <GlassInput v-model="payForm.date" type="date" label="到账日期" />
-        <GlassInput v-model="payForm.remark" label="备注" placeholder="选填，如 转账 / 承兑 / 现金" />
-        <p v-if="payErr" class="text-[12px] text-risk">{{ payErr }}</p>
-        <div class="flex items-center gap-2 pt-1">
-          <GlassButton class="flex-1" :disabled="paySubmitting" @click="submitReceive">
-            <Wallet class="h-4 w-4" />{{ paySubmitting ? '提交中…' : '确认登记' }}
-          </GlassButton>
-          <GlassButton variant="ghost" @click="payOpen = false">取消</GlassButton>
-        </div>
-        <p class="text-[12px] text-ink-4">登记后会写进该笔回款计划，并自动重算项目回款进度。</p>
-      </div>
-    </GlassSheet>
+    <!-- 登记回款：统一组件（与项目页一致） -->
+    <ReceivePaymentModal :open="receiveOpen" :payment="paying" @close="receiveOpen = false" @saved="load" />
   </div>
 </template>

@@ -28,6 +28,9 @@ export interface Contract extends BaseEntity {
 
 export type PaymentKind = 'advance' | 'progress' | 'final' | 'warranty' | 'other'
 
+/** 收款方式：只做记录与筛选，不参与金额计算 */
+export type PaymentMethod = 'bank' | 'cash' | 'wechat' | 'alipay' | 'acceptance' | 'other'
+
 export interface Payment extends BaseEntity {
   contractId: string
   projectId: string
@@ -40,7 +43,17 @@ export interface Payment extends BaseEntity {
   planDate: string
   /** 实际收款日 */
   receivedAt?: string
-  receipts?: Array<{ id: string; amount: number; date: string; legacy?: boolean }>
+  receipts?: Array<{
+    id: string
+    amount: number
+    date: string
+    legacy?: boolean
+    /** 收款方式（09 包） */
+    method?: PaymentMethod
+    /** 到账回单附件（ProjectDoc.id，09 包） */
+    fileIds?: string[]
+    remark?: string
+  }>
   invoiceNo?: string
   remark?: string
 }

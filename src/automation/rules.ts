@@ -255,9 +255,12 @@ export async function onDelayApproved(delayId: string): Promise<void> {
 
   const delta = prevEnd ? dayGap(prevEnd, target) : 0
   const phases = shiftPhases(p.phases ?? [], prevEnd, delta)
+  // 基线只写一次：第一次延期前的原计划，之后不再被覆盖（09 包：延期留历史）
+  const baselineEndDate = p.baselineEndDate || prevEnd || ''
   await db.projects.put({
     ...p,
     endDate: target,
+    baselineEndDate,
     phases,
     updatedAt: new Date().toISOString(),
   })

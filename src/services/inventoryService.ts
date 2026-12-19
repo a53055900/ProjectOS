@@ -38,6 +38,7 @@ import {
   type StockDoc,
   type StockDocLine,
 } from '@/models'
+import { reconcileStock } from '@/metrics/stockRecon'
 import { materialService } from './materialService'
 import { stockDocService } from './stockDocService'
 
@@ -187,6 +188,12 @@ export const inventoryService = {
       row.ledger=round(row.ledger+tx.quantity*(Number(internal(r.to))-Number(internal(r.from))))
     }
     return [...groups.values()].filter(r=>r.missing || round(r.stock-r.ledger)!==0)
+  },
+
+  /** 账实对账：档案数 vs 流水结存，带建议动作（05 包） */
+  async reconcile() {
+    const [mats, txs] = await Promise.all([db.materials.toArray(), db.stockTx.toArray()])
+    return reconcileStock(mats as never, txs as never)
   },
 
   async qtyIn(warehouseId: string, materialId: string): Promise<number> {

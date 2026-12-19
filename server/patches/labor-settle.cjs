@@ -42,7 +42,7 @@ function payableCents(rows) {
 function loadRows(db, subcontractorId) {
   return db
     .prepare(
-      `SELECT id, type, amount, "projectId" FROM "labor-entries"
+      `SELECT id, type, amount, "projectId" FROM "laborEntries"
        WHERE "subcontractorId"=? AND COALESCE("voidedAt",'')='' AND COALESCE("deletedAt",'')=''`,
     )
     .all(String(subcontractorId))
@@ -91,7 +91,7 @@ module.exports = async function laborSettle(app) {
         let entity = item.entity
         // PATCH 只改部分字段：和库里的原值合并后再判断动作类型与金额
         if (item.id) {
-          const existing = db.prepare('SELECT * FROM "labor-entries" WHERE id=?').get(item.id) || {}
+          const existing = db.prepare('SELECT * FROM "laborEntries" WHERE id=?').get(item.id) || {}
           entity = { ...existing, ...entity }
         }
         if (entity.type !== '付款') continue
@@ -129,7 +129,7 @@ module.exports = async function laborSettle(app) {
     if (!reason) {
       return reply.code(400).send({ error: { code: 'VOID_REASON_REQUIRED', message: '作废必须填写原因，方便日后对账', requestId: request.id } })
     }
-    const row = db.prepare('SELECT * FROM "labor-entries" WHERE id=?').get(id)
+    const row = db.prepare('SELECT * FROM "laborEntries" WHERE id=?').get(id)
     if (!row) return reply.code(404).send({ error: { code: 'NOT_FOUND', message: '这笔流水不存在', requestId: request.id } })
     if (row.voidedAt) return { data: { id, voidedAt: row.voidedAt, alreadyVoided: true } }
 
@@ -138,7 +138,7 @@ module.exports = async function laborSettle(app) {
     let costReverted = 0
     try {
       db.transaction(() => {
-        db.prepare('UPDATE "labor-entries" SET "voidedAt"=?, "voidedBy"=?, "voidReason"=?, "updatedAt"=? WHERE id=?').run(now, operator, reason, now, id)
+        db.prepare('UPDATE "laborEntries" SET "voidedAt"=?, "voidedBy"=?, "voidReason"=?, "updatedAt"=? WHERE id=?').run(now, operator, reason, now, id)
         if (row.type === '付款') {
           const r = db
             .prepare(`UPDATE costs SET "deletedAt"=?, "updatedAt"=? WHERE "sourceType"='laborEntry' AND "sourceId"=? AND COALESCE("deletedAt",'')=''`)
@@ -153,7 +153,7 @@ module.exports = async function laborSettle(app) {
            VALUES (?,?,?,?,?,?,?,?,?)`,
         ).run(
           auditId,
-          'labor-entries',
+          'laborEntries',
           id,
           'void',
           JSON.stringify({ type: row.type, amount: yuan(cents(row.amount)), projectId: row.projectId || null, voidedAt: null }),

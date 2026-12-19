@@ -52,6 +52,8 @@ export interface Project extends BaseEntity {
   progressMode?: ProgressMode
   startDate: string
   endDate: string
+  /** 首次延期前的原始计划完成日（基线）：延期只改 endDate，这里留原始承诺（09 包） */
+  baselineEndDate?: string
   actualStart?: string
   actualEnd?: string
   /** 合同金额（元） */

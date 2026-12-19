@@ -92,7 +92,7 @@ export const TABLES: TableDef[] = [
       t('name'), t('code'), t('customer'), t('customerId'), t('contractor'), t('ownerId'),
       j('contactIds'), j('memberIds'), t('category'), t('status'), r('progress'),
       r('autoProgress'), r('manualProgress'), t('manualReason'), t('progressMode'),
-      t('startDate'), t('endDate'), t('actualStart'), t('actualEnd'),
+      t('startDate'), t('endDate'), t('baselineEndDate'), t('actualStart'), t('actualEnd'),
       r('contractAmount'), r('paidAmount'), r('budgetCost'), t('address'), t('description'),
       j('phases'), r('hourRate'), j('tags'), t('deletedAt'),
     ],

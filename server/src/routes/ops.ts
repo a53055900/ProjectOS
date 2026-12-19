@@ -168,7 +168,7 @@ export async function registerOpsRoutes(app: FastifyInstance) {
     async (
       req: FastifyRequest<{
         Params: { id: string }
-        Body: { amount?: number; date?: string }
+        Body: { amount?: number; date?: string; method?: string; fileIds?: string[]; remark?: string }
         Headers: Record<string, string | undefined>
       }>,
       rep,
@@ -205,11 +205,23 @@ export async function registerOpsRoutes(app: FastifyInstance) {
 
         const now = new Date().toISOString()
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10) !== date) return fail(400, 'BAD_DATE', '请核对到账日期')
-        const receipts: Array<{id:string; date:string; amount:number; legacy?:boolean}> = JSON.parse(String(cur.receipts || '[]'))
+        // 到账回单：方式与附件跟着这一笔走，不覆盖历史（09 包）
+        const METHODS = new Set(['bank', 'cash', 'wechat', 'alipay', 'acceptance', 'other'])
+        const method = METHODS.has(String(req.body?.method ?? '')) ? String(req.body.method) : ''
+        const fileIds = Array.isArray(req.body?.fileIds)
+          ? req.body.fileIds.filter((x): x is string => typeof x === 'string' && x.length > 0).slice(0, 9)
+          : []
+        const remark = String(req.body?.remark ?? '').slice(0, 200)
+        const receipts: Array<{id:string; date:string; amount:number; legacy?:boolean; method?:string; fileIds?:string[]; remark?:string}> = JSON.parse(String(cur.receipts || '[]'))
         const legacy = round2(received - receipts.reduce((s,r) => s+r.amount,0))
         if (legacy < 0) return fail(409, 'RECONCILE', '回款流水与已收金额不符，请先核对')
         if (legacy > 0) receipts.push({id: randomUUID(), amount:legacy, date:String(cur.receivedAt || ''),legacy:true})
-        receipts.push({id:randomUUID(), amount,date})
+        receipts.push({
+          id: randomUUID(), amount, date,
+          ...(method ? { method } : {}),
+          ...(fileIds.length ? { fileIds } : {}),
+          ...(remark ? { remark } : {}),
+        })
         // 条件累加：即便前置校验被绕过，数据库层也不会写出超额值
         const upd = db
           .prepare(

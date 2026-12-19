@@ -8,10 +8,12 @@ import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassField from '@/components/glass/GlassField.vue'
 import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import GlassModal from '@/components/glass/GlassModal.vue'
+import ReceivePaymentModal from '@/components/contract/ReceivePaymentModal.vue'
+import { openAttachment } from '@/utils/attachment'
 import { contractService, paymentService } from '@/services/contractService'
 import { useToast } from '@/composables/useToast'
 import { useFormValidation, required } from '@/composables/useFormValidation'
-import { CONTRACT_STATUS, PAYMENT_KIND, labelOf } from '@/constants'
+import { CONTRACT_STATUS, PAYMENT_KIND, PAYMENT_METHOD, labelOf } from '@/constants'
 import { money, n2, TODAY } from '@/utils'
 import type { Contract, Payment, Project } from '@/models'
 import { Plus, Trash2 } from '@lucide/vue'
@@ -102,21 +104,14 @@ async function savePay() {
   await load()
 }
 
-const receivingId = ref('')
+/** 登记到账：与合同页共用同一张表单（金额/日期/方式/回单附件），只收一次不写死全额 */
+const receiveTarget = ref<Payment | null>(null)
+const receiveOpen = ref(false)
 
-async function receive(p: Payment) {
-  const rest = n2(p.amount - p.received)
-  if (rest <= 0 || receivingId.value) return
-  receivingId.value = p.id
-  try {
-    const r = await paymentService.receive(p.id, rest)
-    toast.ok('已登记收款', money(r.applied))
-    await load()
-  } catch (e) {
-    toast.err?.('登记失败', e instanceof Error ? e.message : '请刷新后重试')
-  } finally {
-    receivingId.value = ''
-  }
+function openReceive(p: Payment) {
+  if (n2(p.amount - p.received) <= 0) return
+  receiveTarget.value = p
+  receiveOpen.value = true
 }
 
 const totalAmount = () => n2(payments.value.reduce((a, p) => a + p.amount, 0))
@@ -176,7 +171,15 @@ const totalReceived = () => n2(payments.value.reduce((a, p) => a + p.received, 0
           <GlassBadge :label="labelOf(PAYMENT_KIND, p.kind)" size="xs" :dot="false" />
           <span class="t-num text-[12px] text-ink-2">计划 {{ p.planDate }}</span>
           <span class="t-num flex-1 text-right text-[13px] text-ink-1">{{ money(p.received) }} / {{ money(p.amount) }}</span>
-          <GlassButton v-if="p.received < p.amount" size="sm" variant="secondary" @click="receive(p)">登记收款</GlassButton>
+          <details v-if="p.receipts?.length" class="text-[11px] text-ink-3">
+            <summary class="cursor-pointer text-accent">到账 {{ p.receipts.length }} 笔</summary>
+            <div v-for="r in p.receipts" :key="r.id" class="flex flex-wrap items-center gap-1.5">
+              {{ r.legacy ? '历史汇总 ' : '' }}{{ r.date || '待核对' }} {{ money(r.amount) }}
+              <span v-if="r.method" class="text-ink-4">{{ labelOf(PAYMENT_METHOD, r.method) }}</span>
+              <button v-for="fid in r.fileIds ?? []" :key="fid" type="button" class="text-accent underline" @click="openAttachment(fid)">回单</button>
+            </div>
+          </details>
+          <GlassButton v-if="p.received < p.amount" size="sm" variant="secondary" @click="openReceive(p)">登记到账</GlassButton>
           <GlassBadge v-else label="已收讫" tone="ok" size="xs" />
         </li>
       </ul>
@@ -232,5 +235,7 @@ const totalReceived = () => n2(payments.value.reduce((a, p) => a + p.received, 0
         <GlassButton variant="primary" @click="savePay">保存</GlassButton>
       </template>
     </GlassModal>
+
+    <ReceivePaymentModal :open="receiveOpen" :payment="receiveTarget" @close="receiveOpen = false" @saved="load" />
   </div>
 </template>

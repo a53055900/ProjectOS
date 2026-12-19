@@ -12,6 +12,7 @@ import type {
   EmployeeStatus,
   IssueStatus,
   PaymentKind,
+  PaymentMethod,
   PhotoCategory,
   Priority,
   ProjectCategory,
@@ -222,6 +223,15 @@ export const PAYMENT_KIND: Option<PaymentKind>[] = [
   { value: 'final', label: '结算款', color: '#BF5AF2' },
   { value: 'warranty', label: '质保金', color: '#FF9F0A' },
   { value: 'other', label: '其他', color: '#8E8E93' },
+]
+
+export const PAYMENT_METHOD: Option<PaymentMethod>[] = [
+  { value: 'bank', label: '银行转账' },
+  { value: 'cash', label: '现金' },
+  { value: 'wechat', label: '微信' },
+  { value: 'alipay', label: '支付宝' },
+  { value: 'acceptance', label: '承兑/票据' },
+  { value: 'other', label: '其他' },
 ]
 
 export const PURCHASE_STATUS: Option<PurchaseStatus>[] = [

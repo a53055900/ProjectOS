@@ -4,7 +4,7 @@ import { n2, makeCode, uid } from '@/utils'
 import { dispatch } from '@/automation/engine'
 import { dataMode } from '@/data/mode'
 import { apiPost } from '@/data/remote'
-import type { Contract, Payment } from '@/models'
+import type { Contract, Payment, PaymentMethod } from '@/models'
 import { cmpText } from '@/utils/sort'
 
 const ctRepo = createRepository<Contract>(db.contracts, 'ctr')
@@ -71,12 +71,20 @@ export const paymentService = {
    * 现在由服务端在一条事务里做条件累加（received + ? <= amount），
    * 超额直接拒绝，重复提交由幂等键拦掉，项目已付金额同事务回写。
    */
-  async receive(id: string, amount: number, date?: string): Promise<ReceiveResult> {
+  async receive(
+    id: string,
+    amount: number,
+    date?: string,
+    extra?: { method?: PaymentMethod; fileIds?: string[]; remark?: string },
+  ): Promise<ReceiveResult> {
     if (!Number.isFinite(amount) || n2(amount) <= 0) throw new Error('请填写正确的实收金额')
     if (dataMode.value !== 'local') {
       return apiPost<ReceiveResult>(`/payments/${encodeURIComponent(id)}/receive`, {
         amount: n2(amount),
         date: date ?? new Date().toISOString().slice(0, 10),
+        ...(extra?.method ? { method: extra.method } : {}),
+        ...(extra?.fileIds?.length ? { fileIds: extra.fileIds } : {}),
+        ...(extra?.remark ? { remark: extra.remark } : {}),
       })
     }
     // 本地模式（仅测试环境）：保持原语义，供离线单测使用
@@ -89,7 +97,12 @@ export const paymentService = {
     const receipts = [...(cur.receipts ?? [])]
     const legacy = n2(cur.received - receipts.reduce((s, r) => s + r.amount, 0))
     if (legacy > 0) receipts.push({ id: uid('opening'), amount: legacy, date: cur.receivedAt ?? '', legacy: true })
-    receipts.push({ id: uid('receipt'), date: receivedAt, amount: n2(amount) })
+    receipts.push({
+      id: uid('receipt'), date: receivedAt, amount: n2(amount),
+      ...(extra?.method ? { method: extra.method } : {}),
+      ...(extra?.fileIds?.length ? { fileIds: extra.fileIds } : {}),
+      ...(extra?.remark ? { remark: extra.remark } : {}),
+    })
     await payRepo.update(id, {
       receipts,
       received: next,

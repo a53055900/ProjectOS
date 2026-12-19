@@ -183,6 +183,11 @@ async function remove(d: ProjectDelay) {
             当前计划完成日 <b class="t-num text-ink-1">{{ project.endDate || '未设置' }}</b> · 共 {{ summary.count }} 条 ·
             待审批 {{ summary.pending }} · 已批准顺延 {{ summary.approvedDays }} 天
           </p>
+          <p v-if="project.baselineEndDate" class="mt-0.5 text-[12px] text-ink-4">
+            原始基线 <b class="t-num text-ink-2">{{ project.baselineEndDate }}</b> →
+            现计划 <b class="t-num text-ink-2">{{ project.endDate }}</b>
+            （可比对每次延期的「原计划 → 延期至」，过往记录不会被覆盖）
+          </p>
         </div>
         <GlassButton variant="primary" size="sm" @click="openCreate()"><Plus class="h-4 w-4" />申请延期</GlassButton>
       </div>

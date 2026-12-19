@@ -165,4 +165,46 @@ describe('入参校验', () => {
     expect(r.statusCode).toBe(400)
     expect(j(r).error.code).toBe('REFERENCE_INVALID')
   })
+  it('到账回单：方式与附件跟着这一笔到账走，历史条目不被覆盖（09 包）', async () => {
+    const pid = 'p-receipt'
+    const payId = 'pay-receipt'
+    await mkProject(pid)
+    await mkPayment(payId, pid, 1000)
+
+    const first = await app.inject({
+      method: 'POST', url: `/api/v1/payments/${payId}/receive`,
+      payload: { amount: 300, date: '2026-03-01', method: 'bank', fileIds: ['doc-1', 'doc-2'], remark: '工行回单' },
+    })
+    expect(first.statusCode).toBe(200)
+    const r1 = j(first) as unknown as { payment: { receipts: Array<Record<string, unknown>> } }
+    expect(r1.payment.receipts).toHaveLength(1)
+    expect(r1.payment.receipts[0]).toMatchObject({ amount: 300, method: 'bank', fileIds: ['doc-1', 'doc-2'], remark: '工行回单' })
+
+    const second = await app.inject({
+      method: 'POST', url: `/api/v1/payments/${payId}/receive`,
+      payload: { amount: 200, date: '2026-03-02', method: 'cash' },
+    })
+    const r2 = j(second) as unknown as { payment: { receipts: Array<Record<string, unknown>> } }
+    expect(r2.payment.receipts).toHaveLength(2)
+    // 第二笔没有附件，但不影响第一笔的附件
+    expect(r2.payment.receipts[0].fileIds).toEqual(['doc-1', 'doc-2'])
+    expect(r2.payment.receipts[1]).toMatchObject({ amount: 200, method: 'cash' })
+    expect(r2.payment.receipts[1].fileIds).toBeUndefined()
+  })
+
+  it('到账回单：非法方式被忽略，附件超出 9 个被截断', async () => {
+    const pid = 'p-receipt2'
+    const payId = 'pay-receipt2'
+    await mkProject(pid)
+    await mkPayment(payId, pid, 500)
+    const r = await app.inject({
+      method: 'POST', url: `/api/v1/payments/${payId}/receive`,
+      payload: { amount: 100, method: 'bitcoin', fileIds: Array.from({ length: 12 }, (_, i) => `f-${i}`) },
+    })
+    expect(r.statusCode).toBe(200)
+    const body = j(r) as unknown as { payment: { receipts: Array<Record<string, unknown>> } }
+    const last = body.payment.receipts.at(-1)!
+    expect(last.method).toBeUndefined()
+    expect((last.fileIds as string[]).length).toBe(9)
+  })
 })
