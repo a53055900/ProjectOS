@@ -7,7 +7,22 @@
  */
 import { createRequire } from 'node:module'
 
-const require = createRequire(import.meta.url)
+/**
+ * 取一个 require：
+ *  - 开发/测试（ESM，tsx/vitest）走 createRequire(import.meta.url)
+ *  - 生产（esbuild 打成 cjs）没有 import.meta.url，直接用 CJS 的 require
+ * 早先写死 createRequire(import.meta.url)，打包成 cjs 后 import.meta 变成空对象，
+ * createRequire(undefined) 直接抛 ERR_INVALID_ARG_VALUE，整个服务起不来。
+ */
+const load: NodeRequire = (() => {
+  try {
+    const r = createRequire(import.meta.url)
+    if (typeof r === 'function') return r
+  } catch {
+    /* cjs 产物里 import.meta.url 不存在，落到下面 */
+  }
+  return require
+})()
 
 /** 懒加载：只有真的遇到图片时才把 wasm 解码器读进来 */
 let heicDecode: ((o: { buffer: Buffer }) => Promise<{ width: number; height: number; data: Uint8ClampedArray }>) | null = null
@@ -17,8 +32,8 @@ let jpegLib: {
 } | null = null
 
 function libs() {
-  if (!heicDecode) heicDecode = require('heic-decode')
-  if (!jpegLib) jpegLib = require('jpeg-js')
+  if (!heicDecode) heicDecode = load('heic-decode')
+  if (!jpegLib) jpegLib = load('jpeg-js')
   return { heicDecode: heicDecode!, jpegLib: jpegLib! }
 }
 
