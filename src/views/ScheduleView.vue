@@ -288,11 +288,11 @@ function goProject(id: string) {
         class="min-w-[140px] flex-1 sm:max-w-[260px]"
         @update:model-value="(v) => { projectFilter = v as string; void nextTick(() => scrollToFocus('auto')) }"
       />
-      <GlassSegmented :model-value="zoom" :options="ZOOM_OPTS" size="sm" @update:model-value="(v) => setZoom(v as 'day' | 'week' | 'month')" />
-      <GlassButton size="sm" variant="ghost" title="今天" @click="scrollToToday">
+      <GlassSegmented :model-value="zoom" :options="ZOOM_OPTS" size="sm" class="hidden sm:inline-flex" @update:model-value="(v) => setZoom(v as 'day' | 'week' | 'month')" />
+      <GlassButton size="sm" variant="ghost" title="今天" class="hidden sm:inline-flex" @click="scrollToToday">
         <CalendarClock class="h-3.5 w-3.5" />今天
       </GlassButton>
-      <GlassButton size="sm" variant="ghost" title="跳到任务最多的一屏" @click="scrollToFocus()">
+      <GlassButton size="sm" variant="ghost" title="跳到任务最多的一屏" class="hidden sm:inline-flex" @click="scrollToFocus()">
         <Crosshair class="h-3.5 w-3.5" />定位任务
       </GlassButton>
       <span class="ml-auto hidden items-center gap-1 text-[12px] text-ink-3 sm:flex">
@@ -304,14 +304,42 @@ function goProject(id: string) {
     <!-- 甘特主体 -->
     <div
       v-if="!loading && model.barCount && !visibleBars"
-      class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-warn/10 px-3 py-2 text-[12px] text-ink-2"
+      class="mb-2 hidden flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-warn/10 px-3 py-2 text-[12px] text-ink-2 sm:flex"
     >
       <AlertTriangle class="h-3.5 w-3.5 text-warn" />
       <span>这一屏没有任务条——{{ hiddenBars }} 条排期在别的时间段。</span>
       <button type="button" class="underline underline-offset-2" @click="scrollToFocus()">跳到任务最多的一屏</button>
       <button type="button" class="underline underline-offset-2" @click="scrollToToday">回到今天</button>
     </div>
-    <GlassCard padding="none" class="overflow-hidden">
+    <!-- 手机：甘特在 390 宽只能横拖看半行，先给按项目分组的任务清单，甘特留给桌面 -->
+    <GlassCard padding="md" class="sm:hidden">
+      <p class="mb-2 text-[12px] text-ink-4">按项目分组的任务排期；要看时间条请在电脑上打开，手机横屏也能拖</p>
+      <div v-for="g in model.groups" :key="'m-' + g.projectId" class="border-t border-glass-line/60 py-2 first:border-t-0 first:pt-0">
+        <button type="button" class="flex w-full items-center justify-between gap-2 py-1 text-left" @click="goProject(g.projectId)">
+          <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-ink-1">{{ g.projectName }}</span>
+          <span class="shrink-0 text-[12px] text-ink-4">{{ g.bars.length }} 条</span>
+        </button>
+        <div v-for="b in g.bars" :key="'mb-' + b.id" class="mt-1.5 rounded-[12px] bg-nv-1 px-3 py-2">
+          <div class="flex items-start justify-between gap-2">
+            <p class="min-w-0 flex-1 truncate text-[12px] text-ink-1">{{ b.name }}</p>
+            <GlassBadge
+              :label="b.overdue ? '逾期' : (STATUS_TEXT[b.status] ?? '排期中')"
+              size="xs"
+              :tone="b.overdue ? 'risk' : b.status === 'done' ? 'ok' : 'accent'"
+            />
+          </div>
+          <p class="mt-1 text-[12px] text-ink-4">
+            {{ b.start }} → {{ b.end }} · {{ b.spanDays }} 天 · {{ b.ownerName || '未指派' }}
+          </p>
+          <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-nv-4/40">
+            <span class="block h-full rounded-full bg-accent" :style="{ width: `${b.progress}%` }" />
+          </div>
+        </div>
+      </div>
+      <p v-if="!model.groups.length" class="py-6 text-center text-[12px] text-ink-4">还没有排期任务</p>
+    </GlassCard>
+
+    <GlassCard padding="none" class="hidden overflow-hidden sm:block">
       <div ref="scrollEl" class="gantt-scroll" :style="{ '--dw': dayWidth + 'px' }" @scroll.passive="recountVisible">
         <div class="gantt-inner" :style="{ width: `calc(var(--left-w) + ${totalWidth}px)` }">
           <!-- 表头 -->

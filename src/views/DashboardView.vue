@@ -11,7 +11,10 @@ import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import GlassSkeleton from '@/components/glass/GlassSkeleton.vue'
 import GlassAvatar from '@/components/glass/GlassAvatar.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
-import EChart from '@/components/charts/EChart.vue'
+import { defineAsyncComponent } from 'vue'
+/** 图表组件异步化：只有图表区进入视口才去拉 echarts 那一大块 */
+const EChart = defineAsyncComponent(() => import('@/components/charts/EChart.vue'))
+import { useInView } from '@/composables/useInView'
 import ReceivablesCard from '@/components/dashboard/ReceivablesCard.vue'
 import { useAppStore } from '@/stores/app'
 import { usePermission } from '@/composables/usePermission'
@@ -288,6 +291,9 @@ function jumpTab(id: string) {
 }
 
 const chartTheme = useChartTheme()
+
+/* 图表区在首屏以下：滚动到附近才挂载 EChart，echarts 大块不再压首屏 */
+const { target: chartBox, ready: chartReady } = useInView({ rootMargin: '240px', fallbackMs: 2500 })
 
 const trendOption = computed(() => {
   const trend = data.value?.trend ?? []
@@ -723,10 +729,11 @@ watch(() => app.settings.currentProjectId, () => { retry() })
       </section>
 
       <!-- 3. 图表 + 待办 + 日报 -->
-      <section id="sec-ops" class="mt-3 grid scroll-mt-4 gap-3">
+      <section id="sec-ops" ref="chartBox" class="mt-3 grid scroll-mt-4 gap-3">
         <div class="grid gap-3 sm:grid-cols-[1.35fr_1fr]">
           <GlassCard variant="solid" title="近 14 天工时趋势" subtitle="全项目人工投入（小时）">
-            <EChart :option="trendOption" :height="196" />
+            <EChart v-if="chartReady" :option="trendOption" :height="196" />
+            <div v-else class="h-[196px] animate-pulse rounded-[12px] bg-nv-1" />
           </GlassCard>
           <GlassCard variant="solid" title="Top 5 项目进度">
             <div class="flex flex-col gap-2 py-1">
@@ -741,11 +748,13 @@ watch(() => app.settings.currentProjectId, () => { retry() })
 
         <div v-if="canView('cost') || canView('contract')" class="grid gap-3 sm:grid-cols-[1.35fr_1fr]">
           <GlassCard variant="solid" title="回款：计划 vs 实收" subtitle="近 6 个月，看钱有没有按计划回来">
-            <EChart v-if="paymentHasData" :option="paymentOption" :height="196" />
+            <EChart v-if="chartReady && paymentHasData" :option="paymentOption" :height="196" />
+            <div v-else-if="!chartReady && paymentHasData" class="h-[196px] animate-pulse rounded-[12px] bg-nv-1" />
             <GlassEmpty v-else compact text="近 6 个月没有回款计划或实收记录" />
           </GlassCard>
           <GlassCard variant="solid" title="项目毛利率 TOP5" subtitle="合同额 − 已录成本">
-            <EChart v-if="marginRows.length" :option="marginOption" :height="196" />
+            <EChart v-if="chartReady && marginRows.length" :option="marginOption" :height="196" />
+            <div v-else-if="!chartReady && marginRows.length" class="h-[196px] animate-pulse rounded-[12px] bg-nv-1" />
             <GlassEmpty v-else compact text="暂无项目毛利数据" />
           </GlassCard>
         </div>
