@@ -1,21 +1,22 @@
 <script setup lang="ts">
 /** 全局确认弹窗宿主：挂在主布局一次，页面里用 confirmAction() 唤起 */
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, watch } from 'vue'
 import GlassModal from '@/components/glass/GlassModal.vue'
 import GlassButton from '@/components/glass/GlassButton.vue'
 import { answerConfirm, confirmState } from '@/composables/useConfirm'
 
-const cancelBtn = ref<InstanceType<typeof GlassButton> | null>(null)
-const confirmBtn = ref<InstanceType<typeof GlassButton> | null>(null)
-
-/** 危险动作默认焦点给「取消」，避免一个回车就把数据删了 */
+/**
+ * 危险动作默认焦点给「取消」，避免一个回车就把数据删了。
+ * 用 data-role 找 DOM 而不是组件 ref：GlassButton 是多根组件，$el 拿不到按钮本体。
+ */
 watch(
   () => confirmState.open,
   async (v) => {
     if (!v) return
     await nextTick()
-    const el = (confirmState.tone === 'danger' ? cancelBtn.value : confirmBtn.value)?.$el as HTMLElement | undefined
-    el?.focus?.()
+    const sel = confirmState.tone === 'danger' ? '.cf-cancel' : '.cf-ok'
+    // GlassModal 会 Teleport 到 body，直接全局找这两个 data-role 即可（同一时刻只有一个确认框）
+    ;(document.querySelector(sel) as HTMLElement | null)?.focus()
   },
 )
 </script>
@@ -36,11 +37,11 @@ watch(
     </ul>
     <p v-if="confirmState.tone === 'danger'" class="mt-3 text-[12px] text-risk">这一步不可撤销，确认前请核对上面的对象。</p>
     <template #footer>
-      <GlassButton ref="cancelBtn" variant="secondary" size="md" @click="answerConfirm(false)">
+      <GlassButton class="cf-cancel" variant="secondary" size="md" @click="answerConfirm(false)">
         {{ confirmState.cancelText }}
       </GlassButton>
       <GlassButton
-        ref="confirmBtn"
+        class="cf-ok"
         :variant="confirmState.tone === 'danger' ? 'danger' : 'primary'"
         size="md"
         @click="answerConfirm(true)"
