@@ -195,3 +195,25 @@ body.sheet-open .app-shell {
     transition-duration: 1ms !important;
   }
 }
+
+/* ============================================================
+   交错入场（r219）
+   参考 animate.css 的 fadeInUp 尺度：位移 8–12px、300ms 上下、ease-out；
+   但时长与延迟用本系统 token，且列表条数多时靠 --i 自然错开、不做长排队。
+   用途：Hero 待办、指标带、卡片列表 —— 只在数据首次落地时挂一次 class。
+   ============================================================ */
+@keyframes m-rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+.m-stagger > * {
+  animation: m-rise-in 320ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 34ms);
+}
+/* 容器标题不参与交错，否则「今天要处理」会跟着往下掉一次 */
+.m-stagger > header { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-stagger > * { animation: none !important; }
+}

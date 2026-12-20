@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 工作台：回答"今天该关注什么"的第一屏 */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ProjectSwitcher from '@/components/common/ProjectSwitcher.vue'
@@ -15,6 +15,8 @@ import { defineAsyncComponent } from 'vue'
 /** 图表组件异步化：只有图表区进入视口才去拉 echarts 那一大块 */
 const EChart = defineAsyncComponent(() => import('@/components/charts/EChart.vue'))
 import { useInView } from '@/composables/useInView'
+import CountUp from '@/components/glass/CountUp.vue'
+import { tweenNumber } from '@/utils/motion'
 import ReceivablesCard from '@/components/dashboard/ReceivablesCard.vue'
 import { useAppStore } from '@/stores/app'
 import { usePermission } from '@/composables/usePermission'
@@ -222,20 +224,36 @@ const todayCards = computed(() => {
 })
 
 /* ---------- Hero：一屏一个主角 ---------- */
-/** 进度环用 conic-gradient 画：为画一个圈引图表库不划算 */
-const ringStyle = computed(() => {
-  const p = Math.max(0, Math.min(100, project.value?.progress ?? 0))
-  return { background: `conic-gradient(var(--color-accent) ${p * 3.6}deg, var(--color-nv-3) 0deg)` }
-})
+/** 进度环用 conic-gradient 画：为画一个圈引图表库不划算。
+ *  r219：环的度数走 rAF 插值（anime outExpo），数字与弧线同一条曲线，不会一个跳一个滑。 */
+const ringPct = ref(0)
+let stopRing: (() => void) | null = null
+const ringTarget = computed(() => Math.max(0, Math.min(100, project.value?.progress ?? 0)))
+watch(
+  ringTarget,
+  (to) => {
+    stopRing?.()
+    stopRing = tweenNumber(to, {
+      from: ringPct.value,
+      duration: 760,
+      onUpdate: (n) => {
+        ringPct.value = n
+      },
+    })
+  },
+  { immediate: true },
+)
+onUnmounted(() => stopRing?.())
+const ringStyle = computed(() => ({ background: `conic-gradient(var(--color-accent) ${ringPct.value * 3.6}deg, var(--color-nv-3) 0deg)` }))
 
 /** Hero 里只放三笔钱：合同额、已回款、未收 —— 这三笔决定一个项目算不算赚钱 */
 const heroMoney = computed(() => {
   const f = data.value?.finance
   if (!f) return []
   return [
-    { label: '合同额', value: money(f.contract, true), cls: 'text-ink-1' },
-    { label: '已回款', value: money(f.received, true), cls: 'text-ink-1' },
-    { label: '未收', value: money(f.receivable, true), cls: 'text-warn' },
+    { label: '合同额', raw: f.contract, value: money(f.contract, true), cls: 'text-ink-1' },
+    { label: '已回款', raw: f.received, value: money(f.received, true), cls: 'text-ink-1' },
+    { label: '未收', raw: f.receivable, value: money(f.receivable, true), cls: 'text-warn' },
   ]
 })
 
@@ -437,7 +455,7 @@ watch(() => app.settings.currentProjectId, () => { retry() })
           <div class="hero-figures">
             <div class="hero-ring" :style="ringStyle" :aria-label="`总进度 ${project?.progress ?? 0}%`">
               <span class="hero-ring-in">
-                <b class="t-num">{{ Math.round(project?.progress ?? 0) }}</b><i>%</i>
+                <b class="t-num">{{ Math.round(ringPct) }}</b><i>%</i>
               </span>
             </div>
             <div v-if="showMoney" class="hero-money">
@@ -449,7 +467,7 @@ watch(() => app.settings.currentProjectId, () => { retry() })
                 @click="router.push('/contracts')"
               >
                 <span class="t-label">{{ m.label }}</span>
-                <strong class="t-num" :class="m.cls">{{ m.value }}</strong>
+                <strong :class="m.cls"><CountUp :value="m.raw" :format="(v) => money(v, true)" :duration="720" /></strong>
               </button>
             </div>
             <div v-else class="hero-money">
@@ -503,12 +521,19 @@ watch(() => app.settings.currentProjectId, () => { retry() })
           </div>
         </div>
 
-        <aside class="surface hero-side">
+        <aside class="surface hero-side m-stagger">
           <header class="hero-side-head">
             <strong>今天要处理</strong>
             <button v-if="canView('todo')" type="button" @click="router.push('/todos')">全部 {{ todos.length }} →</button>
           </header>
-          <button v-for="t in heroTasks" :key="t.key" type="button" class="hero-task" @click="router.push(t.to)">
+          <button
+            v-for="(t, i) in heroTasks"
+            :key="t.key"
+            type="button"
+            class="hero-task"
+            :style="{ '--i': i }"
+            @click="router.push(t.to)"
+          >
             <i class="hero-dot" :class="'is-' + t.tone" />
             <span class="min-w-0 flex-1 text-left">
               <b class="block truncate">{{ t.title }}</b>
@@ -521,8 +546,8 @@ watch(() => app.settings.currentProjectId, () => { retry() })
       </section>
 
       <!-- 公司级指标带：一行数字，取代原来的 4 张等权卡片 -->
-      <div class="company-line">
-        <button v-for="c in companyLine" :key="c.label" type="button" @click="router.push(c.to)">
+      <div class="company-line m-stagger">
+        <button v-for="(c, i) in companyLine" :key="c.label" type="button" :style="{ '--i': i }" @click="router.push(c.to)">
           <span class="t-label">{{ c.label }}</span>
           <strong class="t-num">{{ c.value }}<i v-if="c.unit">{{ c.unit }}</i></strong>
         </button>

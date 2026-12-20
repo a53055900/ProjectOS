@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@lucide/vue": "^1.38.0",
+    "animejs": "^4.5.0",
     "dayjs": "^1.11.13",
     "dexie": "^4.0.10",
     "dxf-parser": "^1.1.2",

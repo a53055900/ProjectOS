@@ -50,6 +50,7 @@ export default defineConfig({
           if (id.includes('/echarts/') || id.includes('zrender')) return 'echarts'
           if (id.includes('/xlsx/')) return 'xlsx'
           if (id.includes('jszip')) return 'jszip'
+          if (id.includes('/animejs/')) return 'anime'
           if (/node_modules\/(vue|@vue|vue-router|pinia|dexie)\//.test(id)) return 'vendor'
           return
         },
