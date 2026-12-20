@@ -43,6 +43,8 @@ const route = useRoute()
 
 const docs = ref<ProjectDoc[]>([])
 const loading = ref(true)
+/** 加载失败要说清是失败，不能落成「没有资料」 */
+const loadError = ref('')
 const keyword = ref('')
 const cat = ref<DocCategory | 'all'>('all')
 const sel = ref<string>(app.settings.currentProjectId ?? '')
@@ -86,12 +88,16 @@ function colorFor(d: ProjectDoc) {
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const all = await db.docs.toArray()
     const list = pid.value ? all.filter((d) => d.projectId === pid.value) : all
     docs.value = list.sort((a, b) => cmpText(b.uploadedAt, a.uploadedAt))
   } catch (e) {
-    err('资料加载失败：' + (e instanceof Error ? e.message : String(e)))
+    // 失败时清空列表：留着上一次的结果会被当成「当前项目真的没资料」
+    docs.value = []
+    loadError.value = e instanceof Error ? e.message : String(e)
+    err('资料加载失败：' + loadError.value)
   } finally {
     loading.value = false
   }
@@ -184,7 +190,22 @@ async function submitUpload() {
       </div>
     </GlassCard>
 
-    <GlassEmpty v-if="!filtered.length && !loading" text="没有资料" hint="调整筛选项或上传资料" />
+    <GlassEmpty v-if="loading && !docs.length" text="正在读资料…" hint="稍等一下，别急着刷新" />
+    <GlassEmpty v-else-if="loadError" :text="`资料没读出来：${loadError}`">
+      <GlassButton size="sm" variant="ghost" @click="load">重试</GlassButton>
+    </GlassEmpty>
+    <GlassEmpty
+      v-else-if="!filtered.length && !loading && docs.length"
+      text="这几个条件没筛到资料"
+      hint="清掉关键词或换成「全部分类」再看看"
+    >
+      <GlassButton size="sm" variant="ghost" @click="keyword = ''; cat = 'all'">清除筛选</GlassButton>
+    </GlassEmpty>
+    <GlassEmpty
+      v-else-if="!filtered.length && !loading"
+      text="这个项目还没有资料"
+      hint="上传图纸、合同、验收单都在这里归档"
+    />
 
     <div v-else class="grid gap-2.5">
       <div

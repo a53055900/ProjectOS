@@ -76,12 +76,30 @@ function parse(json?: string | null): Record<string, unknown> | null {
   }
 }
 
-/** after 里的业务字段（不含路由/状态这些技术字段） */
-const TECH = new Set(['path', 'status', 'ip', 'ops'])
+/** after/before 里的技术字段：不是业务变更，列表里不展示 */
+const TECH = new Set(['path', 'status', 'ip', 'ops', 'requestId', 'workspace', 'workspaceId', 'duration', 'ts', 'at', 'ua', 'role', 'userId', 'method', 'url'])
+/** 只出现在包装形态里的字段（{path,status,ip,data}） */
+const WRAP = new Set(['path', 'status', 'ip', 'ops', 'data', 'requestId', 'duration', 'ts', 'at', 'ua', 'method', 'url'])
+
+/**
+ * 取一条留痕的业务字段。
+ * 服务端两种写法并存：
+ *  1) 包装形态 {path,status,ip,data:{...}}（通用 CRUD 钩子）
+ *  2) 扁平形态 {code:"RK-…",note:"…"} 或 {toWhere:"MAIN",fromWhere:"SUPPLIER"}（补单、补仓位这类定制写入）
+ * 旧实现只认 data，于是扁平记录整列显示「—」，看着像没记下改了什么。
+ */
 function fieldsOf(log: AuditLog): Record<string, unknown> {
   const a = parse(log.after) || {}
-  const data = (a.data as Record<string, unknown>) || {}
-  return Object.fromEntries(Object.entries(data).filter(([k]) => !TECH.has(k)))
+  const wrapped = a.data && typeof a.data === 'object' && !Array.isArray(a.data)
+  const src = (wrapped ? a.data : a) as Record<string, unknown>
+  const skip: Set<string> = wrapped ? TECH : new Set([...TECH, ...WRAP])
+  return Object.fromEntries(Object.entries(src).filter(([k, v]) => !skip.has(k) && v !== undefined))
+}
+
+/** before 也按同一口径取，避免「改前」永远是空 */
+function beforeOf(log: AuditLog): Record<string, unknown> {
+  const b = parse(log.before) || {}
+  return Object.fromEntries(Object.entries(b).filter(([k]) => !WRAP.has(k)))
 }
 
 const EXTRA_LABELS: Record<string, string> = {
@@ -93,6 +111,12 @@ const EXTRA_LABELS: Record<string, string> = {
   laborEntries: '分包流水',
   material: '物料',
   stockDocs: '库存单据',
+  stockTx: '库存流水',
+  // 早期补单脚本把 entity 拼成了 stockDocks，审计只增不改，只能在这里认回来
+  stockDocks: '库存单据（历史拼写）',
+  quotes: '报价单',
+  rateItems: '计件标准',
+  tasks: '施工任务',
 }
 const entityLabel = (e: string) => EXTRA_LABELS[e] || (TABLE_LABELS as Record<string, string>)[e] || e
 
@@ -206,6 +230,9 @@ const FIELD_LABELS: Record<string, string> = {
   customerName: '客户', address: '地址', phone: '电话', content: '内容',
   size: '大小', mime: '类型', fileName: '文件名', fileId: '附件', attachmentIds: '附件',
   photoIds: '照片', memberIds: '成员', tags: '标签', category: '分类',
+  toWhere: '入到仓位', fromWhere: '从哪出仓', voidedAt: '作废时间', voidReason: '作废原因',
+  supplierName: '供应商', docCode: '单据号', docId: '单据', materialId: '物料', warehouse: '仓库',
+  actualEndDate: '实际完成', baselineEndDate: '原计划结束', deletedAt: '删除时间', operator: '经办人',
 }
 const fieldLabel = (k: string) => FIELD_LABELS[k] || k
 
@@ -233,7 +260,7 @@ const changeText = (log: AuditLog, n = 3) => {
 }
 
 function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
-  const before = parse(log.before) || {}
+  const before = beforeOf(log)
   const after = fieldsOf(log)
   return Object.keys(after).map((k) => ({
     key: k,
@@ -328,8 +355,8 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
                 {{ entityLabel(l.entity) }}
                 <span v-if="idText(l.entityId)" class="text-[11px] text-ink-4">· {{ idText(l.entityId).slice(0, 14) }}</span>
               </td>
-              <td class="px-3 py-3">
-                <span class="line-clamp-1 text-ink-2">
+              <td class="max-w-[460px] px-3 py-3">
+                <span class="line-clamp-2 break-words text-ink-2">
                   {{ changeText(l).text }}
                   <span v-if="changeText(l).more" class="text-ink-4">+{{ changeText(l).more }}</span>
                 </span>

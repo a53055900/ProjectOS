@@ -278,6 +278,11 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/SettingsView.vue'),
         meta: { title: '系统设置', perm: 'settings' },
       },
+      // 常见手写地址的别名：/dashboard、/settlements 这类口误不再落到 404
+      { path: 'dashboard', redirect: '/' },
+      { path: 'home', redirect: '/' },
+      { path: 'settlements', redirect: '/settlement' },
+      { path: 'inventories', redirect: '/inventory' },
       // 未知地址不再静默回首页：给一个能看懂、能回去的 404 页
       {
         path: ':pathMatch(.*)*',

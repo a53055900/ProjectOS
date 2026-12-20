@@ -14,6 +14,7 @@ import { useAppStore } from '@/stores/app'
 import { useLookups } from '@/composables/useLookups'
 import { projectService } from '@/services/projectService'
 import { useToast } from '@/composables/useToast'
+import { confirmAction } from '@/composables/useConfirm'
 import { useShortcuts } from '@/composables/useShortcuts'
 import { PROJECT_STATUS, type Option } from '@/constants'
 import { clamp, fmtDate, money } from '@/utils'
@@ -133,7 +134,13 @@ async function recalcNow() {
 
 async function archiveProject() {
   if (!project.value) return
-  if (!confirm(`确认归档「${project.value.name}」？数据保留可查，不再计入活动项目与经营统计，之后可随时取消归档。`)) return
+  const go = await confirmAction({
+    title: `归档「${project.value.name}」`,
+    message: '归档后数据保留可查，但不再计入活动项目与经营统计；之后可随时取消归档。',
+    items: ['项目仓必须清零（余料先退回大库）才能归档', '归档后项目内的写操作会被拒绝'],
+    confirmText: '归档',
+  })
+  if (!go) return
   try {
     await projectService.archiveProject(project.value.id)
     toast.ok('项目已归档', '可在「项目管理 › 已归档」里取消归档')
@@ -160,7 +167,14 @@ async function unarchiveProject() {
 /** 彻底从列表移走（软删，可在回收站恢复）：和归档分开，避免「归档=删除」的混淆 */
 async function moveToTrash() {
   if (!project.value) return
-  if (!confirm(`把「${project.value.name}」移到回收站？列表里将看不到它，可在「项目管理 › 回收站」恢复。`)) return
+  const go = await confirmAction({
+    title: `移到回收站：${project.value.name}`,
+    message: '项目会从列表里消失，可在「项目管理 › 回收站」恢复。',
+    items: ['关联任务、合同、成本、单据会一起隐去，恢复时一并回来', '回收站里的项目不计入任何统计'],
+    tone: 'danger',
+    confirmText: '移到回收站',
+  })
+  if (!go) return
   try {
     await projectService.removeProject(project.value.id)
     toast.ok('已移到回收站')

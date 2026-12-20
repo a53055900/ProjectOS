@@ -18,7 +18,7 @@ import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import { db } from '@/database'
 import { buildSchedule, detectResourceConflicts, conflictSummary } from '@/services/scheduleService'
 import type { Employee, Project, Task } from '@/models'
-import { AlertTriangle, CalendarClock, ChevronRight, RefreshCw, Users } from '@lucide/vue'
+import { AlertTriangle, CalendarClock, ChevronRight, Crosshair, RefreshCw, Users } from '@lucide/vue'
 
 const router = useRouter()
 
@@ -57,28 +57,71 @@ async function load() {
   scrollToFocus('auto')
 }
 
+/** 视口能装下多少天（扣掉左侧任务列） */
+function visibleDays(): number {
+  const el = scrollEl.value
+  if (!el) return 20
+  const leftW = parseFloat(getComputedStyle(el).getPropertyValue('--left-w')) || 208
+  return Math.max(6, (el.clientWidth - leftW) / dayWidth.value)
+}
+
 /**
- * 打开时该停在哪：
- * - 今天附近真的有活在排 → 停在今天
- * - 今天的排期是空的（任务都在过去或都在明年）→ 停在最早的未完成任务
- * 否则一打开就是一片空白，用户会以为甘特图画崩了。
+ * 打开时该停在哪：选「视口里能看见最多任务条」的那一屏。
+ * 之前的写法只要今天落在最早~最晚之间就停今天，于是任务全在 8–11 月、
+ * 今天 12 月时，一打开右侧一片空白，用户会以为甘特图画崩了。
+ * 现在按可见条数打分：条数多者优先，同样多则离今天近者优先。
  */
 const focusOffset = computed(() => {
   const all = model.value.groups.flatMap((g) => g.bars)
-  if (!all.length) return todayOffset.value
-  const active = all.filter((b) => b.status !== 'done' && b.status !== 'canceled')
-  const pool = active.length ? active : all
-  const earliest = Math.min(...pool.map((b) => b.offsetDays))
-  const latest = Math.max(...pool.map((b) => b.offsetDays + b.spanDays))
   const t = todayOffset.value
-  return t >= earliest - 3 && t <= latest + 3 ? t : earliest
+  if (!all.length) return t
+  const span = visibleDays()
+  const candidates = [t, ...new Set(all.map((b) => Math.max(0, b.offsetDays - 1)))]
+  let best = t
+  let bestScore = -Infinity
+  for (const c of candidates) {
+    const from = Math.max(0, c)
+    const to = from + span
+    const n = all.filter((b) => b.offsetDays < to && b.offsetDays + b.spanDays > from).length
+    const score = n * 1000 - Math.abs(c - t)
+    if (score > bestScore) {
+      bestScore = score
+      best = c
+    }
+  }
+  return best
 })
+
+/** 视口里现在真正看得到几条（用于「这里没条」的提示） */
+const visibleBars = ref(0)
+function recountVisible() {
+  const el = scrollEl.value
+  if (!el) return
+  const leftW = parseFloat(getComputedStyle(el).getPropertyValue('--left-w')) || 208
+  const startDay = (el.scrollLeft + leftW) / dayWidth.value
+  const endDay = startDay + (el.clientWidth - leftW) / dayWidth.value
+  visibleBars.value = model.value.groups
+    .flatMap((g) => g.bars)
+    .filter((b) => b.offsetDays < endDay && b.offsetDays + b.spanDays > startDay).length
+}
+const hiddenBars = computed(() => Math.max(0, model.value.barCount - visibleBars.value))
 
 function scrollToFocus(behavior: 'auto' | 'smooth' = 'smooth') {
   const el = scrollEl.value
   if (!el) return
-  const target = Math.max(0, focusOffset.value * dayWidth.value - el.clientWidth * 0.12)
+  const leftW = parseFloat(getComputedStyle(el).getPropertyValue('--left-w')) || 208
+  const target = Math.max(0, focusOffset.value * dayWidth.value - leftW * 0.15)
   el.scrollTo({ left: target, behavior })
+  requestAnimationFrame(recountVisible)
+}
+
+/** 「今天」独立成按钮：停今天但今天没活时也要让人知道往前翻 */
+function scrollToToday() {
+  const el = scrollEl.value
+  if (!el) return
+  const leftW = parseFloat(getComputedStyle(el).getPropertyValue('--left-w')) || 208
+  el.scrollTo({ left: Math.max(0, todayOffset.value * dayWidth.value - leftW), behavior: 'smooth' })
+  requestAnimationFrame(recountVisible)
 }
 
 /** 视口变了（手机横竖屏、窗口拉伸）时保持"眼前那一屏"不跳走 */
@@ -88,7 +131,14 @@ function onResize() {
   const keep = el.scrollLeft
   requestAnimationFrame(() => {
     if (scrollEl.value) scrollEl.value.scrollLeft = keep
+    recountVisible()
   })
+}
+
+/** 切换缩放档位：按新日宽重算，重新落在有任务的那一屏 */
+function setZoom(v: 'day' | 'week' | 'month') {
+  zoom.value = v
+  void nextTick(() => scrollToFocus('auto'))
 }
 
 onMounted(() => {
@@ -121,6 +171,12 @@ const conflictBarIds = computed(() => {
 })
 
 const totalWidth = computed(() => model.value.totalDays * dayWidth.value)
+/** 行内日期：只排了开始日（没有截止日）的老任务，条只有一天宽，得说清楚是没填而不是没画 */
+function spanText(b: { start: string; end: string; spanDays: number }): string {
+  const s = b.start.slice(5)
+  if (b.start === b.end) return `${s} 起 · 未排结束日`
+  return `${s} → ${b.end.slice(5)}（${b.spanDays}天）`
+}
 const todayOffset = computed(() => dayjs(today).diff(dayjs(model.value.from), 'day'))
 const todayLeft = computed(() => todayOffset.value * dayWidth.value + dayWidth.value / 2)
 
@@ -230,11 +286,14 @@ function goProject(id: string) {
         :width="340"
         searchable
         class="min-w-[140px] flex-1 sm:max-w-[260px]"
-        @update:model-value="(v) => (projectFilter = v as string)"
+        @update:model-value="(v) => { projectFilter = v as string; void nextTick(() => scrollToFocus('auto')) }"
       />
-      <GlassSegmented v-model="zoom" :options="ZOOM_OPTS" size="sm" />
-      <GlassButton size="sm" variant="ghost" title="定位到今天 / 最早未完成任务" @click="scrollToFocus()">
-        <CalendarClock class="h-3.5 w-3.5" />定位
+      <GlassSegmented :model-value="zoom" :options="ZOOM_OPTS" size="sm" @update:model-value="(v) => setZoom(v as 'day' | 'week' | 'month')" />
+      <GlassButton size="sm" variant="ghost" title="今天" @click="scrollToToday">
+        <CalendarClock class="h-3.5 w-3.5" />今天
+      </GlassButton>
+      <GlassButton size="sm" variant="ghost" title="跳到任务最多的一屏" @click="scrollToFocus()">
+        <Crosshair class="h-3.5 w-3.5" />定位任务
       </GlassButton>
       <span class="ml-auto hidden items-center gap-1 text-[12px] text-ink-3 sm:flex">
         <CalendarClock class="h-3.5 w-3.5" />
@@ -243,8 +302,17 @@ function goProject(id: string) {
     </div>
 
     <!-- 甘特主体 -->
+    <div
+      v-if="!loading && model.barCount && !visibleBars"
+      class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-warn/10 px-3 py-2 text-[12px] text-ink-2"
+    >
+      <AlertTriangle class="h-3.5 w-3.5 text-warn" />
+      <span>这一屏没有任务条——{{ hiddenBars }} 条排期在别的时间段。</span>
+      <button type="button" class="underline underline-offset-2" @click="scrollToFocus()">跳到任务最多的一屏</button>
+      <button type="button" class="underline underline-offset-2" @click="scrollToToday">回到今天</button>
+    </div>
     <GlassCard padding="none" class="overflow-hidden">
-      <div ref="scrollEl" class="gantt-scroll" :style="{ '--dw': dayWidth + 'px' }">
+      <div ref="scrollEl" class="gantt-scroll" :style="{ '--dw': dayWidth + 'px' }" @scroll.passive="recountVisible">
         <div class="gantt-inner" :style="{ width: `calc(var(--left-w) + ${totalWidth}px)` }">
           <!-- 表头 -->
           <div class="gantt-head">
@@ -300,13 +368,15 @@ function goProject(id: string) {
 
               <!-- 任务行 -->
               <div v-for="b in g.bars" :key="b.id" class="gantt-row">
-                <div class="gantt-left" :title="`${b.name} · ${b.ownerName}`">
+                <div class="gantt-left" :title="`${b.name} · ${b.ownerName} · ${b.start} → ${b.end}`">
                   <span
                     class="dot"
                     :class="{ 'dot-risk': b.overdue, 'dot-warn': !b.overdue && conflictBarIds.has(b.id) }"
                   />
-                  <span class="min-w-0 flex-1 truncate text-[12px] text-ink-1">{{ b.name }}</span>
-                  <span class="shrink-0 text-[12px] text-ink-3">{{ b.ownerName }}</span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-[12px] text-ink-1">{{ b.name }}</span>
+                    <span class="bar-meta block truncate">{{ spanText(b) }} · {{ b.ownerName }}</span>
+                  </span>
                 </div>
                 <div class="gantt-right track" :style="{ width: totalWidth + 'px' }">
                   <div
@@ -400,7 +470,7 @@ function goProject(id: string) {
   --left-w: 208px;
 }
 @media (max-width: 640px) {
-  .gantt-scroll { --left-w: 132px; }
+  .gantt-scroll { --left-w: 150px; }
 }
 .gantt-inner { min-width: 100%; }
 
@@ -488,6 +558,15 @@ function goProject(id: string) {
   height: 32px;
   align-items: stretch;
   border-top: 1px solid rgba(120, 120, 128, 0.07);
+}
+/* 任务行要放下「任务名 + 起止日」两行，比项目行高一点；
+   日期写在行里，条滚到屏幕外时也知道这条排在哪天 */
+.gantt-row:not(.is-group) { height: 42px; }
+.bar-meta {
+  font-size: 10px;
+  line-height: 1.25;
+  color: var(--color-ink-4, #86868b);
+  font-variant-numeric: tabular-nums;
 }
 .gantt-row:hover { background: rgba(120, 120, 128, 0.045); }
 .gantt-row.is-group {

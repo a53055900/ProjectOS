@@ -21,6 +21,7 @@ import GlassInput from '@/components/glass/GlassInput.vue'
 import { laborService, computeAccounts } from '@/services/laborService'
 import { projectService } from '@/services/projectService'
 import { useToast } from '@/composables/useToast'
+import { confirmAction } from '@/composables/useConfirm'
 import { usePermission } from '@/composables/usePermission'
 import { money, n2 } from '@/utils'
 import { remoteBlobHeaders, remoteBlobUrl, uploadRemoteBlob } from '@/data/remote'
@@ -213,7 +214,16 @@ async function saveSub() {
 }
 
 async function removeSub(sub: Subcontractor) {
-  if (!window.confirm(`删除「${sub.name}」及其全部流水？删掉后账目不可恢复。`)) return
+  const rows = entries.value.filter((e) => e.subcontractorId === sub.id)
+  const amount = rows.reduce((a, e) => a + (e.amount ?? 0), 0)
+  const go = await confirmAction({
+    title: `删除分包商「${sub.name}」`,
+    message: '这个分包商和它名下的全部流水会一起删掉，账目不可恢复。',
+    items: rows.length ? [`流水 ${rows.length} 笔，合计 ${money(amount)}`, '删除后该项目的人工数与应付会立即重算'] : ['名下没有流水'],
+    tone: 'danger',
+    confirmText: '删除',
+  })
+  if (!go) return
   await laborService.removeSub(sub.id)
   ok('已删除')
   await load()

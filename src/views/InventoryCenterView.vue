@@ -32,6 +32,7 @@ import { materialService } from '@/services/materialService'
 import { purchaseService } from '@/services/purchaseService'
 import { useAppStore } from '@/stores/app'
 import { useToast } from '@/composables/useToast'
+import { confirmAction } from '@/composables/useConfirm'
 import { money } from '@/utils'
 import { WAREHOUSE_MAIN, projectIdOfWarehouse, type StockDoc, type Material } from '@/models'
 
@@ -265,7 +266,14 @@ const REQ_STATUS: Record<MaterialRequestRow['status'], { label: string; tone: 'w
 
 async function liquidateCurrent() {
   const pid = activeProjectId.value
-  if (!pid || !confirm(`确认把${projectNameOf(pid)}项目仓的全部余料退回大库？`)) return
+  if (!pid) return
+  const go = await confirmAction({
+    title: '项目仓余料退回大库',
+    message: `把「${projectNameOf(pid)}」项目仓的在库物料全部退回中心大库，项目仓余额归零。`,
+    items: [`退料后项目仓记为 0，之后领用要重新调拨`, '会生成一张退料单据，可在「单据流水」里回查'],
+    confirmText: '退回大库',
+  })
+  if (!go) return
   busy.value = true
   try {
     const r = await inventoryService.liquidate(pid, { mode: 'return', operator: app.settings.operatorName || '清算' })
@@ -280,7 +288,14 @@ async function liquidateCurrent() {
 
 /** 隔离库存报废出账：第二步，仓库核对后核销 */
 async function scrapQuarantine(q: (typeof quarantine.value)[number]) {
-  if (!confirm(`确认将 ${q.name} ${q.qty}${q.unit} 从隔离仓报废出账？`)) return
+  const go = await confirmAction({
+    title: '报废出账',
+    message: `把隔离仓的「${q.name}」按 ${q.qty}${q.unit} 核销出账，库存和账面同时减少。`,
+    items: [`隔离仓：${q.warehouse}`, '出账后不可撤回，需要补回只能重新采购入库'],
+    tone: 'danger',
+    confirmText: '报废出账',
+  })
+  if (!go) return
   const sn = ['台','套'].includes(q.unit) ? window.prompt('已登记设备请输入厂家 SN，多个用空格分隔。未登记可留空。','') : ''
   if(sn===null) return
   busy.value = true
@@ -660,7 +675,23 @@ async function backfillLedger(materialId?: string) {
     <!-- 库龄与台账 -->
     <template v-else-if="tab === 'aging'">
       <GlassCard title="库龄（大库）" padding="lg">
-        <div v-if="aging.length" class="overflow-x-auto">
+        <!-- 手机端：六列宽表横拖看不到金额和分档，改成卡片 -->
+        <div v-if="aging.length" class="divide-y divide-glass-line sm:hidden">
+          <div v-for="r in aging" :key="'a-' + r.materialId" class="flex items-start justify-between gap-3 py-3">
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-[13px] text-ink-1">{{ r.name }}</p>
+              <p class="mt-1 text-[12px] text-ink-4">
+                结存 <span class="t-num text-ink-2">{{ r.qty }}</span> · {{ money(r.amount) }} · 最后入库
+                <span class="t-num">{{ r.lastIn ?? '—' }}</span>
+              </p>
+            </div>
+            <div class="shrink-0 text-right">
+              <GlassBadge :label="r.bucket" :tone="r.days > 180 ? 'warn' : 'accent'" size="xs" />
+              <p class="mt-1 t-num text-[12px] text-ink-4">{{ r.days }} 天</p>
+            </div>
+          </div>
+        </div>
+        <div v-if="aging.length" class="hidden overflow-x-auto sm:block">
           <table class="w-full text-[13px]">
             <thead>
               <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
@@ -686,7 +717,7 @@ async function backfillLedger(materialId?: string) {
             </tbody>
           </table>
         </div>
-        <GlassEmpty v-else text="大库还没有结存" />
+        <GlassEmpty v-if="!aging.length" text="大库还没有结存" />
       </GlassCard>
 
       <GlassCard class="mt-3" title="设备台账校验" padding="lg">

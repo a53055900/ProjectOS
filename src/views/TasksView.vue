@@ -260,6 +260,53 @@ const board = computed(() =>
 const dragId = ref('')
 const dropTarget = ref<TaskStatus | ''>('')
 
+/**
+ * 手机端看板是横向滑动的，四列里如果只有最后一列有任务，
+ * 一打开就是两屏空白，看着像「任务没了」。所以：
+ * 1) 手机上给一排状态切换条，带条数，点一下直接滚到那列；
+ * 2) 进入页面时默认滚到第一个有内容的列。
+ */
+const boardEl = ref<HTMLElement | null>(null)
+const activeCol = ref<TaskStatus>('todo')
+
+function scrollToColumn(status: TaskStatus, smooth = true) {
+  activeCol.value = status
+  const wrap = boardEl.value
+  if (!wrap) return
+  const col = wrap.querySelector<HTMLElement>(`[data-status="${status}"]`)
+  if (!col) return
+  wrap.scrollTo({ left: Math.max(0, col.offsetLeft - 8), behavior: smooth ? 'smooth' : 'auto' })
+}
+
+function focusFirstFilledColumn() {
+  if (window.innerWidth >= 1024) return
+  const first = board.value.find((c) => c.rows.length)
+  if (first) scrollToColumn(first.status, false)
+}
+
+/** 手滑到哪一列，顶部状态条就跟到哪一列 */
+function onBoardScroll() {
+  const wrap = boardEl.value
+  if (!wrap || window.innerWidth >= 1024) return
+  let best = activeCol.value
+  let min = Infinity
+  for (const c of board.value) {
+    const el = wrap.querySelector<HTMLElement>(`[data-status="${c.status}"]`)
+    if (!el) continue
+    const d = Math.abs(el.offsetLeft - wrap.scrollLeft - 8)
+    if (d < min) {
+      min = d
+      best = c.status
+    }
+  }
+  activeCol.value = best
+}
+
+watch(
+  () => [viewMode.value, filtered.value.length, board.value.map((c) => c.rows.length).join(',')],
+  () => requestAnimationFrame(focusFirstFilledColumn),
+)
+
 function onDragStart(e: DragEvent, t: Task) {
   if (!canManageTasks.value) return
   dragId.value = t.id
@@ -437,11 +484,25 @@ async function doExport() {
     </GlassCard>
 
     <!-- 看板：4 列，拖拽改状态；手机端横向滑动 + 卡片内下拉 -->
-    <div v-if="viewMode === 'board'" class="board no-scrollbar" aria-label="任务看板">
+    <div v-if="viewMode === 'board'" class="board-tabs lg:hidden" role="tablist" aria-label="按状态切换看板">
+      <button
+        v-for="c in board"
+        :key="c.status"
+        type="button"
+        role="tab"
+        :aria-selected="activeCol === c.status"
+        :class="{ 'is-active': activeCol === c.status }"
+        @click="scrollToColumn(c.status)"
+      >
+        <i :style="{ background: c.color }" />{{ c.label }}<span class="t-num">{{ c.rows.length }}</span>
+      </button>
+    </div>
+    <div ref="boardEl" v-if="viewMode === 'board'" class="board no-scrollbar" aria-label="任务看板" @scroll.passive="onBoardScroll">
       <section
         v-for="c in board"
         :key="c.status"
         class="board-col"
+        :data-status="c.status"
         :class="{ 'is-over': dropTarget === c.status }"
         @dragover.prevent="onDragOver(c.status)"
         @dragleave="dropTarget === c.status && (dropTarget = '')"
@@ -727,7 +788,48 @@ async function doExport() {
   align-items: start;
   overflow-x: auto;
   padding-bottom: 8px;
+  scroll-snap-type: x mandatory;
 }
+.board-col {
+  scroll-snap-align: start;
+}
+/* 手机端状态切换条：四列里只有一列有活时，一打开不至于两屏空白 */
+.board-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+}
+.board-tabs::-webkit-scrollbar { display: none; }
+.board-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-glass-line);
+  background: var(--color-nv-1);
+  font-size: 13px;
+  color: var(--color-ink-2);
+}
+.board-tabs button i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+.board-tabs button .t-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-4);
+}
+.board-tabs button.is-active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+.board-tabs button.is-active i { background: #fff !important; }
+.board-tabs button.is-active .t-num { color: rgba(255, 255, 255, 0.85); }
 @media (min-width: 1024px) {
   .board {
     grid-auto-columns: minmax(0, 1fr);

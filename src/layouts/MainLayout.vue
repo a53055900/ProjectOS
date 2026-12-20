@@ -15,6 +15,7 @@ import MobileTabBar from '@/components/layout/MobileTabBar.vue'
 import GlobalSearch from '@/components/layout/GlobalSearch.vue'
 import QuickAddSheet from '@/components/layout/QuickAddSheet.vue'
 import GlassToastHost from '@/components/glass/GlassToastHost.vue'
+import ConfirmHost from '@/components/common/ConfirmHost.vue'
 import QuickDock from '@/components/overlay/QuickDock.vue'
 import DataFailBanner from '@/components/common/DataFailBanner.vue'
 import { useAppStore } from '@/stores/app'
@@ -310,5 +311,6 @@ function ptrEnd() {
     <DataFailBanner />
     <QuickDock />
     <GlassToastHost />
+    <ConfirmHost />
   </div>
 </template>

@@ -19,6 +19,7 @@ import GlassEmpty from '@/components/glass/GlassEmpty.vue'
 import GlassSegmented from '@/components/glass/GlassSegmented.vue'
 import { useAppStore } from '@/stores/app'
 import { useToast } from '@/composables/useToast'
+import { confirmAction } from '@/composables/useConfirm'
 import { drawingPathService, drawingService, drawingSymbolService, polylineLengthPx, pxToMeters } from '@/services/opsService'
 import { saveBlob, resolveUrl } from '@/database/blob'
 import { compressImage } from '@/utils/imageCompress'
@@ -596,11 +597,17 @@ async function pushToBom() {
   const rows = summary.value.filter((s) => s.meters > 0)
   const devices = symbolSummary.value.filter((d) => d.count > 0)
   if (!rows.length && !devices.length) return toast.warn('先画路由或贴点位再写入')
-  const desc = [
+  const lines = [
     ...rows.map((r) => `${BOM_MAP[r.kind]?.name ?? r.kind}：${r.boxes ? `${r.boxes} 箱` : `${r.withWaste} m`}`),
     ...devices.map((d) => `${d.bomName}：${d.count} ${d.unit}`),
-  ].join('\n')
-  if (!confirm(`将以下工程量写入项目材料预算？\n\n${desc}\n\n同一张图纸重复写入会更新原条目数量，不会重复新增，也不动你手工录的清单。`)) return
+  ]
+  const go = await confirmAction({
+    title: `写入材料预算（${active.value.name}）`,
+    message: '同一张图纸重复写入只更新原条目数量，不会重复新增，也不动你手工录的清单。',
+    items: lines,
+    confirmText: '写入预算',
+  })
+  if (!go) return
   pushing.value = true
   try {
     const projectId = active.value.projectId
