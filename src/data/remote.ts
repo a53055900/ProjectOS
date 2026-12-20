@@ -7,7 +7,7 @@
 import type { BaseEntity } from '@/models'
 import { uid } from '@/utils'
 import { fetchWithRetry, markNetworkFailure, markOnline, markServerFailure } from './connection'
-import { getCache, resourceOf } from './getCache'
+import { getCache, noteStale, resourceOf } from './getCache'
 import { RemoteError, VersionConflictError, type DataSource, type ListResult, type Query } from './types'
 
 /** 基础路径：部署时由 nginx 反代 /api/v1/ 到 127.0.0.1:18083（见 deploy.sh） */
@@ -44,12 +44,22 @@ export async function uploadRemoteBlob(file: File | Blob, name = 'upload.bin'): 
   const headers: Record<string, string> = {}
   if (activeWorkspaceId) headers['X-ProjectOS-Workspace'] = activeWorkspaceId
   if (csrfToken) headers['X-ProjectOS-CSRF'] = csrfToken
-  const res = await fetchWithRetry(`${API_BASE}/blobs/upload`, { method: 'POST', body: form, headers, credentials: 'same-origin' })
-  if (!res.ok) throw new RemoteError(res.status, 'UPLOAD_FAILED', '文件上传失败')
+  let res: Response
+  try {
+    // 手机照片 2–6MB，弱网下 5s 超时必然失败；这里给 60s 且只重试一次（内容寻址上传天然幂等）
+    res = await fetchWithRetry(`${API_BASE}/blobs/upload`, { method: 'POST', body: form, headers, credentials: 'same-origin' }, { timeoutMs: 60_000, retries: 1 })
+  } catch {
+    throw new RemoteError(0, 'UPLOAD_NETWORK', '上传没成功：网络不稳或图片太大，换到信号好一点的地方再试一次')
+  }
+  if (res.status === 413) throw new RemoteError(413, 'UPLOAD_TOO_LARGE', '文件超过 50MB，请压缩后再传')
+  if (!res.ok) throw new RemoteError(res.status, 'UPLOAD_FAILED', '文件上传失败，请重试')
   return await res.json() as { id: string; name: string; mime: string; size: number }
 }
 
 export function remoteBlobUrl(id: string): string { return `${API_BASE}/blobs/${encodeURIComponent(id)}` }
+
+/** 列表用缩略图（服务端已生成 640px 版本，没有时自动回原图） */
+export function remoteThumbUrl(id: string): string { return `${API_BASE}/blobs/${encodeURIComponent(id)}/thumb` }
 
 /** Headers required when loading a protected blob from an image/file preview. */
 export function remoteBlobHeaders(): Record<string, string> {
@@ -116,10 +126,22 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (cached !== undefined) return cached
   const hit = inflightGet.get(key)
   if (hit) return hit as Promise<T>
-  const p = doRequest<T>(path, init).then((data) => {
-    if (inflightGet.get(key)===p) getCache.set(key, data)
-    return data
-  })
+  const p = doRequest<T>(path, init)
+    .catch((e) => {
+      // 断网/超时：有旧数据就先把旧数据摆出来，别给用户一张空白页
+      if (e instanceof RemoteError && e.status === 0) {
+        const stale = getCache.getStale<T>(key)
+        if (stale) {
+          noteStale()
+          return stale.data
+        }
+      }
+      throw e
+    })
+    .then((data) => {
+      if (inflightGet.get(key)===p) getCache.set(key, data)
+      return data
+    })
   inflightGet.set(key, p)
   const cleanup = () => { if (inflightGet.get(key)===p) inflightGet.delete(key) }
   void p.then(cleanup,cleanup)

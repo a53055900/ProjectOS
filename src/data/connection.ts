@@ -51,24 +51,36 @@ export function markServerFailure(): void {
 export const isOffline = computed(() => connectionState.value === 'offline')
 export const isDegraded = computed(() => connectionState.value === 'degraded')
 
+export interface RetryOptions {
+  /** 单次请求超时；上传大文件用 60s，默认 5s */
+  timeoutMs?: number
+  /** 失败后重试几次；默认 2 次（0.5s / 1.5s） */
+  retries?: number
+}
+
 /**
  * 带超时与指数退避的 fetch 包装。
  * 超时用 AbortController 实现，不能依赖 fetch 自身的无超时行为。
+ * r202：超时与重试次数可按请求覆盖——5s 对 3MB 手机照片上传太短，
+ * 之前弱网一上传就报「上传失败」，其实是超时。
  */
-export async function fetchWithRetry(input: string, init: RequestInit = {}): Promise<Response> {
+export async function fetchWithRetry(input: string, init: RequestInit = {}, opts: RetryOptions = {}): Promise<Response> {
+  const timeoutMs = opts.timeoutMs ?? TIMEOUT_MS
+  const maxRetries = opts.retries ?? RETRY_BACKOFF_MS.length
+  const backoff = (i: number) => RETRY_BACKOFF_MS[Math.min(i, RETRY_BACKOFF_MS.length - 1)]!
   let lastErr: unknown
-  for (let attempt = 0; attempt <= RETRY_BACKOFF_MS.length; attempt++) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
     try {
       const res = await fetch(input, { ...init, signal: controller.signal })
       clearTimeout(timer)
       // 429 = 被网关限流，请求根本没进后端（nginx limit_req 直接拒），等一下重发是安全的。
       // 办公网多人共用一个出口 IP，共享 30r/s 的额度，页面一次要拉十几条列表，很容易撞上，
       // 不重试就会整页「页面渲染出错」。
-      if (res.status === 429 && attempt < RETRY_BACKOFF_MS.length) {
+      if (res.status === 429 && attempt < maxRetries) {
         const retryAfter = Number(res.headers.get('retry-after'))
-        const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 3000) : RETRY_BACKOFF_MS[attempt]
+        const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 3000) : backoff(attempt)
         await new Promise((r) => setTimeout(r, wait))
         continue
       }
@@ -78,8 +90,8 @@ export async function fetchWithRetry(input: string, init: RequestInit = {}): Pro
       lastErr = e
       // 退避重试 2 次；离线中不重试（无意义的等待）
       if (connectionState.value === 'offline') break
-      if (attempt < RETRY_BACKOFF_MS.length) {
-        await new Promise((r) => setTimeout(r, RETRY_BACKOFF_MS[attempt]))
+      if (attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, backoff(attempt)))
       }
     }
   }

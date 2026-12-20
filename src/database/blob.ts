@@ -1,5 +1,6 @@
 import { db } from './db'
-import { remoteBlobHeaders, remoteBlobUrl, uploadRemoteBlob } from '@/data/remote'
+import { remoteBlobHeaders, remoteBlobUrl, remoteThumbUrl, uploadRemoteBlob } from '@/data/remote'
+import { fetchWithRetry } from '@/data/connection'
 import { uid } from '@/utils'
 import type { BlobRecord } from '@/models'
 
@@ -28,10 +29,10 @@ export async function fetchBlob(id?: string): Promise<{ blob: Blob; mime: string
   if (!id) return undefined
   if (typeof window !== 'undefined' && db.name === 'server') {
     try {
-      const response = await fetch(remoteBlobUrl(id), {
+      const response = await fetchWithRetry(remoteBlobUrl(id), {
         credentials: 'same-origin',
         headers: remoteBlobHeaders(),
-      })
+      }, { timeoutMs: 30_000, retries: 1 })
       if (!response.ok) return undefined
       const blob = await response.blob()
       return { blob, mime: blob.type || 'application/octet-stream' }
@@ -64,35 +65,39 @@ export function objectUrl(id?: string): string | undefined {
   return id ? urlCache.get(id) : undefined
 }
 
-/** 异步获取可展示的图片地址（带缓存） */
-export async function resolveUrl(id?: string): Promise<string | undefined> {
+/**
+ * 异步获取可展示的图片地址（带缓存）。
+ * variant='thumb' 用服务端 640px 缩略图；'full' 用原图。
+ * 服务端模式直接返回接口地址，让浏览器自己缓存——以前是把整张图 fetch 成
+ * objectURL 塞进内存，一屏 30 张手机照片能把标签页撑到几百 MB。
+ */
+export async function resolveUrl(id?: string, variant: 'thumb' | 'full' = 'thumb'): Promise<string | undefined> {
   if (!id) return undefined
+  const key = variant === 'thumb' ? id : `${id}:full`
   if (typeof window !== 'undefined' && db.name === 'server') {
-    const cachedRemote = urlCache.get(id)
+    const cachedRemote = urlCache.get(key)
     if (cachedRemote) return cachedRemote
-    const response = await fetch(remoteBlobUrl(id), {
-      credentials: 'same-origin',
-      headers: remoteBlobHeaders(),
-    })
-    if (!response.ok) return undefined
-    const url = URL.createObjectURL(await response.blob())
-    urlCache.set(id, url)
+    const url = variant === 'thumb' ? remoteThumbUrl(id) : remoteBlobUrl(id)
+    urlCache.set(key, url)
     return url
   }
-  const cached = urlCache.get(id)
+  const cached = urlCache.get(key)
   if (cached) return cached
   const rec = await db.blobs.get(id)
   if (!rec) return undefined
   const url = URL.createObjectURL(rec.blob)
-  urlCache.set(id, url)
+  urlCache.set(key, url)
   return url
 }
 
 export function revokeUrl(id: string) {
-  const url = urlCache.get(id)
-  if (url) {
-    URL.revokeObjectURL(url)
-    urlCache.delete(id)
+  for (const key of [id, `${id}:full`]) {
+    const url = urlCache.get(key)
+    if (url) {
+      // 服务端模式存的是接口地址，不是 blob: URL，不能 revoke
+      if (url.startsWith('blob:')) URL.revokeObjectURL(url)
+      urlCache.delete(key)
+    }
   }
 }
 

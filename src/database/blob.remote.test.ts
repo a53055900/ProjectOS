@@ -1,30 +1,33 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('./db', () => ({ db: { name: 'server' } }))
-import { resolveUrl } from './blob'
+import { resolveUrl, revokeUrl } from './blob'
 import { setRemoteSession, setRemoteWorkspace } from '@/data/remote'
 
 describe('remote blob previews', () => {
   afterEach(() => {
+    revokeUrl('blob_123')
     vi.unstubAllGlobals()
     setRemoteSession(null)
     setRemoteWorkspace(null)
   })
 
-  it('downloads protected remote blobs with session headers and returns a preview URL', async () => {
-    const fetchMock = vi.fn(async () => new Response(new Blob(['png']), { status: 200, headers: { 'Content-Type': 'image/png' } }))
-    const createObjectURL = vi.fn(() => 'blob:preview')
+  it('列表用缩略图接口地址，不再把原图整张拉进内存', async () => {
+    const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     vi.stubGlobal('window', {})
-    vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL: vi.fn() })
     setRemoteSession('csrf-token')
     setRemoteWorkspace('legacy')
 
     const url = await resolveUrl('blob_123')
 
-    expect(url).toBe('blob:preview')
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/blobs/blob_123', {
-      credentials: 'same-origin',
-      headers: { 'X-ProjectOS-Workspace': 'legacy', 'X-ProjectOS-CSRF': 'csrf-token' },
-    })
+    expect(url).toBe('/api/v1/blobs/blob_123/thumb')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('预览大图走原图地址', async () => {
+    vi.stubGlobal('window', {})
+    const url = await resolveUrl('blob_9', 'full')
+    expect(url).toBe('/api/v1/blobs/blob_9')
+    revokeUrl('blob_9')
   })
 })

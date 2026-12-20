@@ -3,7 +3,8 @@
 import { isDemoId } from '@/utils/demoData'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NAV_GROUPS, SETTINGS_ITEM } from '@/config/nav'
+import { NAV_GROUPS, SETTINGS_ITEM, allNavItems } from '@/config/nav'
+import { useFavorites, MAX_FAVORITES } from '@/composables/useFavorites'
 import { useAppStore } from '@/stores/app'
 import { usePermission } from '@/composables/usePermission'
 import GlassInput from '@/components/glass/GlassInput.vue'
@@ -20,7 +21,7 @@ const props = withDefaults(defineProps<{ variant?: 'section' | 'full' }>(), { va
 const route = useRoute()
 const router = useRouter()
 const app = useAppStore()
-const { canView } = usePermission()
+const { canView, role } = usePermission()
 
 const collapsed = computed(() => app.settings.sidebarCollapsed)
 
@@ -56,6 +57,12 @@ const navGroups = computed(() =>
   ),
 )
 const showSettings = computed(() => !SETTINGS_ITEM.perm || canView(SETTINGS_ITEM.perm))
+
+/* 我的常用（r202）：抽屉里先给 4–5 个岗位入口，其余收进分组手风琴 */
+const { items: favoriteItems, toggle: toggleFavorite, isPicked: isFavorite, reset: resetFavorites } = useFavorites(role.value)
+const favOpen = ref(false)
+const favCandidates = computed(() => allNavItems().filter((it) => !it.perm || canView(it.perm)))
+const favCount = computed(() => favoriteItems.value.length)
 
 /* 桌面二级栏：只显示当前路由所属那一组，避免六组全摊在左侧变成文字墙；
    抽屉里仍用 variant="full" 显示完整手风琴。 */
@@ -106,6 +113,25 @@ function isGroupOpen(title: string) {
   return expandedGroups.value.includes(title)
 }
 
+/* 手风琴展开/收起手动覆盖：手机抽屉默认只开「当前所在组」，
+   用户点开别的组时记下来，避免一点就被重置 */
+const manualOpen = ref<string[] | null>(null)
+
+/**
+ * 手机/平板抽屉（variant=full）：39 个入口一次摊开等于没导航。
+ * 默认只展开当前所在组，其余收成一行标题；用户手动点开的组优先。
+ */
+function effectiveGroups(): string[] {
+  if (props.variant !== 'full') return expandedGroups.value
+  if (manualOpen.value) return manualOpen.value
+  const activeTitle = navGroups.value.find((g) => g.items.some((it) => isActive(it.to)))?.title
+  return activeTitle ? [activeTitle] : []
+}
+const expandedView = computed(() => (props.variant === 'full' ? effectiveGroups() : expandedGroups.value))
+function isGroupOpenView(title: string) {
+  return expandedView.value.includes(title)
+}
+
 function toggleGroup(title: string) {
   // 侧栏收成图标态时，点分组只会展开侧栏并定位到该组
   if (collapsed.value) {
@@ -115,10 +141,11 @@ function toggleGroup(title: string) {
     saveExpanded()
     return
   }
-  const willOpen = !isGroupOpen(title)
-  expandedGroups.value = willOpen
-    ? [...expandedGroups.value, title]
-    : expandedGroups.value.filter((t) => t !== title)
+  const cur = effectiveGroups()
+  const willOpen = !cur.includes(title)
+  const next = willOpen ? [...cur, title] : cur.filter((t) => t !== title)
+  manualOpen.value = next
+  expandedGroups.value = next
   saveExpanded()
   // 展开后把该组滚进可视区，避免子项被底部账号区裁掉
   if (willOpen) {
@@ -271,12 +298,44 @@ function switchProject(id?: string | number) {
         </template>
 
         <template v-else-if="!collapsed">
+          <!-- 我的常用：岗位默认 4–5 个入口，可自己改 -->
+          <div class="mb-2 rounded-[14px] bg-nv-2/60 p-1.5">
+            <div class="flex items-center gap-1 px-1.5 pb-1 pt-0.5">
+              <span class="min-w-0 flex-1 truncate text-[11px] font-semibold tracking-[0.06em] text-ink-4">我的常用</span>
+              <button
+                type="button"
+                class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-accent transition-colors hover:bg-accent/10"
+                @click="favOpen = true"
+              >
+                编辑
+              </button>
+            </div>
+            <ul class="space-y-0.5">
+              <li v-for="item in favoriteItems" :key="'fav-' + item.to">
+                <RouterLink
+                  :to="item.to"
+                  class="nav-item group relative flex items-center gap-2.5 rounded-[12px] px-2.5 py-[7px] text-[12.5px]"
+                  @click="onNavClick"
+                  :class="isActive(item.to) ? 'nav-item--on font-medium text-ink-1' : 'text-ink-2 hover:bg-nv-2 hover:text-ink-1'"
+                >
+                  <component
+                    :is="item.icon"
+                    class="h-4 w-4 shrink-0"
+                    :class="isActive(item.to) ? 'text-accent' : ''"
+                    :stroke-width="1.8"
+                  />
+                  <span class="truncate">{{ item.label }}</span>
+                </RouterLink>
+              </li>
+            </ul>
+          </div>
+
           <div v-for="group in navGroups" :key="group.title" :data-nav-group="group.title" class="mb-0.5">
             <button
               type="button"
               class="group/head flex w-full items-center gap-2 rounded-[12px] px-2.5 py-[6px] text-[12px] font-semibold transition-colors"
               :class="
-                groupHasActive(group.items) && !isGroupOpen(group.title)
+                groupHasActive(group.items) && !isGroupOpenView(group.title)
                   ? 'text-ink-1'
                   : 'text-ink-1/85 hover:bg-nv-3 hover:text-ink-1'
               "
@@ -285,17 +344,17 @@ function switchProject(id?: string | number) {
               <component :is="group.icon" class="h-4 w-4 shrink-0 text-accent/80" :stroke-width="1.9" />
               <span class="min-w-0 flex-1 truncate text-left">{{ group.title }}</span>
               <span
-                v-if="groupHasActive(group.items) && !isGroupOpen(group.title)"
+                v-if="groupHasActive(group.items) && !isGroupOpenView(group.title)"
                 class="h-1.5 w-1.5 shrink-0 rounded-full bg-accent shadow-[0_0_8px_#0A84FF]"
               />
               <span class="shrink-0 rounded-full bg-nv-4 px-1.5 py-[1px] text-[12px] font-medium tabular-nums text-ink-3">{{ group.items.length }}</span>
               <ChevronDown
                 class="h-3.5 w-3.5 shrink-0 text-ink-4 transition-transform duration-300"
-                :class="isGroupOpen(group.title) ? 'rotate-180' : ''"
+                :class="isGroupOpenView(group.title) ? 'rotate-180' : ''"
               />
             </button>
 
-            <ul v-show="isGroupOpen(group.title)" class="ml-[19px] space-y-0.5 border-l border-nv-5 py-0.5 pl-2">
+            <ul v-show="isGroupOpenView(group.title)" class="ml-[19px] space-y-0.5 border-l border-nv-5 py-0.5 pl-2">
               <li v-for="item in group.items" :key="item.to">
                 <RouterLink
                   :to="item.to"
@@ -473,6 +532,35 @@ function switchProject(id?: string | number) {
         <GlassButton variant="primary" :disabled="loggingOut" @click="doLogout">
           {{ loggingOut ? '正在退出…' : '退出登录' }}
         </GlassButton>
+      </template>
+    </GlassModal>
+
+    <!-- 编辑「我的常用」：勾选最多 6 个入口 -->
+    <GlassModal
+      :open="favOpen"
+      title="编辑我的常用"
+      :subtitle="`选 4–${MAX_FAVORITES} 个每天最常点的入口，抽屉顶部会先显示它们，其余功能仍在下面的分组里。`"
+      width="520px"
+      @close="favOpen = false"
+    >
+      <div class="grid max-h-[52vh] grid-cols-2 gap-1 overflow-y-auto overscroll-contain pr-1">
+        <button
+          v-for="it in favCandidates"
+          :key="'pick-' + it.to"
+          type="button"
+          class="flex items-center gap-2 rounded-[10px] px-2.5 py-2 text-left text-[13px] transition-colors"
+          :class="isFavorite(it.to) ? 'bg-accent/12 text-ink-1' : 'text-ink-2 hover:bg-nv-2'"
+          @click="toggleFavorite(it.to)"
+        >
+          <component :is="it.icon" class="h-4 w-4 shrink-0" :class="isFavorite(it.to) ? 'text-accent' : 'text-ink-4'" :stroke-width="1.8" />
+          <span class="min-w-0 flex-1 truncate">{{ it.label }}</span>
+          <span v-if="isFavorite(it.to)" class="shrink-0 text-[11px] text-accent">已选</span>
+        </button>
+      </div>
+      <p class="mt-2 text-[12px] text-ink-4">已选 {{ favCount }} / {{ MAX_FAVORITES }} · 选满后要先取消一个</p>
+      <template #footer>
+        <GlassButton variant="ghost" @click="resetFavorites()">恢复岗位默认</GlassButton>
+        <GlassButton variant="primary" @click="favOpen = false">完成</GlassButton>
       </template>
     </GlassModal>
   </aside>

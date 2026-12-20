@@ -143,3 +143,32 @@ export const MOBILE_NAV: NavItem[] = [
   { label: '日报', to: '/reports', icon: ClipboardList, perm: 'report' },
   { label: '待办', to: '/todos', icon: Bell, badgeKey: 'todos', perm: 'todo' },
 ]
+
+/* ------------------------------------------------------------------
+ * 岗位常用（r202）：一个人每天真正要点的就 4–5 个入口。
+ * 这里给每个岗位一套默认，用户可在抽屉里自己改（存 localStorage）。
+ * 只影响「抽屉/手机」的入口排布，功能与路由一个不少，完整分组仍在下方。
+ * ------------------------------------------------------------------ */
+export const DUTY_PRESETS: Record<string, string[]> = {
+  // 老板 / 管理：看全局、盯钱、查留痕
+  owner: ['/', '/projects', '/settlement', '/contracts', '/audit'],
+  manager: ['/', '/projects', '/tasks', '/schedule', '/settlement'],
+  finance: ['/', '/contracts', '/settlement', '/costs', '/labor'],
+  worker: ['/', '/tasks', '/reports', '/checkin', '/photos'],
+  viewer: ['/', '/projects', '/schedule', '/reports', '/documents'],
+}
+
+/** 按 to 找菜单项（常用区要复用同一套图标与文案） */
+export function findNavItem(to: string): NavItem | undefined {
+  if (to === SETTINGS_ITEM.to) return SETTINGS_ITEM
+  for (const g of NAV_GROUPS) {
+    const hit = g.items.find((it) => it.to === to)
+    if (hit) return hit
+  }
+  return undefined
+}
+
+/** 全部菜单项（含设置），供「编辑常用」弹窗列出 */
+export function allNavItems(): NavItem[] {
+  return [...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM]
+}

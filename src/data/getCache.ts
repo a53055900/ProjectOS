@@ -47,7 +47,7 @@ export class GetCache {
       return undefined
     }
     if (Date.now() - e.at > this.ttlMs) {
-      this.map.delete(key)
+      // 不删：过期条目留着给离线兜底（getStale）用，靠 maxEntries 自然淘汰
       this.misses += 1
       return undefined
     }
@@ -57,6 +57,19 @@ export class GetCache {
     this.map.set(key, e)
     return e.data as T
   }
+
+  /**
+   * 取"过期的也算"的旧数据。仅用于请求失败/离线时的兜底展示——
+   * 断网时页面上还留着上一次的数，比一片空白有用得多。
+   */
+  getStale<T>(key: string): { data: T; ageMs: number } | undefined {
+    const e = this.map.get(key)
+    if (!e) return undefined
+    return { data: e.data as T, ageMs: Date.now() - e.at }
+  }
+
+  /** 最近一条过期数据的时间，供「离线 · 显示 X 前的数据」提示用 */
+  lastStaleAt?: number
 
   set(key: string, data: unknown): void {
     if (data === undefined) return
@@ -108,3 +121,10 @@ export class GetCache {
 }
 
 export const getCache = new GetCache()
+
+/** 离线兜底发生次数与时间，横幅据此提示「显示的是缓存数据」 */
+export const staleState = { count: 0, at: 0 }
+export function noteStale(): void {
+  staleState.count += 1
+  staleState.at = Date.now()
+}

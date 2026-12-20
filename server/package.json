@@ -4,19 +4,21 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "esbuild src/index.ts --define:import.meta.env={} --bundle --platform=node --target=node22 --format=cjs --external:fastify --external:@fastify/* --external:better-sqlite3 --external:dayjs --external:xlsx --outfile=dist/index.cjs",
+    "build": "esbuild src/index.ts --define:import.meta.env={} --bundle --platform=node --target=node22 --format=cjs --external:fastify --external:@fastify/* --external:better-sqlite3 --external:dayjs --external:xlsx --external:jpeg-js --external:heic-decode --outfile=dist/index.cjs",
     "start": "node boot.cjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.check.json"
   },
   "dependencies": {
-    "fastify": "^5.0.0",
     "@fastify/cors": "^10.0.0",
     "@fastify/multipart": "^9.0.0",
     "better-sqlite3": "^11.0.0",
     "dayjs": "^1.11.13",
     "dexie": "^4.0.10",
+    "fastify": "^5.0.0",
+    "heic-decode": "^2.1.0",
+    "jpeg-js": "^0.4.4",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {

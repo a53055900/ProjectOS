@@ -42,6 +42,14 @@ const filtered = computed(() =>
   cat.value ? photos.value.filter((p) => p.category === cat.value) : photos.value,
 )
 
+const previewUrl = ref<string | undefined>()
+watch(viewerId, async (id) => {
+  previewUrl.value = undefined
+  if (!id) return
+  const u = await resolveUrl(id, 'full')
+  if (viewerId.value === id) previewUrl.value = u
+})
+
 async function loadUrls(list: Photo[]) {
   const todo = list.filter((p) => !urls.value[p.id])
   let i = 0
@@ -195,7 +203,7 @@ async function copyCoord(p: Photo) {
   </GlassCard>
 
   <GlassModal :open="viewerOpen" title="照片预览" :subtitle="project.name" width="720px" @close="viewerOpen = false">
-    <img v-if="urls[viewerId]" :src="urls[viewerId]" class="w-full rounded-[16px]" :alt="project.name" />
+    <img v-if="previewUrl" :src="previewUrl" class="w-full rounded-[16px]" :alt="project.name" />
     <div v-if="coordOf(viewerPhoto)" class="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[12px] text-ink-2">
       <span class="inline-flex items-center gap-1 rounded-full bg-nv-2 px-2 py-0.5">
         <MapPin class="h-3.5 w-3.5" />

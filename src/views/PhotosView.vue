@@ -91,6 +91,15 @@ const filtered = computed(() => {
 })
 
 /** 并发拉取缩略图地址：已缓存的不重复请求，最多 4 个并发 */
+/* 大图单独取，列表只走缩略图，避免一屏几十张原图 */
+const previewUrl = ref<string | undefined>()
+watch(viewId, async (id) => {
+  previewUrl.value = undefined
+  if (!id) return
+  const u = await resolveUrl(id, 'full')
+  if (viewId.value === id) previewUrl.value = u
+})
+
 async function loadUrls(list: Photo[]) {
   const todo = list.filter((p) => !urls.value[p.id])
   let i = 0
@@ -270,7 +279,7 @@ async function removePhoto(p: Photo) {
     <!-- 放大 -->
     <GlassModal :open="!!viewId" title="照片预览" :subtitle="curPhoto ? `${projLabel(curPhoto.projectId)} · ${fmtDate(curPhoto.date)}` : ''" width="720px" @close="viewId = ''">
       <div class="relative grid place-items-center rounded-[16px] bg-black/45 p-2">
-        <img v-if="viewId && urls[viewId]" :src="urls[viewId]" class="max-h-[62vh] w-full rounded-[12px] object-contain" />
+        <img v-if="previewUrl" :src="previewUrl" class="max-h-[62vh] w-full rounded-[12px] object-contain" />
         <button
           v-if="filtered.length > 1"
           type="button"

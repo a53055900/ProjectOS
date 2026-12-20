@@ -17,6 +17,7 @@ import path from 'node:path'
 import type Database from 'better-sqlite3'
 import type { WorkspaceDbContext } from '../db/workspaces.js'
 import type { WorkspaceStore } from '../db/workspaces.js'
+import { heicToJpeg, isHeic, makeThumb } from '../files/heic.js'
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024
 
@@ -93,7 +94,28 @@ export async function registerFileRoutes(app: FastifyInstance) {
       return err(rep, 400, 'VALIDATION_FAILED', e instanceof Error ? e.message : String(e))
     }
 
-    const buf = Buffer.concat(chunks)
+    let buf = Buffer.concat(chunks)
+    let servedName = filename
+    let servedMime = part.mimetype || guessMime(path.extname(filename))
+
+    /**
+     * HEIC/HEIF 转码（r201）：手机原图在 Chrome/安卓里显示不出来，
+     * 上传时直接解成 JPEG 落盘，前端拿到的就是能显示的图。
+     */
+    let heicConverted = false
+    if (isHeic(filename, servedMime)) {
+      try {
+        const out = await heicToJpeg(buf)
+        buf = out.data
+        heicConverted = true
+        servedMime = 'image/jpeg'
+        servedName = filename.replace(/\.[A-Za-z0-9]+$/, '') + '.jpg'
+      } catch (e) {
+        // 解不了就原样存，至少别把上传卡死；前端会看到「无法预览」
+        app.log.warn({ err: e instanceof Error ? e.message : String(e) }, '[files] HEIC 转码失败，按原文件保存')
+      }
+    }
+
     const sha256 = createHash('sha256').update(buf).digest('hex')
 
     // 同 sha 已存在即复用（内容寻址天然去重 + 幂等重传不产生副本）
@@ -101,11 +123,24 @@ export async function registerFileRoutes(app: FastifyInstance) {
       | BlobRow
       | undefined
 
-    const ext = path.extname(filename)
+    const ext = path.extname(servedName)
     const target = contentPath(filesDir, sha256, ext)
     if (!fs.existsSync(target)) {
       await fsp.mkdir(path.dirname(target), { recursive: true })
       await fsp.writeFile(target, buf)
+    }
+
+    // 缩略图（列表用）：<sha>.thumb.jpg，失败不阻塞上传
+    let thumbPath: string | null = null
+    if (servedMime === 'image/jpeg') {
+      const thumb = makeThumb(buf)
+      if (thumb) {
+        thumbPath = contentPath(filesDir, sha256, '.thumb.jpg')
+        if (!fs.existsSync(thumbPath)) {
+          await fsp.mkdir(path.dirname(thumbPath), { recursive: true })
+          await fsp.writeFile(thumbPath, thumb)
+        }
+      }
     }
 
     if (existing) {
@@ -116,15 +151,17 @@ export async function registerFileRoutes(app: FastifyInstance) {
         mime: existing.mime,
         size: Number(existing.size ?? size),
         deduplicated: true,
+        converted: heicConverted,
+        thumb: !!thumbPath,
       }
     }
 
     const id = `blob_${Date.now().toString(36)}${randomUUID().slice(0, 8)}`
-    const mime = part.mimetype || guessMime(ext)
-    db.prepare(INSERT_SQL).run(id, path.basename(filename) || id + ext, mime, size, sha256, target, new Date().toISOString())
+    const mime = servedMime || guessMime(ext)
+    db.prepare(INSERT_SQL).run(id, path.basename(servedName) || id + ext, mime, buf.length, sha256, target, new Date().toISOString())
 
     rep.status(201)
-    return { id, sha256, name: path.basename(filename) || id + ext, mime, size, deduplicated: false }
+    return { id, sha256, name: path.basename(servedName) || id + ext, mime, size: buf.length, deduplicated: false, converted: heicConverted, thumb: !!thumbPath }
   })
 
   app.get<{ Params: { id: string } }>('/api/v1/blobs/:id/meta', async (req, rep) => {
@@ -140,6 +177,25 @@ export async function registerFileRoutes(app: FastifyInstance) {
       createdAt: row.createdAt,
       refs: refCount(db, row.id),
     }
+  })
+
+  /**
+   * 缩略图（r201）：有 <sha>.thumb.jpg 就发它，没有就退回原图。
+   * 列表页用这个地址，手机上一张签到照片从 3MB 降到 ~60KB。
+   */
+  app.get<{ Params: { id: string } }>('/api/v1/blobs/:id/thumb', async (req, rep) => {
+    const row = getRow(req.workspace!.db, req.params.id)
+    if (!row) return err(rep, 404, 'NOT_FOUND', '文件不存在')
+    const thumb = row.sha256 ? contentPath(req.workspace!.filesDir, row.sha256, '.thumb.jpg') : ''
+    if (thumb && fs.existsSync(thumb)) {
+      rep.header('Content-Type', 'image/jpeg')
+      rep.header('Cache-Control', 'private, max-age=31536000, immutable')
+      return rep.send(fs.createReadStream(thumb))
+    }
+    if (!row.path || !fs.existsSync(row.path)) return err(rep, 404, 'NOT_FOUND', '文件实体缺失')
+    rep.header('Content-Type', row.mime ?? 'application/octet-stream')
+    rep.header('Cache-Control', 'private, max-age=31536000, immutable')
+    return rep.send(fs.createReadStream(row.path))
   })
 
   app.get<{ Params: { id: string } }>('/api/v1/blobs/:id', async (req, rep) => {
@@ -171,6 +227,13 @@ export async function registerFileRoutes(app: FastifyInstance) {
         await fsp.unlink(row.path)
       } catch {
         /* 文件已不存在，忽略 */
+      }
+    }
+    if (row.sha256) {
+      try {
+        await fsp.unlink(contentPath(req.workspace!.filesDir, row.sha256, '.thumb.jpg'))
+      } catch {
+        /* 没有缩略图 */
       }
     }
     return { success: true, physical: true, refs: 0 }
