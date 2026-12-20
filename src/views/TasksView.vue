@@ -275,7 +275,8 @@ function scrollToColumn(status: TaskStatus, smooth = true) {
   if (!wrap) return
   const col = wrap.querySelector<HTMLElement>(`[data-status="${status}"]`)
   if (!col) return
-  wrap.scrollTo({ left: Math.max(0, col.offsetLeft - 8), behavior: smooth ? 'smooth' : 'auto' })
+  const delta = col.getBoundingClientRect().left - wrap.getBoundingClientRect().left
+  wrap.scrollTo({ left: Math.max(0, wrap.scrollLeft + delta), behavior: smooth ? 'smooth' : 'auto' })
 }
 
 function focusFirstFilledColumn() {
@@ -290,16 +291,19 @@ function onBoardScroll() {
   if (!wrap || window.innerWidth >= 1024) return
   let best = activeCol.value
   let min = Infinity
+  const base = wrap.getBoundingClientRect().left
   for (const c of board.value) {
     const el = wrap.querySelector<HTMLElement>(`[data-status="${c.status}"]`)
     if (!el) continue
-    const d = Math.abs(el.offsetLeft - wrap.scrollLeft - 8)
+    // 用 rect 差值算，offsetLeft 会带上页面 padding，容易偏一列
+    const d = Math.abs(el.getBoundingClientRect().left - base)
     if (d < min) {
       min = d
       best = c.status
     }
   }
-  activeCol.value = best
+  // 只有某列真正贴住左边缘（<40px）才算「切到这列」，避免两列都没对齐时乱跳
+  if (min < 40) activeCol.value = best
 }
 
 watch(

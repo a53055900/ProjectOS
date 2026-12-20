@@ -328,7 +328,16 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
         </div>
 
         <div class="hidden overflow-x-auto sm:block">
-        <table class="w-full min-w-[720px] text-left">
+        <table class="w-full table-fixed text-left">
+          <colgroup>
+            <col style="width: 128px" />
+            <col style="width: 96px" />
+            <col style="width: 84px" />
+            <col style="width: 210px" />
+            <col />
+            <col style="width: 118px" />
+            <col style="width: 64px" />
+          </colgroup>
           <thead class="bg-nv-2/80">
             <tr class="text-[12px] text-ink-3">
               <th class="border-b border-glass-line px-3 py-2.5 text-left font-medium">时间</th>
