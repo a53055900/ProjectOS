@@ -10,6 +10,8 @@
  *  2. 登录态变化（登录/退出/切换工作区）先清空——不能把 A 工作区的列表给 B 看。
  *  3. 只清不猜：不做"某条记录影响哪些列表"的反向索引，整片清空的成本远低于算错。
  */
+import { reactive } from 'vue'
+
 const RELATED = ['/api/v1/aggregate', '/api/v1/reports', '/api/v1/transaction', '/api/v1/migration', '/api/v1/backup']
 
 /**
@@ -122,8 +124,8 @@ export class GetCache {
 
 export const getCache = new GetCache()
 
-/** 离线兜底发生次数与时间，横幅据此提示「显示的是缓存数据」 */
-export const staleState = { count: 0, at: 0 }
+/** 离线兜底发生次数与时间，横幅据此提示「显示的是缓存数据」；必须响应式，否则横幅不更新 */
+export const staleState = reactive({ count: 0, at: 0 })
 export function noteStale(): void {
   staleState.count += 1
   staleState.at = Date.now()

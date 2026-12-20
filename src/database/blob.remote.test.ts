@@ -20,14 +20,15 @@ describe('remote blob previews', () => {
 
     const url = await resolveUrl('blob_123')
 
-    expect(url).toBe('/api/v1/blobs/blob_123/thumb')
+    expect(url).toBe('/api/v1/blobs/blob_123/thumb?ws=legacy')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('预览大图走原图地址', async () => {
     vi.stubGlobal('window', {})
+    setRemoteWorkspace('legacy')
     const url = await resolveUrl('blob_9', 'full')
-    expect(url).toBe('/api/v1/blobs/blob_9')
+    expect(url).toBe('/api/v1/blobs/blob_9?ws=legacy')
     revokeUrl('blob_9')
   })
 })
