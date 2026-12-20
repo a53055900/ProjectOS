@@ -14,9 +14,17 @@ watch(
   async (v) => {
     if (!v) return
     await nextTick()
-    const sel = confirmState.tone === 'danger' ? '.cf-cancel' : '.cf-ok'
-    // GlassModal 会 Teleport 到 body，直接全局找这两个 data-role 即可（同一时刻只有一个确认框）
-    ;(document.querySelector(sel) as HTMLElement | null)?.focus()
+    // Teleport + Transition 下按钮要在下一帧才进 DOM，nextTick 之后再来一次
+    const focusOnce = () => {
+      const dialogs = document.querySelectorAll('[role="dialog"]')
+      const dlg = dialogs[dialogs.length - 1]
+      if (!dlg) return false
+      const want = confirmState.tone === 'danger' ? confirmState.cancelText : confirmState.confirmText
+      const btn = [...dlg.querySelectorAll('button')].find((b) => b.innerText.trim() === want)
+      btn?.focus()
+      return !!btn
+    }
+    if (!focusOnce()) setTimeout(focusOnce, 60)
   },
 )
 </script>
