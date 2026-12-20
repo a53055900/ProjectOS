@@ -24,7 +24,11 @@ watch(
       btn?.focus()
       return !!btn
     }
-    if (!focusOnce()) setTimeout(focusOnce, 60)
+    // GlassModal 自己会在 nextTick 后把焦点放到面板上，会盖掉这次；
+    // 因此延后再抢两次，最终落点仍是最安全的那个按钮
+    focusOnce()
+    setTimeout(focusOnce, 120)
+    setTimeout(focusOnce, 320)
   },
 )
 </script>
