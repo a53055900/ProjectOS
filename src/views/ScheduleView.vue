@@ -288,13 +288,16 @@ function goProject(id: string) {
         class="min-w-[140px] flex-1 sm:max-w-[260px]"
         @update:model-value="(v) => { projectFilter = v as string; void nextTick(() => scrollToFocus('auto')) }"
       />
-      <GlassSegmented :model-value="zoom" :options="ZOOM_OPTS" size="sm" class="hidden sm:inline-flex" @update:model-value="(v) => setZoom(v as 'day' | 'week' | 'month')" />
-      <GlassButton size="sm" variant="ghost" title="今天" class="hidden sm:inline-flex" @click="scrollToToday">
-        <CalendarClock class="h-3.5 w-3.5" />今天
-      </GlassButton>
-      <GlassButton size="sm" variant="ghost" title="跳到任务最多的一屏" class="hidden sm:inline-flex" @click="scrollToFocus()">
-        <Crosshair class="h-3.5 w-3.5" />定位任务
-      </GlassButton>
+      <!-- 手机上没有甘特，缩放/今天/定位都用不上，整组收起来 -->
+      <div class="hidden items-center gap-2 sm:flex">
+        <GlassSegmented :model-value="zoom" :options="ZOOM_OPTS" size="sm" @update:model-value="(v) => setZoom(v as 'day' | 'week' | 'month')" />
+        <GlassButton size="sm" variant="ghost" title="今天" @click="scrollToToday">
+          <CalendarClock class="h-3.5 w-3.5" />今天
+        </GlassButton>
+        <GlassButton size="sm" variant="ghost" title="跳到任务最多的一屏" @click="scrollToFocus()">
+          <Crosshair class="h-3.5 w-3.5" />定位任务
+        </GlassButton>
+      </div>
       <span class="ml-auto hidden items-center gap-1 text-[12px] text-ink-3 sm:flex">
         <CalendarClock class="h-3.5 w-3.5" />
         {{ model.from }} ~ {{ model.to }}
