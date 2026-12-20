@@ -406,7 +406,7 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
                 <span v-if="idText(l.entityId)" class="text-[12px] text-ink-4">· {{ idText(l.entityId).slice(0, 14) }}</span>
               </td>
               <td class="max-w-[460px] px-3 py-3">
-                <span class="line-clamp-2 break-words text-ink-2">
+                <span class="block line-clamp-2 break-words text-ink-2">
                   {{ changeText(l).text }}
                   <span v-if="changeText(l).more" class="text-ink-4">+{{ changeText(l).more }}</span>
                 </span>

@@ -472,7 +472,25 @@ async function backfillLedger(materialId?: string) {
         </template>
 
         <GlassEmpty v-if="!rows.length" text="这个仓还没有结存" />
-        <div v-else class="overflow-x-auto">
+        <!-- 手机端：六列余额表横拖会丢掉金额，改成卡片 -->
+        <div v-if="rows.length" class="divide-y divide-glass-line sm:hidden">
+          <div v-for="r in rows" :key="'bal-' + r.materialId" class="flex items-start justify-between gap-3 py-3">
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-[13px] text-ink-1">{{ r.name }}</p>
+              <p class="mt-1 truncate text-[12px] text-ink-4">
+                {{ r.spec || '—' }} · 均价 <span class="t-num">{{ money(r.avgCost) }}</span>
+              </p>
+              <p class="mt-1 text-[12px] text-ink-4">
+                <GlassBadge :label="r.serialized ? '按台（序列号）' : '按数量'" :tone="r.serialized ? 'violet' : 'accent'" size="xs" />
+              </p>
+            </div>
+            <div class="shrink-0 text-right">
+              <p class="t-num text-[15px] font-semibold text-ink-1">{{ r.qty }}</p>
+              <p class="text-[12px] text-ink-4">{{ r.unit }} · {{ money(r.amount) }}</p>
+            </div>
+          </div>
+        </div>
+        <div v-if="rows.length" class="hidden overflow-x-auto sm:block">
           <table class="w-full text-[13px]">
             <thead>
               <tr class="border-b border-glass-line text-left text-[12px] text-ink-3">
