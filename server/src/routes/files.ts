@@ -128,9 +128,12 @@ export async function registerFileRoutes(app: FastifyInstance) {
 
     const ext = path.extname(servedName)
     const target = contentPath(filesDir, sha256, ext)
-    if (!fs.existsSync(target)) {
-      await fsp.mkdir(path.dirname(target), { recursive: true })
-      await fsp.writeFile(target, buf)
+    // 去重命中时以库里已记录的 path 为准：早先版本落盘文件名没有扩展名，
+    // 若这里按新规则再写一份 <sha>.jpg，删记录时就会留下一个没人管的孤儿文件
+    const writeTarget = existing?.path || target
+    if (!fs.existsSync(writeTarget)) {
+      await fsp.mkdir(path.dirname(writeTarget), { recursive: true })
+      await fsp.writeFile(writeTarget, buf)
     }
 
     // 缩略图（列表用）：<sha>.thumb.jpg，失败不阻塞上传
