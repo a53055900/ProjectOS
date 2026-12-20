@@ -9,6 +9,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { TABLES, SYSTEM_TABLES } from '../db/registry.js'
+import { dataDir } from '../paths.js'
 
 const BACKUP_PREFIX = 'projectos-'
 const BACKUP_SUFFIX = '.db'
@@ -46,12 +47,13 @@ function dbReadable(db: import('better-sqlite3').Database): boolean {
 export async function registerAdminRoutes(app: FastifyInstance) {
   app.get('/api/v1/admin/health', async (req) => {
     const db = req.workspace!.db
-    const dataDir = process.env.PROJECTOS_DATA_DIR ?? '/var/lib/projectos'
-    const backupDir = path.join(dataDir, 'backups', req.workspace!.id)
+    const dataRoot = dataDir()
+    const backupDir = path.join(dataRoot, 'backups', req.workspace!.id)
     const readable = dbReadable(db)
     const free = (() => {
       try {
-        return fs.statfsSync(dataDir).bavail * fs.statfsSync(dataDir).bsize
+        // statfs 在部分 Windows 文件系统上会抛 ENOSYS/EPERM，这里已经容错成 -1
+        return fs.statfsSync(dataRoot).bavail * fs.statfsSync(dataRoot).bsize
       } catch {
         return -1
       }
@@ -94,7 +96,7 @@ export async function registerAdminRoutes(app: FastifyInstance) {
 
   app.post('/api/v1/admin/backup', async (req, rep) => {
     const db = req.workspace!.db
-    const backupDir = path.join(process.env.PROJECTOS_DATA_DIR ?? '/var/lib/projectos', 'backups', req.workspace!.id)
+    const backupDir = path.join(dataDir(), 'backups', req.workspace!.id)
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
     const target = path.join(backupDir, `${BACKUP_PREFIX}${stamp}${BACKUP_SUFFIX}`)
     fs.mkdirSync(backupDir, { recursive: true, mode: 0o750 })
@@ -106,5 +108,5 @@ export async function registerAdminRoutes(app: FastifyInstance) {
   })
 
   /** 暴露给迁移编排的磁盘快照信息 */
-  app.get('/api/v1/admin/backup', async (req) => lastBackup(path.join(process.env.PROJECTOS_DATA_DIR ?? '/var/lib/projectos', 'backups', req.workspace!.id)))
+  app.get('/api/v1/admin/backup', async (req) => lastBackup(path.join(dataDir(), 'backups', req.workspace!.id)))
 }

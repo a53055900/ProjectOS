@@ -24,6 +24,8 @@ import { WorkspaceStore } from './db/workspaces.js'
 import { registerWorkspaceRoutes } from './routes/workspaces.js'
 import path from 'node:path'
 import fs from 'node:fs'
+import { dataDir } from './paths.js'
+import { createStaticHandler } from './staticWeb.js'
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -56,13 +58,13 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   })
   await app.register(multipart, { limits: { fileSize: 50 * 1024 * 1024 } })
 
-  const dataDir = process.env.PROJECTOS_DATA_DIR ?? '/var/lib/projectos'
-  fs.mkdirSync(dataDir, { recursive: true, mode: 0o750 })
-  const authDb = new Database(path.join(dataDir, 'auth.db'))
+  const dataRoot = dataDir()
+  fs.mkdirSync(dataRoot, { recursive: true, mode: 0o750 })
+  const authDb = new Database(path.join(dataRoot, 'auth.db'))
   const authStore = new AuthStore(authDb)
-  const workspaceStore = new WorkspaceStore(dataDir)
-  const legacyDb = process.env.PROJECTOS_DB_PATH ?? path.join(dataDir, 'projectos.db')
-  const legacyFiles = process.env.PROJECTOS_FILES_DIR ?? path.join(dataDir, 'uploads')
+  const workspaceStore = new WorkspaceStore(dataRoot)
+  const legacyDb = process.env.PROJECTOS_DB_PATH ?? path.join(dataRoot, 'projectos.db')
+  const legacyFiles = process.env.PROJECTOS_FILES_DIR ?? path.join(dataRoot, 'uploads')
   if (fs.existsSync(legacyDb)) {
     fs.mkdirSync(legacyFiles, { recursive: true, mode: 0o750 })
     workspaceStore.adoptLegacy(legacyDb, legacyFiles)
@@ -84,6 +86,24 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   })
 
   app.decorate('workspaceStore', workspaceStore)
+  /**
+   * 首次部署自动建一个工作区（仅在显式开启时生效）
+   *
+   * 全新数据目录里一个工作区都没有时，登录后会停在「选择工作区」页面，
+   * 对「双击安装就该能用」的一体化部署来说等于装完了不能用。
+   * 安装脚本会带 PROJECTOS_AUTO_WORKSPACE=1；Linux 既有环境不设这个变量，行为不变。
+   */
+  if (process.env.PROJECTOS_AUTO_WORKSPACE === '1') {
+    try {
+      if (workspaceStore.list().length === 0) {
+        const name = (process.env.PROJECTOS_AUTO_WORKSPACE_NAME ?? '默认工作区').slice(0, 80)
+        const ctx = workspaceStore.create(name)
+        app.log.info({ workspaceId: ctx.id, name }, '已创建默认工作区')
+      }
+    } catch (e) {
+      app.log.warn({ err: e }, '自动创建默认工作区失败，可登录后手工新建')
+    }
+  }
   installWorkspaceHook(app, workspaceStore)
   // 工作区钩子先解析已登录请求；匿名业务请求不提前报工作区错误，
   // 交给认证钩子统一返回 401。
@@ -137,7 +157,17 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   registerDeliveryRoutes(app)
   await registerResourceRoutes(app)
 
+  /**
+   * 一体化部署（Windows 单进程方案）：设置了 PROJECTOS_WEB_DIR 才托管前端 dist。
+   *
+   * 注意 Fastify 每个前缀只能设一次 setNotFoundHandler，所以这里只设一次，
+   * 有前端目录就委托给静态处理器，没有就保持原来的 JSON 404。
+   * Linux 生产不设这个环境变量，行为与升级前完全一致。
+   */
+  const webDir = process.env.PROJECTOS_WEB_DIR
+  const staticHandler = webDir ? createStaticHandler(app, webDir) : null
   app.setNotFoundHandler((req, rep) => {
+    if (staticHandler) return staticHandler(req, rep)
     rep.status(404).send({
       error: { code: 'NOT_FOUND', message: `无此接口：${req.method} ${req.url}`, requestId: req.id },
     })

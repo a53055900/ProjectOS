@@ -3,8 +3,9 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { SCHEMA_SQL } from './schema.js'
 import { ensureColumns } from './migrate.js'
+import { dataDir } from '../paths.js'
 
-const DATA_DIR = process.env.PROJECTOS_DATA_DIR ?? '/var/lib/projectos'
+const DATA_DIR = dataDir()
 const DB_PATH = process.env.PROJECTOS_DB_PATH ?? path.join(DATA_DIR, 'projectos.db')
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true })

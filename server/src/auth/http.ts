@@ -8,6 +8,22 @@ declare module 'fastify' {
   interface FastifyRequest { workspace?: WorkspaceDbContext }
 }
 
+/**
+ * 静态站点请求判定（仅一体化部署生效）
+ *
+ * 生产用 nginx 时，前端静态文件根本不进 Node，所以这里不需要放行；
+ * Windows 一体化部署把前端交给 Node 发，页面 / 资源 / ServiceWorker 都属于
+ * 「免登录可读」，否则登录页自己都会被 401 挡住（页面都打不开，谈何登录）。
+ *
+ * 判定必须收敛在「GET/HEAD + 非 /api + 非 /health」，接口一律不免检。
+ */
+function isStaticWebRequest(request: FastifyRequest): boolean {
+  if (!process.env.PROJECTOS_WEB_DIR) return false
+  const pathname = request.url.split('?')[0]
+  if (pathname.startsWith('/api/') || pathname === '/health' || pathname.startsWith('/health/')) return false
+  return request.method === 'GET' || request.method === 'HEAD'
+}
+
 export const SESSION_COOKIE = 'projectos_session'
 export const CSRF_HEADER = 'x-projectos-csrf'
 export const WORKSPACE_HEADER = 'x-projectos-workspace'
@@ -18,6 +34,7 @@ export function readCookie(header: string | undefined, name: string): string | u
 
 export function installWorkspaceHook(app: { addHook: (name: 'preHandler', hook: (request: FastifyRequest, reply: FastifyReply) => Promise<void>) => void }, store: WorkspaceStore): void {
   app.addHook('preHandler', async (request, reply) => {
+    if (isStaticWebRequest(request)) return
     const pathname = request.url.split('?')[0]
     const workspaceFree = new Set([
       '/health',
@@ -67,6 +84,7 @@ export function installWorkspaceHook(app: { addHook: (name: 'preHandler', hook: 
 export function installAuthHook(app: { addHook: (name: 'preHandler', hook: (request: FastifyRequest, reply: FastifyReply) => Promise<void>) => void }, store: AuthStore): void {
   app.addHook('preHandler', async (request, reply) => {
     if (process.env.NODE_ENV === 'test' && process.env.PROJECTOS_TEST_AUTH_BYPASS === '1') return
+    if (isStaticWebRequest(request)) return
     const pathname = request.url.split('?')[0]
     const publicRoute = pathname === '/health' || pathname === '/api/v1/auth/login'
     if (publicRoute) return

@@ -14,12 +14,13 @@ import { buildApp } from './app.js'
 import { sweepAllWorkspaceBlobs } from './routes/files.js'
 import { WorkspaceStore } from './db/workspaces.js'
 import path from 'node:path'
+import { dataDir } from './paths.js'
 
 async function main(): Promise<void> {
   const app = await buildApp({ logger: true })
   const PORT = parseInt(process.env.PROJECTOS_PORT ?? '18083', 10)
   const HOST = process.env.PROJECTOS_HOST ?? '127.0.0.1'
-  const DB_FILE = process.env.PROJECTOS_DB_PATH ?? path.join(process.env.PROJECTOS_DATA_DIR ?? '/var/lib/projectos', 'projectos.db')
+  const DB_FILE = process.env.PROJECTOS_DB_PATH ?? path.join(dataDir(), 'projectos.db')
 
 // 孤儿 blob 定时回收（P2-2 修复，架构设计 4.7 的「定时任务」落地）：
 // 默认每小时清一次（软删且引用计数归零 → 物理删除行 + 磁盘文件），

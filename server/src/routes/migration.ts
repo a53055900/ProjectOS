@@ -15,6 +15,7 @@
  * 限流（4.8）：/migration/* 单独施加，默认 20 次/分钟。
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { dataDir } from '../paths.js'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -57,7 +58,7 @@ function saveBatchReplay(db: import('better-sqlite3').Database, batchId: string,
 }
 
 function backupDirectory(workspaceId: string): string {
-  return path.join(process.env.PROJECTOS_DATA_DIR ?? '/var/lib/projectos', 'backups', workspaceId)
+  return path.join(dataDir(), 'backups', workspaceId)
 }
 
 export async function registerMigrationRoutes(app: FastifyInstance) {
