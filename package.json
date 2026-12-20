@@ -16,7 +16,8 @@
     "lint": "eslint . --max-warnings=9999",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"src/**/*.{ts,vue,css}\"",
-    "verify": "npm run typecheck && npm run lint && npm run test"
+    "verify": "npm run typecheck && npm run lint && npm run test",
+    "e2e:sweep": "node scripts/e2e/sweep.mjs"
   },
   "dependencies": {
     "@lucide/vue": "^1.38.0",
