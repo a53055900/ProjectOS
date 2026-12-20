@@ -275,8 +275,8 @@ function scrollToColumn(status: TaskStatus, smooth = true) {
   if (!wrap) return
   const col = wrap.querySelector<HTMLElement>(`[data-status="${status}"]`)
   if (!col) return
-  // scrollIntoView + scroll-snap 才能精确贴边；手算 scrollLeft 会差几像素，露出上一列的影子
-  col.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', inline: 'start', block: 'nearest' })
+  // .board 设了 position:relative，列的 offsetLeft 就是相对滚动容器的真实起点
+  wrap.scrollTo({ left: Math.max(0, col.offsetLeft - 2), behavior: smooth ? 'smooth' : 'auto' })
 }
 
 function focusFirstFilledColumn() {
@@ -785,6 +785,7 @@ async function doExport() {
 <style scoped>
 /* 看板：桌面四等分，手机横向滑动（每列 78vw，露出一截下一列，让人知道可以划） */
 .board {
+  position: relative;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(232px, 78vw);
