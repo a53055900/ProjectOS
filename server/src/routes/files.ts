@@ -38,7 +38,10 @@ function quoted(name: string): string {
 }
 
 function contentPath(filesDir: string, sha: string, ext: string): string {
-  const safeExt = ext && /^[A-Za-z0-9]{1,8}$/.test(ext) ? ext : ''
+  // 原来的正则不接受前导点，".jpg" 被判为不安全直接丢掉，
+  // 结果落盘文件没有扩展名、缩略图路径也退化成原图路径（r202 实测踩到）
+  // 允许 .jpg 与 .thumb.jpg 这类一到两段扩展名，仍禁止路径分隔符与「..」
+  const safeExt = ext && /^(\.[A-Za-z0-9]{1,8}){1,2}$/.test(ext) ? ext : ''
   return path.join(filesDir, sha.slice(0, 2), `${sha}${safeExt}`)
 }
 
