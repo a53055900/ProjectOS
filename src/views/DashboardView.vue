@@ -739,7 +739,7 @@ watch(() => app.settings.currentProjectId, () => { retry() })
             <div class="flex flex-col gap-2 py-1">
               <div v-for="p in topProjects" :key="p.id" class="flex items-center justify-between text-[12px]">
                 <span class="text-ink-1 truncate max-w-[120px]">{{ p.name }}</span>
-                <span class="text-ink-2">{{ p.progress }}%</span>
+                <span class="t-num text-ink-2">{{ Math.round(p.progress) }}%</span>
               </div>
               <div v-if="!topProjects.length" class="text-ink-2 text-[12px] py-4 text-center">暂无项目</div>
             </div>
