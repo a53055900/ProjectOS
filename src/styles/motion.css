@@ -217,3 +217,7 @@ body.sheet-open .app-shell {
 @media (prefers-reduced-motion: reduce) {
   .m-stagger > * { animation: none !important; }
 }
+/* 减动效：进度条不做生长动画，直接到终值 */
+@media (prefers-reduced-motion: reduce) {
+  .glow-bar { transition: none !important; }
+}

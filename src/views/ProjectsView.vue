@@ -227,10 +227,11 @@ function useTemplate(t: ProjectTemplate) {
         <GlassEmpty v-else-if="!filtered.length" text="没有匹配的项目" hint="试试调整筛选条件或清空搜索" />
 
         <!-- 卡片视图 -->
-        <div v-else-if="viewMode === 'card'" class="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+        <div v-else-if="viewMode === 'card'" class="m-stagger grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
           <GlassCard
-            v-for="p in filtered"
+            v-for="(p, pi) in filtered"
             :key="p.id"
+            :style="{ '--i': Math.min(pi, 8) }"
             hover
             press
             padding="md"

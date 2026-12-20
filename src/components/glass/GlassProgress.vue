@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 进度条：细线 + 发光，支持不同语义色与尺寸 */
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { clamp } from '@/utils'
 
 const props = withDefaults(
@@ -28,7 +28,12 @@ const TONE = {
 } as const
 
 const H = { thin: 'h-1', md: 'h-1.5', lg: 'h-2.5' } as const
+/** 首帧先按 0 渲染、挂载后一帧再给目标值，让进度条「长出来」而不是直接出现在终点。
+ *  之后 value 变化仍走 CSS transition（700ms ease-out），不额外引 JS 动画。 */
+const grown = ref(false)
+onMounted(() => requestAnimationFrame(() => (grown.value = true)))
 const pct = computed(() => clamp(props.value))
+const barPct = computed(() => (grown.value ? pct.value : 0))
 const barColor = computed(() => props.color ?? TONE[props.tone])
 /** 百分比文字用语义前景色：进度条可以是亮色图形，文字必须满足正文对比度 */
 const valueColor = computed(() =>
@@ -50,7 +55,7 @@ const valueColor = computed(() =>
       <div
         class="glow-bar h-full rounded-full transition-[width] duration-700 ease-out"
         :style="{
-          width: pct + '%',
+          width: barPct + '%',
           background: `linear-gradient(90deg, ${barColor}99, ${barColor})`,
           boxShadow: `0 0 10px ${barColor}80`,
         }"
