@@ -46,12 +46,36 @@ const ACTION_LABEL: Record<string, string> = {
   void: '作废',
   restore: '恢复',
   sync: '同步',
+  'cost-diff': '成本差异',
+  'repair-warehouse': '仓库补正',
+  'rebuild-start': '重建开始',
+  'rebuild-done': '重建完成',
+  'create-failed': '新增失败',
+  'update-failed': '修改失败',
+  diff: '差异比对',
+  import: '导入',
+  export: '导出',
+  login: '登录',
+  logout: '登出',
+}
+/** 未知动作不再原样铺长串（repair-warehouse 曾把对象列挤没），截断到 8 字 */
+const actionLabel = (a: string) => {
+  const hit = ACTION_LABEL[a]
+  if (hit) return hit
+  const raw = String(a || '').replace(/[-_]+/g, ' ')
+  return raw.length > 8 ? `${raw.slice(0, 8)}…` : raw || '—'
 }
 const ACTION_TONE: Record<string, 'ok' | 'accent' | 'warn' | 'risk' | 'idle'> = {
   create: 'ok',
   update: 'accent',
   delete: 'risk',
   batch: 'warn',
+  'cost-diff': 'warn',
+  'repair-warehouse': 'warn',
+  'create-failed': 'risk',
+  'update-failed': 'risk',
+  'rebuild-start': 'idle',
+  'rebuild-done': 'ok',
 }
 
 const rangeOptions = [
@@ -117,6 +141,14 @@ const EXTRA_LABELS: Record<string, string> = {
   quotes: '报价单',
   rateItems: '计件标准',
   tasks: '施工任务',
+  project: '项目',
+  photos: '现场照片',
+  customers: '客户',
+  surveys: '现场勘察',
+  delays: '延期申请',
+  opsCredentials: '运维凭据',
+  opsIpRecords: '运维 IP 台账',
+  bomItems: '材料清单',
 }
 const entityLabel = (e: string) => EXTRA_LABELS[e] || (TABLE_LABELS as Record<string, string>)[e] || e
 
@@ -137,11 +169,14 @@ const fullTime = (at: string) => {
 const idText = (id: string) => (['-', '', 'upload', 'batch', 'transaction'].includes(id) ? '' : String(id))
 const ipOf = (log: AuditLog) => String(parse(log.after)?.ip || '—')
 
+/** 重算影子/hook 是系统内部动作，对用户无意义，列表里始终不展示 */
+const INTERNAL_ENTITY = new Set(['recalc-shadow', 'recalc-hook', 'recalcShadow', 'recalcHook'])
 const filtered = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
   const now = Date.now()
   const span = range.value === 'today' ? 86400000 : range.value === 'week' ? 7 * 86400000 : Infinity
   return logs.value.filter((l) => {
+    if (INTERNAL_ENTITY.has(l.entity)) return false
     if (!showSync.value && l.action === 'sync') return false
     if (action.value !== 'all' && l.action !== action.value) return false
     if (span !== Infinity) {
@@ -209,7 +244,7 @@ function exportCsv() {
     const changes = Object.keys(f)
       .map((k) => `${fieldLabel(k)}：${String(f[k]).replace(/[",\n]/g, ' ').slice(0, 60)}`)
       .join('; ')
-    return [timeText(l.at), l.operatorName || '', ACTION_LABEL[l.action] || l.action, entityLabel(l.entity), l.entityId, ipOf(l), changes]
+    return [timeText(l.at), l.operatorName || '', actionLabel(l.action), entityLabel(l.entity), l.entityId, ipOf(l), changes]
       .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
       .join(',')
   })
@@ -254,9 +289,13 @@ const pretty = (k: string, v: unknown) => {
 
 /** 列表里的一行摘要：字段名说人话，最多 n 项 */
 const changeText = (log: AuditLog, n = 3) => {
-  const list = diffOf(log)
-  const text = list.slice(0, n).map((d) => `${fieldLabel(d.key)}：${d.to}`).join(' · ')
-  return { text: text || '—', more: Math.max(0, list.length - n) }
+  // 删除类没有 after，只能拿删除前快照说话，否则整列都是「—」
+  const after = fieldsOf(log)
+  const src = Object.keys(after).length ? after : beforeOf(log)
+  const keys = Object.keys(src)
+  const body = keys.slice(0, n).map((k) => `${fieldLabel(k)}：${pretty(k, src[k])}`).join(' · ')
+  const text = body ? (log.action === 'delete' ? `删除时：${body}` : body) : '—'
+  return { text, more: Math.max(0, keys.length - n) }
 }
 
 function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
@@ -311,7 +350,7 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
         <div class="divide-y divide-nv-4/60 sm:hidden">
           <div v-for="l in filtered" :key="l.id" class="px-3 py-2.5">
             <div class="flex items-center gap-2">
-              <GlassBadge :label="ACTION_LABEL[l.action] || l.action" size="xs" :tone="ACTION_TONE[l.action] || 'idle'" />
+              <GlassBadge :label="actionLabel(l.action)" size="xs" :tone="ACTION_TONE[l.action] || 'idle'" />
               <span class="text-[12px] text-ink-1">{{ entityLabel(l.entity) }}</span>
               <span v-if="idText(l.entityId)" class="truncate text-[11px] text-ink-4">{{ idText(l.entityId).slice(0, 10) }}</span>
               <span class="ml-auto t-num text-[12px] text-ink-4">{{ timeText(l.at) }}</span>
@@ -332,7 +371,7 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
           <colgroup>
             <col style="width: 128px" />
             <col style="width: 96px" />
-            <col style="width: 84px" />
+            <col style="width: 104px" />
             <col style="width: 210px" />
             <col />
             <col style="width: 118px" />
@@ -357,8 +396,10 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
             >
               <td class="whitespace-nowrap px-3 py-3 t-num text-ink-3">{{ timeText(l.at) }}</td>
               <td class="whitespace-nowrap px-3 py-3">{{ l.operatorName || '—' }}</td>
-              <td class="px-3 py-3">
-                <GlassBadge :label="ACTION_LABEL[l.action] || l.action" size="xs" :tone="ACTION_TONE[l.action] || 'idle'" />
+              <td class="overflow-hidden px-3 py-3">
+                <span class="inline-flex max-w-full overflow-hidden" :title="l.action">
+                  <GlassBadge :label="actionLabel(l.action)" size="xs" :tone="ACTION_TONE[l.action] || 'idle'" />
+                </span>
               </td>
               <td class="whitespace-nowrap px-3 py-3">
                 {{ entityLabel(l.entity) }}
@@ -386,7 +427,7 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
         <div class="grid grid-cols-2 gap-2 rounded-[12px] bg-nv-2/60 p-3">
           <div><span class="text-ink-4">操作人：</span>{{ detail.operatorName || '—' }}</div>
           <div><span class="text-ink-4">时间：</span><span class="t-num">{{ fullTime(detail.at) }}</span></div>
-          <div><span class="text-ink-4">动作：</span>{{ ACTION_LABEL[detail.action] || detail.action }}</div>
+          <div><span class="text-ink-4">动作：</span>{{ actionLabel(detail.action) }}</div>
           <div><span class="text-ink-4">来源 IP：</span><span class="t-num">{{ ipOf(detail) }}</span></div>
         </div>
         <div v-if="diffOf(detail).length" class="overflow-hidden rounded-[12px] border border-nv-4">
