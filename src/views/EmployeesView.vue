@@ -30,6 +30,7 @@ import type { Employee, EmployeeStatus } from '@/models'
 import { Download, Phone, RotateCcw, Search, Trash2, Users2 } from '@lucide/vue'
 import { friendlyRemoteError } from '@/utils/remoteError'
 import { getStoredServerSession, listEmployeeAccounts, provisionEmployeeAccount, setEmployeeAccountEnabled, setEmployeeAccountPermissions, type EmployeeAccount } from '@/data/serverSession'
+import { confirmAction } from '@/composables/useConfirm'
 
 const router = useRouter()
 const app = useAppStore()
@@ -341,7 +342,11 @@ async function save() {
   }
 }
 async function remove(e: Employee) {
-  if (!confirm(`确认删除员工「${e.name}」？此操作不可撤销`)) return
+  if (!(await confirmAction({
+    title: '删除员工',
+    message: `员工「${e.name}」会被移出人员台账，账号停用，历史工时与日报保留。`,
+    tone: 'danger',
+  }))) return
   try {
     await employeeService.remove(e.id)
     toast.ok('已删除', e.name)

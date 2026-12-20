@@ -19,6 +19,7 @@ import { contactService } from '@/services/contactService'
 import { CONTACT_CATEGORY, labelOf } from '@/constants'
 import type { Contact, ContactCategory } from '@/models'
 import { Building2, Mail, MessageCircle, Phone, Search, Trash2 } from '@lucide/vue'
+import { confirmAction } from '@/composables/useConfirm'
 
 const app = useAppStore()
 const { projOptions, projName } = useLookups()
@@ -132,7 +133,11 @@ async function save() {
   await load()
 }
 async function remove(c: Contact) {
-  if (!confirm(`确认删除联系人「${c.name}」？此操作不可撤销`)) return
+  if (!(await confirmAction({
+    title: '删除联系人',
+    message: `联系人「${c.name}」会被删除，历史往来记录保留，不可撤销。`,
+    tone: 'danger',
+  }))) return
   await contactService.remove(c.id)
   toast.ok('已删除', c.name)
   await load()

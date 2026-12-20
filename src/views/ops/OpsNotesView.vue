@@ -19,6 +19,7 @@ import { noteService } from '@/services/opsService'
 import type { OpsNote } from '@/models'
 import { Pencil, Pin, PinOff, Plus, Search, Trash2 } from '@lucide/vue'
 import { cmpText } from '@/utils/sort'
+import { confirmAction } from '@/composables/useConfirm'
 
 const app = useAppStore()
 const { projOptions, projName } = useLookups()
@@ -117,7 +118,11 @@ async function togglePin(n: OpsNote) {
 }
 
 async function remove(n: OpsNote) {
-  if (!confirm(`删除便签「${n.title}」？`)) return
+  if (!(await confirmAction({
+    title: '删除便签',
+    message: `便签「${n.title}」会被删除，不可撤销。`,
+    tone: 'danger',
+  }))) return
   await noteService.remove(n.id)
   toast.ok('已删除')
   await load()

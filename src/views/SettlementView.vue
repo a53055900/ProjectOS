@@ -29,6 +29,7 @@ import {
   type SettlementStatus,
   type SettlementType,
 } from '@/models'
+import { confirmAction } from '@/composables/useConfirm'
 
 const { ok, err } = useToast()
 const { canEdit } = usePermission()
@@ -189,7 +190,11 @@ async function save() {
 }
 
 async function remove(row: Settlement) {
-  if (!window.confirm(`删除「${row.counterparty} ${row.period}」这条结算记录？`)) return
+  if (!(await confirmAction({
+    title: '删除结算记录',
+    message: `「${row.counterparty} ${row.period}」这条结算记录会被删除，相关应收应付会重新计算。`,
+    tone: 'danger',
+  }))) return
   await settlementService.remove(row.id)
   ok('已删除')
   await load()

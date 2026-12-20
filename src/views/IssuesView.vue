@@ -21,6 +21,7 @@ import { daysBetween, fmtDate, relativeDay } from '@/utils'
 import type { Issue } from '@/models'
 import { ArrowRight, Pencil, Plus, Search, Trash2, TriangleAlert } from '@lucide/vue'
 import { cmpText } from '@/utils/sort'
+import { confirmAction } from '@/composables/useConfirm'
 
 const app = useAppStore()
 const { empName, projName, projOptions } = useLookups()
@@ -111,7 +112,11 @@ async function save() {
   await load()
 }
 async function remove(i: Issue) {
-  if (!confirm(`确认删除问题「${i.title}」？此操作不可撤销`)) return
+  if (!(await confirmAction({
+    title: '删除问题',
+    message: `问题「${i.title}」会被删除，不可撤销。`,
+    tone: 'danger',
+  }))) return
   await issueService.remove(i.id)
   toast.ok('已删除', i.title)
   await load()

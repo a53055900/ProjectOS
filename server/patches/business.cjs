@@ -1,4 +1,5 @@
 'use strict'
+const rejectNow = require('./reject-now.cjs')
 /**
  * 补丁：业务闭环 + 写入校验
  *
@@ -102,6 +103,14 @@ function tableOf(resource) {
 function getTx(db, id) {
   try {
     return db.prepare('SELECT * FROM stockTx WHERE id=?').get(id) || null
+  } catch {
+    return null
+  }
+}
+
+function getDoc(db, id) {
+  try {
+    return db.prepare('SELECT * FROM stockDocs WHERE id=?').get(id) || null
   } catch {
     return null
   }
@@ -307,6 +316,42 @@ module.exports = async function business(app) {
       request.__txBefore = before
 
       if (method !== 'POST' && method !== 'PATCH') return
+
+      /**
+       * 流水来源校验（r200）：POST 直接建流水必须挂在一张真实单据下，
+       * 否则绕过单据就能改库存 —— 单据闭环就破了。
+       * 唯一例外是盘点调整：origin=manual 且 remark 以「盘点」开头（系统生成的盘盈/盘亏流水）。
+       */
+      if (method === 'POST') {
+        const docId = typeof body.docId === 'string' && body.docId ? body.docId : null
+        const origin = String(body.origin || '')
+        const remark = String(body.remark || '')
+        const isStocktake = origin === 'manual' && /^盘点/.test(remark)
+        if (docId) {
+          const doc = getDoc(db, docId)
+          if (!doc) {
+            return rejectNow(reply, 409, 'TX_DOC_NOT_FOUND', '该流水挂靠的库存单据不存在，不能直接建流水')
+          }
+          if (doc.deletedAt) {
+            return rejectNow(reply, 409, 'TX_DOC_DELETED', '该流水挂靠的库存单据已删除，不能继续建流水')
+          }
+          if (doc.voidedAt) {
+            return rejectNow(reply, 409, 'TX_DOC_VOIDED', `单据 ${doc.code || doc.id} 已作废，不能再产生流水`)
+          }
+          const docProject = doc.projectId || null
+          const bodyProject = typeof body.projectId === 'string' ? body.projectId : null
+          if (!isStocktake && docProject && bodyProject && docProject !== bodyProject) {
+            return rejectNow(reply, 409, 'TX_DOC_PROJECT_MISMATCH', '流水所属项目与单据不一致')
+          }
+        } else if (!isStocktake) {
+          return rejectNow(
+            reply,
+            409,
+            'TX_REQUIRES_DOC',
+            '库存流水必须由库存单据产生（缺 docId）。盘点调整请走盘点入口，不要直接建流水',
+          )
+        }
+      }
 
       const mergedType = body.type ?? (before && before.type)
       const mergedQty = toNum(body.quantity) ?? (before ? Number(before.quantity) : null)

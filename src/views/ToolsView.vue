@@ -19,6 +19,7 @@ import { TOOL_STATUS, labelOf } from '@/constants'
 import { TODAY, addDays, daysLeft, fmtDate, money } from '@/utils'
 import type { Tool, ToolLoan, ToolStatus } from '@/models'
 import { ArrowLeftRight, Search, Trash2, Undo2, Wrench } from '@lucide/vue'
+import { confirmAction } from '@/composables/useConfirm'
 
 const app = useAppStore()
 const { empOptions, empName, projOptions, projName } = useLookups()
@@ -212,7 +213,11 @@ async function save() {
   await load()
 }
 async function remove(t: Tool) {
-  if (!confirm(`确认删除工具「${t.name}」？此操作不可撤销`)) return
+  if (!(await confirmAction({
+    title: '删除工具',
+    message: `工具「${t.name}」会被删除，借还记录保留，不可撤销。`,
+    tone: 'danger',
+  }))) return
   await toolService.remove(t.id)
   toast.ok('已删除', t.name)
   await load()

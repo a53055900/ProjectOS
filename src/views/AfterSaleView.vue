@@ -21,6 +21,7 @@ import { money, fmtDate } from '@/utils'
 import { makeCode } from '@/utils'
 import type { ServiceTicket, TicketStatus } from '@/models'
 import { Plus, Trash2, Wrench } from '@lucide/vue'
+import { confirmAction } from '@/composables/useConfirm'
 
 const app = useAppStore()
 const {canEdit}=usePermission()
@@ -84,7 +85,11 @@ async function submitNew() {
   await load()
 }
 async function remove(t: ServiceTicket) {
-  if(!window.confirm('确认删除待处理工单？'))return
+  if (!(await confirmAction({
+    title: '删除待处理工单',
+    message: '删除后工单不再出现在待处理列表，历史处理记录保留。',
+    tone: 'danger',
+  }))) return
   await ticketService.remove(t.id)
   ok('已删除')
   await load()

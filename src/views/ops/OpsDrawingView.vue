@@ -530,7 +530,11 @@ function selectSymbol(s: OpsDrawingSymbol) {
 }
 
 async function removeSymbol(s: OpsDrawingSymbol) {
-  if (!confirm(`删除点位「${s.name}」？`)) return
+  if (!(await confirmAction({
+    title: '删除点位',
+    message: `点位「${s.name}」会从图纸上删除，已写入材料预算的工程量不会自动回退。`,
+    tone: 'danger',
+  }))) return
   await drawingSymbolService.remove(s.id)
   symbols.value = symbols.value.filter((x) => x.id !== s.id)
   if (selectedSymbolId.value === s.id) selectedSymbolId.value = ''
@@ -551,7 +555,11 @@ async function renameSymbol(s: OpsDrawingSymbol) {
 }
 
 async function removePath(p: OpsDrawingPath) {
-  if (!confirm(`删除路由「${p.name}」（${p.lengthM.toFixed(2)} m）？`)) return
+  if (!(await confirmAction({
+    title: '删除路由',
+    message: `路由「${p.name}」（${p.lengthM.toFixed(2)} m）会被删除，图纸总长度会同步减少。`,
+    tone: 'danger',
+  }))) return
   await drawingPathService.remove(p.id)
   await loadPaths()
 }
@@ -559,7 +567,11 @@ async function removePath(p: OpsDrawingPath) {
 async function removeDrawing() {
   if (active.value) pdfCache.delete(active.value.id)
   if (!active.value) return
-  if (!confirm(`删除图纸「${active.value.name}」及其全部路由记录？`)) return
+  if (!(await confirmAction({
+    title: '删除图纸',
+    message: `图纸「${active.value.name}」及其全部路由、点位记录会一起删除，不可撤销。`,
+    tone: 'danger',
+  }))) return
   await drawingService.removeWithPaths(active.value.id)
   toast.ok('已删除图纸')
   activeId.value = ''

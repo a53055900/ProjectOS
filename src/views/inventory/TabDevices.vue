@@ -22,6 +22,7 @@ import { useToast } from '@/composables/useToast'
 import { money } from '@/utils'
 import { cmpText } from '@/utils/sort'
 import type { Device, DeviceStatus, Material } from '@/models'
+import { confirmAction } from '@/composables/useConfirm'
 
 const app = useAppStore()
 const toast = useToast()
@@ -154,7 +155,11 @@ async function save() {
 
 async function setStatus(d: Device, status: DeviceStatus) {
   if (status === 'accepted' && !d.serial?.trim()) { toast.warn('请先填写厂家序列号再验收'); openForm(d); return }
-  if (status === 'scrapped' && !confirm(`确认将 ${d.code} 标为报废？请同步核对库存报废单。`)) return
+  if (status === 'scrapped' && !(await confirmAction({
+    title: '标记为报废',
+    message: `设备 ${d.code} 报废后会退出在用台账，请同步核对库存报废单。`,
+    tone: 'danger',
+  }))) return
   await deviceService.update(d.id, { status })
   toast.ok(`已标记为「${statusLabel(status)}」`, d.code)
   await load()

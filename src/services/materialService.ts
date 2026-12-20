@@ -149,6 +149,8 @@ export const materialService = {
       date: TODAY(),
       remark: `盘点${diff > 0 ? '盘盈' : '盘亏'}：账面 ${m.stock} → 实盘 ${realStock}${remark ? ` · ${remark}` : ''}`,
       toWhere: diff < 0 ? '盘点调整' : undefined,
+      // 服务端要求流水必须有单据来源，盘点调整是唯一放行的无单据入口（origin=manual + 盘点备注）
+      origin: 'manual',
     })
     return { diff }
   },

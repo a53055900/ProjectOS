@@ -24,6 +24,7 @@ import type { ProjectChange } from '@/models'
 import { Eye, Pencil, Search, Trash2 } from '@lucide/vue'
 import DemoTag from '@/components/common/DemoTag.vue'
 import { isDemoId } from '@/utils/demoData'
+import { confirmAction } from '@/composables/useConfirm'
 
 const app = useAppStore()
 const { empName, projName, projOptions } = useLookups()
@@ -128,7 +129,11 @@ async function save() {
   await load()
 }
 async function remove(c: ProjectChange) {
-  if (!confirm(`确认删除变更「${c.title}」？此操作不可撤销`)) return
+  if (!(await confirmAction({
+    title: '删除变更',
+    message: `变更「${c.title}」会被删除，关联的审批意见一并消失，不可撤销。`,
+    tone: 'danger',
+  }))) return
   await changeService.remove(c.id)
   toast.ok('已删除', c.title)
   await load()

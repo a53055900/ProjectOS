@@ -31,6 +31,7 @@ import {
 } from '@/models'
 import { uid } from '@/utils'
 import { Binoculars, Camera, ArrowLeft, ArrowRight, Plus, Sparkles, Trash2, X } from '@lucide/vue'
+import { confirmAction } from '@/composables/useConfirm'
 
 const props = defineProps<{ projectId: string; project: Project }>()
 const router = useRouter()
@@ -265,7 +266,11 @@ async function setStatus(s: Survey, next: SurveyStatus) {
     toast.warn('点位数与材料都为空，确认前请先补全勘察内容')
     return
   }
-  if (next === 'draft' && !window.confirm('回退为草稿后可以继续修改；因为已经生成过施工准备，改完请点「重新同步」把改动同步到任务和材料预算。继续？')) return
+  if (next === 'draft' && !(await confirmAction({
+    title: '回退为草稿',
+    message: '回退后可以继续修改。因为已经生成过施工准备，改完请点「重新同步」把改动同步到任务和材料预算。',
+    confirmText: '回退为草稿',
+  }))) return
   await surveyService.update(s.id!, { status: next })
   toast.ok(
     next === 'approved'
@@ -280,7 +285,11 @@ async function setStatus(s: Survey, next: SurveyStatus) {
 }
 
 async function remove(s: Survey) {
-  if (!window.confirm(`删除 ${s.date} 的勘察记录？关联点位会一并删除。`)) return
+  if (!(await confirmAction({
+    title: '删除勘察记录',
+    message: `${s.date} 的勘察记录与关联点位会一起删除，不可撤销。`,
+    tone: 'danger',
+  }))) return
   await pointService.replaceForSurvey(props.projectId, s.id!, [])
   await surveyService.remove(s.id!)
   toast.info('已删除')

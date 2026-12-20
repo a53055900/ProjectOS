@@ -41,6 +41,7 @@ import {
   Trash2,
   XCircle,
 } from '@lucide/vue'
+import { confirmAction } from '@/composables/useConfirm'
 
 const router = useRouter()
 const toast = useToast()
@@ -213,7 +214,11 @@ async function duplicate(q: Quote) {
 }
 
 async function removeQuote(q: Quote) {
-  if (!window.confirm(`删除报价 ${q.code}？明细会一起删。`)) return
+  if (!(await confirmAction({
+    title: '删除报价',
+    message: `报价 ${q.code} 与其明细会一起删除，已据此生成的合同不受影响。`,
+    tone: 'danger',
+  }))) return
   await quoteService.remove(q.id)
   toast.ok?.('已删除')
   await load()

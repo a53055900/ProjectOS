@@ -24,6 +24,7 @@ import { TODAY } from '@/utils'
 import type { IpStatus, OpsIpRecord } from '@/models'
 import { Copy, Download, Pencil, Plus, Search, Trash2, Upload } from '@lucide/vue'
 import { cmpText } from '@/utils/sort'
+import { confirmAction } from '@/composables/useConfirm'
 
 const app = useAppStore()
 const settings = useSettingsStore()
@@ -223,7 +224,11 @@ async function save() {
 }
 
 async function remove(r: OpsIpRecord) {
-  if (!confirm(`确认删除 ${r.ip}（${r.deviceName}）？`)) return
+  if (!(await confirmAction({
+    title: '删除 IP 记录',
+    message: `${r.ip}（${r.deviceName}）会从台账移除，不可撤销。`,
+    tone: 'danger',
+  }))) return
   await ipRecordService.remove(r.id)
   toast.ok('已删除', r.ip)
   await load()

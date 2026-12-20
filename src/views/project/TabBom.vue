@@ -19,6 +19,7 @@ import { BOM_KIND } from '@/constants'
 import { money, n2 } from '@/utils'
 import type { BomItem, Project } from '@/models'
 import { Download, Pencil, Plus, Trash2, Upload } from '@lucide/vue'
+import { confirmAction } from '@/composables/useConfirm'
 
 const props = defineProps<{ projectId: string; project: Project }>()
 const toast = useToast()
@@ -85,7 +86,11 @@ async function save() {
 }
 
 async function remove(b: BomItem) {
-  if (!window.confirm(`删除「${b.name}」？已到货 / 安装的数量记录也会一起消失。`)) return
+  if (!(await confirmAction({
+    title: '删除材料清单项',
+    message: `「${b.name}」会从材料预算移除，已到货 / 已安装的数量记录一起消失，项目材料成本会重算。`,
+    tone: 'danger',
+  }))) return
   await bomService.remove(b.id)
   toast.info('已删除')
   await load()

@@ -23,6 +23,7 @@ import { TODAY } from '@/utils'
 import type { OpsCredential } from '@/models'
 import { Copy, Download, Eye, EyeOff, KeyRound, Pencil, Plus, RefreshCw, Search, Trash2 } from '@lucide/vue'
 import { cmpText } from '@/utils/sort'
+import { confirmAction } from '@/composables/useConfirm'
 
 const app = useAppStore()
 const settingsStore = useSettingsStore()
@@ -200,7 +201,11 @@ async function persist() {
 }
 
 async function remove(r: OpsCredential) {
-  if (!confirm(`确认删除「${r.deviceName}」的口令记录？`)) return
+  if (!(await confirmAction({
+    title: '删除口令记录',
+    message: `「${r.deviceName}」的口令会从保险库移除，不可撤销。`,
+    tone: 'danger',
+  }))) return
   await credentialService.remove(r.id)
   toast.ok('已删除', r.deviceName)
   await load()
@@ -209,7 +214,13 @@ async function remove(r: OpsCredential) {
 /** 明文导出：明确二次确认，避免随手把全公司口令落成文件 */
 async function exportPlain() {
   if (!filtered.value.length) return toast.warn('没有可导出的记录')
-  if (!confirm('将导出【明文】口令 CSV，文件落盘后不受本系统保护，确认继续？')) return
+  if (!(await confirmAction({
+    title: '导出明文口令',
+    message: '导出的 CSV 是明文口令，一旦落盘就不再受本系统保护。请确认接收人可信、用完删掉。',
+    items: ['文件格式：CSV（明文）', '落盘后无法回收，也无法远程擦除'],
+    confirmText: '仍要导出',
+    tone: 'danger',
+  }))) return
   const lines: string[] = ['设备/系统,类别,地址,账号,密码,备注']
   for (const r of filtered.value) {
     const plain = await decryptSecret(r.secret)

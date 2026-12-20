@@ -25,6 +25,7 @@ import { workQtyService } from '@/services/workQtyService'
 import { fmtDate, sum, TODAY } from '@/utils'
 import type { DailyReport, WorkQuantity } from '@/models'
 import { Building2, ClipboardList, MapPin, Trash2 } from '@lucide/vue'
+import { confirmAction } from '@/composables/useConfirm'
 
 const app = useAppStore()
 const { canEdit } = usePermission()
@@ -101,8 +102,12 @@ function persistDraft() {
   } catch { draftHint.value = '无法保存草稿，请先提交再离开。' }
 }
 watch([editing, workQtyRows], persistDraft, {deep:true, flush:'sync'})
-function discardDraft() {
-  if (!confirm('清空本次填写的日报和施工量？')) return
+async function discardDraft() {
+  if (!(await confirmAction({
+    title: '清空这次填写',
+    message: '本次还没提交的日报与施工量会全部清空，已提交的记录不受影响。',
+    confirmText: '清空',
+  }))) return
   sheetOpen.value = false
   sessionStorage.removeItem(draftKey)
   void nextTick(openCreate)
@@ -188,7 +193,11 @@ async function save() {
 
 async function remove(r: DailyReport) {
   if (isWorker && r.employeeId !== workerEmployeeId) { toast.warn('只能删除自己的日报'); return }
-  if (!confirm(`确定删除 ${r.date} 的日报？`)) return
+  if (!(await confirmAction({
+    title: '删除日报',
+    message: `${r.date} 的日报与填报的施工量会一起删除，不可撤销。`,
+    tone: 'danger',
+  }))) return
   await reportService.remove(r.id)
   toast.info('日报已删除')
   await load()
