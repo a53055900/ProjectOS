@@ -126,6 +126,18 @@ export const useSettingsStore = defineStore('settings', () => {
     }
     return hydratePromise
   }
+  /**
+   * 本窗口亲手选过的项目 —— sessionStorage 的**响应式镜像**。
+   *
+   * 为什么必须是 ref：projects.currentProject 的第一优先级是「本窗口选择」，
+   * 之前它直接调 readSelection() 读 sessionStorage（非响应式）。只要这里返回了值，
+   * computed 就提前 return，**再也读不到 settings.currentProjectId**，也就没把它记成依赖；
+   * 于是用户切项目时 settings 变了、computed 却不失效，界面停在旧项目上
+   * （线上现象：toast 提示「已切换到 xxx」，工作台详情一点没变，刷新后才对）。
+   * 把镜像做成 ref，读它即建立依赖，切换才能驱动重算。
+   */
+  const windowSelection = ref<string | null>(null)
+
   // 项目筛选是窗口级状态；账号、公司切换后不能复用其它工作区的选择。
   function selectionKey() {
     const user = getStoredServerSession()
@@ -135,14 +147,22 @@ export const useSettingsStore = defineStore('settings', () => {
   function readSelection(): string | null {
     try { return sessionStorage.getItem(selectionKey()) } catch { return null }
   }
+  /** 把 sessionStorage 里的选择同步进 ref；显式传值时直接采用（调用方刚写完库）。 */
+  function syncWindowSelection(id?: string | null) {
+    windowSelection.value = id === undefined ? readSelection() : id
+  }
   function restoreSelection() {
     try {
       const id = sessionStorage.getItem(selectionKey())
-      if (id !== null) settings.value.currentProjectId = id
+      if (id !== null) {
+        settings.value.currentProjectId = id
+        windowSelection.value = id
+      }
     } catch { /* 不可用时，沿用默认项目 */ }
   }
   async function setCurrentProject(id: string) {
     settings.value.currentProjectId = id
+    windowSelection.value = id
     if (!getStoredServerSession()) return persist()
     try { sessionStorage.setItem(selectionKey(), id) } catch { /* 仅在内存保留 */ }
   }
@@ -212,5 +232,5 @@ export const useSettingsStore = defineStore('settings', () => {
     await persist()
   }
 
-  return { settings, load, hydrateOnce, persist, restoreSelection, readSelection, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOrgLogo, setOrgSeal, setSealAutoStamp, setOperatorName, addDeviceType, removeDeviceType }
+  return { settings, windowSelection, syncWindowSelection, load, hydrateOnce, persist, restoreSelection, readSelection, setCurrentProject, setTheme, toggleSidebar, setRole, setOrgName, setOrgLogo, setOrgSeal, setSealAutoStamp, setOperatorName, addDeviceType, removeDeviceType }
 })

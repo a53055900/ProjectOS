@@ -49,6 +49,8 @@ export const useAppStore = defineStore('app', () => {
       // 演示数据不计入统计，拿它当默认项目会让人误以为「新建的项目不见了」。
       settings.settings.currentProjectId = firstReal
     }
+    // 把「本窗口亲手选的项目」同步进响应式镜像，currentProject 才能随之后的选择变化重算
+    settings.syncWindowSelection(pickedNow)
     ui.ready = true
   }
 

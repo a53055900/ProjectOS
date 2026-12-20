@@ -90,12 +90,24 @@ onUnmounted(() => {
   stopWatch()
 })
 
-function pick(id: string) {
+/**
+ * 切换项目：先等真的切完再报成功。
+ * 历史 bug：这里 `void setCurrentProject(id)` 后无条件 toast 成功。
+ * 一旦上面的响应式链路出问题，用户看到「已切换到 xxx」但页面不动 —— 比没提示更糟。
+ * 现在按写入结果判定，切换失败明确告知并保留面板（方便重试）。
+ */
+async function pick(id: string) {
   const target = choices.value.find((p) => p.id === id)
-  void app.setCurrentProject(id)
-  if (target) toast.ok(`已切换到「${target.name}」`)
-  open.value = false
-  stopWatch()
+  try {
+    await app.setCurrentProject(id)
+    if (app.settings.currentProjectId !== id) throw new Error('selection not applied')
+    if (target) toast.ok(`已切换到「${target.name}」`)
+    open.value = false
+    stopWatch()
+  } catch (e) {
+    console.warn('[ProjectSwitcher] 切换项目失败', e)
+    toast.err('切换项目失败，请重试')
+  }
 }
 
 watch(open, (v) => {

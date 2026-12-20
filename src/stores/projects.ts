@@ -21,9 +21,13 @@ export const useProjectsStore = defineStore('projects', () => {
    * 第 1 条是实打实修 bug 的：启动期的异步设置加载会把用户刚切好的项目顶回旧值
    * （线上现象：新建完项目回工作台，当前项目还是演示项目），
    * 而窗口级选择只由用户动作写入，不会被这类异步流程改动，所以它更可靠。
+   *
+   * ⚠️ 第 1 条必须读 settings.windowSelection（ref 镜像），不能直接读 sessionStorage：
+   * 一旦这里提前 return，就再也不会读 settings.currentProjectId，
+   * computed 也就不会随「切换项目」失效 —— 表现就是 toast 说切换成功、页面纹丝不动。
    */
   const currentProject = computed<Project | undefined>(() => {
-    const sel = settings.readSelection?.()
+    const sel = settings.windowSelection
     if (sel) {
       const picked = projects.value.find((p) => p.id === sel)
       if (picked) return picked
