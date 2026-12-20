@@ -61,10 +61,22 @@ function tableView(name: string) {
   const def = defOf(name) ?? TABLE_BY_NAME.get(name)
   if (!def) throw new Error(`[bridge] 未注册的表：${name}`)
   return {
+    /** 前端 runtime 用 `table.name` 反查资源名，bridge 必须暴露同名属性（r207） */
+    name,
     toArray: async () => all(currentDatabase(), def),
     get: async (id: string) => byId(currentDatabase(), def, id),
     count: async () => all(currentDatabase(), def).length,
-    where: (field: string) => ({ equals: async (v: unknown) => equalTo(currentDatabase(), def, field, v) }),
+    /**
+     * Dexie 的 `where(f).equals(v)` 返回 Collection，调用方还会接 `.toArray()`；
+     * 也有的地方直接 `await db.t.where(f).equals(v)`。所以这里返回一个
+     * 「既是 thenable 又带 toArray」的对象，两种写法都能跑（r207 修复）。
+     */
+    where: (field: string) => ({
+      equals: (v: unknown) => {
+        const promise = equalTo(currentDatabase(), def, field, v)
+        return Object.assign(promise, { toArray: () => promise })
+      },
+    }),
     /** 写路径：automation 引擎的自动成本入账会用到，服务端同样落到 SQLite */
     put: async (entity: Entity) => {
       const { entityToRow } = await import('../db/serialize.js')
@@ -88,6 +100,13 @@ function tableView(name: string) {
  * 以 Proxy 暴露 33 张表，属性名即 store 名；这样 metrics 里 `db.projects` 这种
  * 静态属性访问能原样工作，新增表无需改动本文件。
  */
+/**
+ * 标记「当前进程是服务端 bridge 环境」。
+ * 前端 runtime 据此把数据源切成 local（SQLite 直读），
+ * 否则服务端会走 remote 分支，对着自己发 HTTP（r207）。
+ */
+;(globalThis as unknown as { __PROJECTOS_BRIDGE__?: boolean }).__PROJECTOS_BRIDGE__ = true
+
 export const db = new Proxy({} as Record<string, ReturnType<typeof tableView>>, {
   get(_t, prop: string) {
     if (prop === 'table') return tableView

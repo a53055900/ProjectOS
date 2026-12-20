@@ -641,7 +641,7 @@ function fmtAt(ms: number) {
             <span class="text-[12px] font-medium text-ink-1">{{ r.username || '—' }}</span>
             <GlassBadge :label="r.ok ? '成功' : '失败'" size="xs" :tone="r.ok ? 'ok' : 'risk'" />
           </div>
-          <p class="t-num mt-0.5 text-[11.5px] text-ink-4">{{ fmtAt(r.at) }} · {{ r.ip || '—' }}</p>
+          <p class="t-num mt-0.5 text-[12px] text-ink-4">{{ fmtAt(r.at) }} · {{ r.ip || '—' }}</p>
         </div>
       </div>
       <div v-if="!auditNote" class="mt-2 hidden overflow-hidden rounded-[14px] border border-glass-line-2/60 sm:block">

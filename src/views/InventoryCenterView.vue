@@ -419,7 +419,7 @@ async function backfillLedger(materialId?: string) {
           <span class="t-num shrink-0 text-ink-3">现 {{ m.stock }}/安全 {{ m.safeStock }} {{ m.unit }} · 建议 <b class="text-ink-1">{{ m.shortage }}</b></span>
         </li>
       </ul>
-      <p v-if="restockRows.length > 8" class="mt-1.5 text-[11px] text-ink-4">另有 {{ restockRows.length - 8 }} 种，生成时会一并带入</p>
+      <p v-if="restockRows.length > 8" class="mt-1.5 text-[12px] text-ink-4">另有 {{ restockRows.length - 8 }} 种，生成时会一并带入</p>
     </GlassCard>
 
     <!-- 仓库与余额 -->
@@ -452,7 +452,7 @@ async function backfillLedger(materialId?: string) {
             </span>
           </li>
         </ul>
-        <p class="mt-1 text-[11px] text-ink-4">待维修/已损坏/待报废的货还在公司账上，但不能再发给项目；报废分两步，这里核对无误后再「报废出账」</p>
+        <p class="mt-1 text-[12px] text-ink-4">待维修/已损坏/待报废的货还在公司账上，但不能再发给项目；报废分两步，这里核对无误后再「报废出账」</p>
       </div>
 
       <GlassCard :title="activeInfo?.name ?? '余额'" padding="lg">
@@ -547,7 +547,7 @@ async function backfillLedger(materialId?: string) {
                   >
                     按申请实发
                   </GlassButton>
-                  <span v-else class="text-[11px] text-ink-4">—</span>
+                  <span v-else class="text-[12px] text-ink-4">—</span>
                 </td>
               </tr>
             </tbody>

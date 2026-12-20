@@ -16,48 +16,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="弱电项目工作台" />
     <title>弱电项目工作台 · 项目全生命周期施工管理系统</title>
-    <script>
-      // 首屏防闪烁：在 CSS 应用前确定主题
-      (function () {
-        try {
-          var mode = localStorage.getItem('theme') || 'system'
-          var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-          var root = document.documentElement
-          root.setAttribute('data-theme', dark ? 'dark' : 'light')
-          root.style.colorScheme = dark ? 'dark' : 'light'
-        } catch (e) {}
-      })()
-    </script>
-    <script>
-      /* 统一登录入口：只看服务端会话（/api/v1/auth/session）是否 401，
-         不再依赖 sessionStorage —— iOS 新建标签页/从主屏图标打开时 sessionStorage 常为空，
-         会造成「有 cookie 却被踢回登录页」的反复跳转。
-         403（比如还没设密码）必须交给应用处理，否则会来回踢形成死循环。
-         手机端防抖：8 秒内只允许自动跳一次，第二跳直接放行给应用，绝不成环。 */
-      (function () {
-        try {
-          var KEY = 'projectos.bootJumpAt'
-          var now = Date.now()
-          var last = 0
-          try { last = Number(localStorage.getItem(KEY) || 0) } catch (e) {}
-          if (now - last < 8000) return
-          fetch('/api/v1/auth/session', { credentials: 'include', cache: 'no-store' })
-            .then(function (r) {
-              if (r.status === 401) {
-                try { localStorage.setItem(KEY, String(Date.now())) } catch (e) {}
-                try {
-                  sessionStorage.removeItem('projectos.server.session')
-                  sessionStorage.removeItem('projectos.server.csrf')
-                } catch (e) {}
-                location.replace('/login.html?next=' + encodeURIComponent(location.pathname + location.hash))
-              } else {
-                try { localStorage.removeItem(KEY) } catch (e) {}
-              }
-            })
-            .catch(function () { /* 断网交给应用外壳与离线队列 */ })
-        } catch (e) {}
-      })()
-    </script>
+    <!-- 外置启动脚本：同步加载，保证主题在首帧前生效；同时让 CSP 可以去掉 script-src unsafe-inline -->
+    <script src="./boot/theme.js"></script>
+    <script src="./boot/session.js"></script>
   </head>
   <body>
     <div id="app"></div>

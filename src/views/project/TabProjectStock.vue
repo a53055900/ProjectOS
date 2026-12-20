@@ -182,7 +182,7 @@ async function liquidate() {
                 >
                   实发
                 </GlassButton>
-                <span v-else class="text-[11px] text-ink-4">{{ r.status === 'done' ? '已发完' : '已作废' }}</span>
+                <span v-else class="text-[12px] text-ink-4">{{ r.status === 'done' ? '已发完' : '已作废' }}</span>
               </td>
             </tr>
           </tbody>

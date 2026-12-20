@@ -6,7 +6,7 @@ withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
 <template>
   <span
     class="inline-flex shrink-0 items-center rounded-full bg-warn/12 font-medium text-warn align-middle"
-    :class="compact ? 'px-1.5 py-0 text-[11px]' : 'px-1.5 py-[1px] text-[12px]'"
+    :class="compact ? 'px-1.5 py-0 text-[12px]' : 'px-1.5 py-[1px] text-[12px]'"
     title="演示数据，不计入经营统计"
   >
     演示

@@ -363,7 +363,7 @@ onUnmounted(() => {
             <p class="mt-0.5 truncate text-[12px] text-ink-3">{{ p.address || `${p.latitude}, ${p.longitude}` }}</p>
           </li>
         </ol>
-        <p class="mt-1 text-[11px] text-ink-4">距离按打卡点直线累加，不含绕行；精度受定位质量影响，仅用于核对出勤范围</p>
+        <p class="mt-1 text-[12px] text-ink-4">距离按打卡点直线累加，不含绕行；精度受定位质量影响，仅用于核对出勤范围</p>
       </GlassCard>
 
       <GlassCard padding="lg">

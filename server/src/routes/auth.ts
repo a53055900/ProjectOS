@@ -90,7 +90,7 @@ export async function registerAuthRoutes(app: FastifyInstance, store: AuthStore)
       const currentPassword = String(request.body?.currentPassword ?? '')
       const newPassword = String(request.body?.newPassword ?? '')
       // 口令规则与前端 src/utils/passwordPolicy.ts、GET /auth/profile 的 passwordRule 保持一致：
-      // 4–64 位，不强制字母/符号（现场工人用手机改密），只拦住「等于账号名」这种最容易被猜的。
+      // 8–64 位且字母数字混合，不强制大写/符号（现场工人用手机改密）；拦常见弱口令与「等于账号名」。
       const weak = passwordProblem(newPassword, session.username)
       if (weak) {
         reply.code(400)

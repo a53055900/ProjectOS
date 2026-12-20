@@ -315,7 +315,7 @@ watch(
             <div class="min-w-0">
               <p class="truncate text-[13px] font-medium text-ink-1">
                 {{ m.name }}
-                <span v-if="!isMaterialEnabled(m)" class="text-[11px] text-ink-4">（已停用）</span>
+                <span v-if="!isMaterialEnabled(m)" class="text-[12px] text-ink-4">（已停用）</span>
               </p>
               <p class="t-num mt-0.5 truncate text-[12px] text-ink-4">{{ m.code }}</p>
             </div>
@@ -376,8 +376,8 @@ watch(
               <td class="py-2 pr-3 text-ink-3">{{ m.code }}</td>
               <td class="py-2 pr-3">
                 <span class="text-ink-1">{{ m.name }}</span>
-                <span v-if="!isMaterialEnabled(m)" class="ml-1.5 text-[11px] text-ink-4">（已停用）</span>
-                <p v-if="m.barcode" class="text-[11px] text-ink-4">条码 {{ m.barcode }}</p>
+                <span v-if="!isMaterialEnabled(m)" class="ml-1.5 text-[12px] text-ink-4">（已停用）</span>
+                <p v-if="m.barcode" class="text-[12px] text-ink-4">条码 {{ m.barcode }}</p>
               </td>
               <td class="py-2 pr-3 text-ink-3">{{ m.category }}</td>
               <td class="py-2 pr-3 text-ink-3">{{ [m.brand, m.spec].filter(Boolean).join(' ') || '—' }}</td>
@@ -479,7 +479,7 @@ watch(
               选择图片
               <input type="file" class="hidden" accept="image/*" @change="pickImage" />
             </label>
-            <span class="text-[11px] text-ink-4">≤3MB</span>
+            <span class="text-[12px] text-ink-4">≤3MB</span>
           </div>
         </GlassField>
         <GlassField label="备注">

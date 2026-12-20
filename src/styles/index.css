@@ -282,7 +282,7 @@ body {
   }
   [class*='text-[10px]'],
   [class*='text-[10.5px]'],
-  [class*='text-[11px]'] {
+  [class*='text-[12px]'] {
     font-size: 11.5px !important;
     line-height: 1.45;
   }
@@ -1119,7 +1119,7 @@ tbody tr:focus-visible {
   --ds-space-6: 24px;
 
   /* 字号：11 辅助 / 12 次要 / 13 正文 / 14 强调 / 16 小标题 / 20 数字 / 28 主数字 */
-  --ds-font-micro: 11px;
+  --ds-font-micro: 12px;
   --ds-font-meta: 12px;
   --ds-font-body: 13px;
   --ds-font-em: 14px;
@@ -1194,5 +1194,27 @@ tbody tr:focus-visible {
   main select.board-move {
     min-height: 28px;
     padding-bottom: 4px;
+  }
+}
+
+
+/* ============================================================
+   移动端点击区（r207）：WCAG 2.2 AA 要求 24×24，主操作建议 ≥40。
+   这里只兜底「小到点不准」的按钮，不改组件自身圆角与内边距，
+   避免整页被撑高。桌面不动。
+   ============================================================ */
+@media (max-width: 640px) {
+  button:not(.tap-tight),
+  [role='button']:not(.tap-tight),
+  a.btn:not(.tap-tight) {
+    min-height: 32px;
+  }
+  /* 纯文字链按钮（没有背景、只有文字）最容易做成 18–20px 高 */
+  .btn-text,
+  .link-btn,
+  .text-link {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
   }
 }

@@ -343,8 +343,8 @@ function gotoPrep() {
       <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div v-for="r in summary" :key="r.system" class="rounded-[14px] bg-nv-1 px-3 py-2">
           <p class="text-[12px] text-ink-3">{{ r.label }}</p>
-          <p class="t-num text-[17px] font-semibold text-ink-1">{{ r.quantity }}<span class="ml-1 text-[11px] font-normal text-ink-4">个 / {{ r.count }} 条</span></p>
-          <p v-if="r.cableLength" class="t-num text-[11px] text-ink-4">线缆 {{ Math.round(r.cableLength) }} m</p>
+          <p class="t-num text-[17px] font-semibold text-ink-1">{{ r.quantity }}<span class="ml-1 text-[12px] font-normal text-ink-4">个 / {{ r.count }} 条</span></p>
+          <p v-if="r.cableLength" class="t-num text-[12px] text-ink-4">线缆 {{ Math.round(r.cableLength) }} m</p>
         </div>
       </div>
     </GlassCard>
@@ -416,7 +416,7 @@ function gotoPrep() {
           <span class="t-num inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px]" :class="step === s.n ? 'bg-accent text-white' : 'bg-nv-3 text-ink-3'">{{ s.n }}</span>
           {{ s.label }}
         </button>
-        <span class="ml-auto t-num text-[11px] text-ink-4">{{ step }} / {{ STEPS.length }}</span>
+        <span class="ml-auto t-num text-[12px] text-ink-4">{{ step }} / {{ STEPS.length }}</span>
       </div>
 
       <fieldset :disabled="readonly" class="min-w-0 border-0 p-0">
@@ -490,21 +490,21 @@ function gotoPrep() {
 
           <div v-for="(p, i) in points" :key="p.id" class="rounded-[14px] bg-nv-1 p-2.5">
             <div class="mb-2 flex items-center gap-2">
-              <span class="t-num text-[11px] text-ink-4">#{{ i + 1 }}</span>
+              <span class="t-num text-[12px] text-ink-4">#{{ i + 1 }}</span>
               <GlassInput v-model="p.system" :options="SYSTEM_OPTIONS" size="sm" class="w-[116px]" />
               <GlassInput v-model="p.name" size="sm" placeholder="点位名称，如 1F 大堂球机" class="min-w-[120px] flex-1" />
               <button class="rounded-full p-1 text-ink-3 hover:text-accent" title="复制一行" @click="duplicatePoint(p)"><Plus class="h-3.5 w-3.5" /></button>
               <button class="rounded-full p-1 text-ink-3 hover:text-risk" title="删除" @click="removePoint(p.id)"><X class="h-3.5 w-3.5" /></button>
             </div>
             <div class="grid grid-cols-2 gap-x-2 gap-y-1.5 sm:grid-cols-6">
-              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">编号</span><GlassInput v-model="p.code" size="sm" placeholder="可选" /></label>
-              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">位置</span><GlassInput v-model="p.location" size="sm" placeholder="楼栋/楼层" /></label>
-              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">数量</span><GlassInput v-model="p.quantity" size="sm" type="number" placeholder="1" /></label>
-              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">单位</span><GlassInput v-model="p.unit" size="sm" placeholder="个" /></label>
-              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">线长(m)</span><GlassInput v-model="p.cableLength" size="sm" type="number" placeholder="米" /></label>
-              <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">状态</span><GlassInput v-model="p.status" size="sm" :options="Object.entries(POINT_STATUS_LABEL).map(([value, label]) => ({ value, label }))" /></label>
-              <label class="col-span-2 block sm:col-span-3"><span class="mb-0.5 block text-[11px] text-ink-4">设备型号要求</span><GlassInput v-model="p.deviceSpec" size="sm" placeholder="如 400 万枪机" /></label>
-              <label class="col-span-2 block sm:col-span-3"><span class="mb-0.5 block text-[11px] text-ink-4">线缆规格</span><GlassInput v-model="p.wireSpec" size="sm" placeholder="如 超五类" /></label>
+              <label class="block"><span class="mb-0.5 block text-[12px] text-ink-4">编号</span><GlassInput v-model="p.code" size="sm" placeholder="可选" /></label>
+              <label class="block"><span class="mb-0.5 block text-[12px] text-ink-4">位置</span><GlassInput v-model="p.location" size="sm" placeholder="楼栋/楼层" /></label>
+              <label class="block"><span class="mb-0.5 block text-[12px] text-ink-4">数量</span><GlassInput v-model="p.quantity" size="sm" type="number" placeholder="1" /></label>
+              <label class="block"><span class="mb-0.5 block text-[12px] text-ink-4">单位</span><GlassInput v-model="p.unit" size="sm" placeholder="个" /></label>
+              <label class="block"><span class="mb-0.5 block text-[12px] text-ink-4">线长(m)</span><GlassInput v-model="p.cableLength" size="sm" type="number" placeholder="米" /></label>
+              <label class="block"><span class="mb-0.5 block text-[12px] text-ink-4">状态</span><GlassInput v-model="p.status" size="sm" :options="Object.entries(POINT_STATUS_LABEL).map(([value, label]) => ({ value, label }))" /></label>
+              <label class="col-span-2 block sm:col-span-3"><span class="mb-0.5 block text-[12px] text-ink-4">设备型号要求</span><GlassInput v-model="p.deviceSpec" size="sm" placeholder="如 400 万枪机" /></label>
+              <label class="col-span-2 block sm:col-span-3"><span class="mb-0.5 block text-[12px] text-ink-4">线缆规格</span><GlassInput v-model="p.wireSpec" size="sm" placeholder="如 超五类" /></label>
             </div>
           </div>
         </div>
@@ -525,14 +525,14 @@ function gotoPrep() {
           </p>
 
           <div v-for="(m, i) in form.materials ?? []" :key="i" class="grid grid-cols-2 items-end gap-2 rounded-[14px] bg-nv-1 p-2.5 sm:grid-cols-12">
-            <label class="col-span-2 block sm:col-span-4"><span class="mb-0.5 block text-[11px] text-ink-4">材料名称</span><GlassInput v-model="m.name" size="sm" placeholder="如 六类网线" /></label>
-            <label class="col-span-2 block sm:col-span-2"><span class="mb-0.5 block text-[11px] text-ink-4">型号</span><GlassInput v-model="m.model" size="sm" placeholder="可选" /></label>
-            <label class="col-span-2 block sm:col-span-2"><span class="mb-0.5 block text-[11px] text-ink-4">规格</span><GlassInput v-model="m.spec" size="sm" placeholder="可选" /></label>
-            <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">单位</span><GlassInput v-model="m.unit" size="sm" placeholder="个" /></label>
-            <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">数量</span><GlassInput v-model="m.qty" size="sm" type="number" placeholder="1" /></label>
-            <label class="block"><span class="mb-0.5 block text-[11px] text-ink-4">单价</span><GlassInput v-model="m.estimatePrice" size="sm" type="number" placeholder="元" /></label>
+            <label class="col-span-2 block sm:col-span-4"><span class="mb-0.5 block text-[12px] text-ink-4">材料名称</span><GlassInput v-model="m.name" size="sm" placeholder="如 六类网线" /></label>
+            <label class="col-span-2 block sm:col-span-2"><span class="mb-0.5 block text-[12px] text-ink-4">型号</span><GlassInput v-model="m.model" size="sm" placeholder="可选" /></label>
+            <label class="col-span-2 block sm:col-span-2"><span class="mb-0.5 block text-[12px] text-ink-4">规格</span><GlassInput v-model="m.spec" size="sm" placeholder="可选" /></label>
+            <label class="block"><span class="mb-0.5 block text-[12px] text-ink-4">单位</span><GlassInput v-model="m.unit" size="sm" placeholder="个" /></label>
+            <label class="block"><span class="mb-0.5 block text-[12px] text-ink-4">数量</span><GlassInput v-model="m.qty" size="sm" type="number" placeholder="1" /></label>
+            <label class="block"><span class="mb-0.5 block text-[12px] text-ink-4">单价</span><GlassInput v-model="m.estimatePrice" size="sm" type="number" placeholder="元" /></label>
             <div class="flex items-center justify-end gap-1 sm:col-span-1">
-              <span class="t-num text-[11px] text-ink-4">{{ Math.round((m.qty || 0) * (m.estimatePrice || 0)) }}</span>
+              <span class="t-num text-[12px] text-ink-4">{{ Math.round((m.qty || 0) * (m.estimatePrice || 0)) }}</span>
               <button class="rounded-full p-1 text-ink-3 hover:text-risk" @click="removeMat(i)"><Trash2 class="h-3.5 w-3.5" /></button>
             </div>
           </div>

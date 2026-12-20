@@ -788,7 +788,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               >
                 <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" :style="{ background: systemColor(d.system) }">{{ d.short }}</span>
                 {{ d.name }}
-                <span v-if="symbols.filter((x) => x.code === d.code).length" class="t-num text-[11px] text-accent">{{ symbols.filter((x) => x.code === d.code).length }}</span>
+                <span v-if="symbols.filter((x) => x.code === d.code).length" class="t-num text-[12px] text-accent">{{ symbols.filter((x) => x.code === d.code).length }}</span>
               </button>
             </div>
           </div>

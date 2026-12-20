@@ -17,7 +17,6 @@ import { useAppStore } from '@/stores/app'
 import { usePermission } from '@/composables/usePermission'
 import { dashboardService, type DashboardData } from '@/services/dashboardService'
 import { projectService } from '@/services/projectService'
-import { reportService } from '@/services/reportService'
 import { useLookups } from '@/composables/useLookups'
 import { useChartTheme } from '@/composables/useChartTheme'
 import { useLoad } from '@/composables/useLoad'
@@ -52,17 +51,14 @@ const recentReports = ref<DailyReport[]>([])
 const topProjects = ref<{ id: string; name: string; progress: number; status: ProjectStatus }[]>([])
 
 const { loading, error, retry } = useLoad(async () => {
-  const [d, t, r] = await Promise.all([
-    dashboardService.overview(),
-    dashboardService.todos(),
-    reportService.recent(6),
-  ])
-  data.value = d
-  todos.value = t
-  recentReports.value = r
-  /* 概览接口不返回项目明细，Top5 直接取已加载的项目列表（按进度倒排），
-     否则这张卡永远是「暂无项目」 */
-  topProjects.value = [...app.projects]
+  /* r207：一个请求拿全首屏（后端复用同一套 service 计算，数字与旧算法一致） */
+  const bundle = await dashboardService.home()
+  data.value = bundle.overview
+  todos.value = bundle.todos
+  recentReports.value = bundle.recentReports
+  /* Top5 按进度倒排，优先用聚合接口带回的项目，缺省再退回本地缓存 */
+  const src = bundle.projects?.length ? bundle.projects : app.projects
+  topProjects.value = [...src]
     .sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0))
     .slice(0, 5)
     .map((p) => ({ id: p.id, name: p.name, progress: p.progress ?? 0, status: p.status }))
@@ -715,11 +711,11 @@ watch(() => app.settings.currentProjectId, () => { retry() })
                 class="focus-ring flex w-full items-center gap-2.5 rounded-[12px] px-2 py-2 text-left transition-colors hover:bg-nv-3"
                 @click="router.push(d.route)"
               >
-                <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium" :class="DOC_META[d.type].cls">{{ DOC_META[d.type].label }}</span>
+                <span class="shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium" :class="DOC_META[d.type].cls">{{ DOC_META[d.type].label }}</span>
                 <span class="t-num shrink-0 text-[12px] text-ink-4">{{ fmtDate(d.date).slice(5) }}</span>
                 <span class="min-w-0 flex-1 truncate text-[12px] text-ink-1">{{ d.label }}</span>
                 <span class="t-num shrink-0 text-[12px]" :class="d.type === 'pay' ? 'text-ok' : 'text-ink-2'">{{ money(d.amount, true) }}</span>
-                <span class="shrink-0 text-[11px] text-ink-4">{{ d.code }}</span>
+                <span class="shrink-0 text-[12px] text-ink-4">{{ d.code }}</span>
               </button>
             </li>
           </ul>

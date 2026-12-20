@@ -29,7 +29,7 @@ const BLOCK_SIZE = 8
 const PARALLELIZATION = 1
 const MAX_MEMORY = 64 * 1024 * 1024
 
-const MIN_PASSWORD = 4
+const MIN_PASSWORD = 8
 const MAX_PASSWORD = 64
 
 /* ---------------- 口令哈希（与 dist/auth/crypto 同参数） ---------------- */

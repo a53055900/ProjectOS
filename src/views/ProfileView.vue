@@ -234,7 +234,7 @@ function resetPwd() {
 
 async function submitPassword() {
   pwdError.value = ''
-  const min = profile.value?.passwordRule.min ?? 4
+  const min = profile.value?.passwordRule.min ?? 8
   if (!pwd.value.current) { pwdError.value = '请输入当前密码'; return }
   const bad = passwordError(pwd.value.next, profile.value?.username)
   if (bad) { pwdError.value = bad; return }

@@ -273,7 +273,7 @@ const toneOf = (s: string) => (s === 'scrapped' ? 'risk' : s === 'stock' ? 'acce
               <td class="py-2 pr-3 text-ink-3">{{ d.code }}</td>
               <td class="py-2 pr-3">
                 <span class="text-ink-1">{{ d.name }}</span>
-                <p v-if="d.ip" class="text-[11px] text-ink-4">{{ d.ip }}</p>
+                <p v-if="d.ip" class="text-[12px] text-ink-4">{{ d.ip }}</p>
               </td>
               <td class="py-2 pr-3 text-ink-3">{{ d.serial || '—' }}</td>
               <td class="py-2 pr-3 text-ink-3">{{ projectName(d.projectId) || '—' }}</td>

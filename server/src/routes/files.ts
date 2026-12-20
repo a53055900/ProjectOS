@@ -17,7 +17,7 @@ import path from 'node:path'
 import type Database from 'better-sqlite3'
 import type { WorkspaceDbContext } from '../db/workspaces.js'
 import type { WorkspaceStore } from '../db/workspaces.js'
-import { heicToJpeg, isHeic, makeThumb } from '../files/heic.js'
+import { heicToJpeg, isHeic, makeThumbOf } from '../files/heic.js'
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024
 
@@ -137,9 +137,10 @@ export async function registerFileRoutes(app: FastifyInstance) {
     }
 
     // 缩略图（列表用）：<sha>.thumb.jpg，失败不阻塞上传
+    // r207：PNG 也出缩略图（手机截图/设计导出图），之前只有 JPEG 有
     let thumbPath: string | null = null
-    if (servedMime === 'image/jpeg') {
-      const thumb = makeThumb(buf)
+    if (servedMime === 'image/jpeg' || servedMime === 'image/png') {
+      const thumb = makeThumbOf(buf, servedMime)
       if (thumb) {
         thumbPath = contentPath(filesDir, sha256, '.thumb.jpg')
         if (!fs.existsSync(thumbPath)) {

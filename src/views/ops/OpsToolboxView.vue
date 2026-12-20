@@ -286,7 +286,7 @@ const CABLE_SPEC = [
           <div class="mt-2 max-h-[180px] overflow-auto rounded-xl border border-glass-line p-2">
             <div v-for="s in splits" :key="s" class="t-num flex items-center justify-between py-0.5 text-[12px] text-ink-2">
               <span>{{ s }}</span>
-              <button type="button" class="text-[11px] text-accent hover:underline" @click="copy(s, '子网')">复制</button>
+              <button type="button" class="text-[12px] text-accent hover:underline" @click="copy(s, '子网')">复制</button>
             </div>
             <p v-if="!splits.length" class="text-[12px] text-ink-4">切分前缀必须大于当前前缀</p>
           </div>

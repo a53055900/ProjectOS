@@ -104,7 +104,7 @@ function pick(key: 'cost' | 'photo' | 'report' | 'access') {
         </span>
         <span
           v-if="pending"
-          class="absolute -left-1 top-1 rounded-full bg-risk px-1.5 text-[11px] font-semibold leading-4 text-white"
+          class="absolute -left-1 top-1 rounded-full bg-risk px-1.5 text-[12px] font-semibold leading-4 text-white"
           >{{ pending }}</span
         >
       </button>

@@ -346,7 +346,7 @@ async function submit() {
             @click="condition = o.value"
           >
             <span class="block font-medium">{{ o.label }}</span>
-            <span class="mt-0.5 block text-[11px] text-ink-4">{{ o.hint }}</span>
+            <span class="mt-0.5 block text-[12px] text-ink-4">{{ o.hint }}</span>
           </button>
         </div>
       </GlassField>

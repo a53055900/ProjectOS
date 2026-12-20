@@ -433,24 +433,24 @@ async function submitReturn() {
       </template>
       <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div class="rounded-[12px] bg-nv-2/60 px-3 py-2">
-          <p class="text-[11.5px] text-ink-4">0–30 天</p>
+          <p class="text-[12px] text-ink-4">0–30 天</p>
           <p class="t-num mt-0.5 text-[15px] font-semibold text-ink-1">{{ money(agingTotals.b30) }}</p>
         </div>
         <div class="rounded-[12px] bg-nv-2/60 px-3 py-2">
-          <p class="text-[11.5px] text-ink-4">31–60 天</p>
+          <p class="text-[12px] text-ink-4">31–60 天</p>
           <p class="t-num mt-0.5 text-[15px] font-semibold text-warn">{{ money(agingTotals.b60) }}</p>
         </div>
         <div class="rounded-[12px] bg-nv-2/60 px-3 py-2">
-          <p class="text-[11.5px] text-ink-4">61–90 天</p>
+          <p class="text-[12px] text-ink-4">61–90 天</p>
           <p class="t-num mt-0.5 text-[15px] font-semibold text-warn">{{ money(agingTotals.b90) }}</p>
         </div>
         <div class="rounded-[12px] bg-risk/8 px-3 py-2">
-          <p class="text-[11.5px] text-ink-4">90 天以上</p>
+          <p class="text-[12px] text-ink-4">90 天以上</p>
           <p class="t-num mt-0.5 text-[15px] font-semibold text-risk">{{ money(agingTotals.b90p) }}</p>
         </div>
       </div>
       <p v-if="Math.abs(agingTotals.b30 + agingTotals.b60 + agingTotals.b90 + agingTotals.b90p - agingTotals.unpaid) > 0.02"
-         class="mt-2 text-[11.5px] text-warn">账龄合计与未付金额有差异，请核对是否有跨供应商付款或重复付款</p>
+         class="mt-2 text-[12px] text-warn">账龄合计与未付金额有差异，请核对是否有跨供应商付款或重复付款</p>
       <ul v-if="agingRows.some(r => r.b90p > 0)" class="mt-2.5 space-y-1">
         <li v-for="r in agingRows.filter(x => x.b90p > 0)" :key="r.key" class="flex items-center justify-between gap-2 text-[12px]">
           <span class="min-w-0 truncate text-ink-2">{{ r.supplierName }}</span>
@@ -562,7 +562,7 @@ async function submitReturn() {
             <p class="t-num text-[12px] text-ink-4">{{ o.orderDate }}</p>
             <p class="t-num text-[15px] font-semibold text-ink-1">{{ chargeOfOrder(o.id) ? money(landedCostOf(o)) : money(o.amount) }}</p>
           </div>
-          <p v-if="chargeOfOrder(o.id)" class="mt-0.5 text-[11px] text-ink-4">含费用 {{ money(chargeOfOrder(o.id)) }}（货款 {{ money(o.amount) }}）</p>
+          <p v-if="chargeOfOrder(o.id)" class="mt-0.5 text-[12px] text-ink-4">含费用 {{ money(chargeOfOrder(o.id)) }}（货款 {{ money(o.amount) }}）</p>
           <div class="mt-2 flex flex-wrap gap-1.5">
             <GlassButton v-if="canEdit('purchase') && o.status === 'pending'" size="xs" variant="ghost" @click="approve(o)">批准</GlassButton>
             <GlassButton v-if="canEdit('purchase') && o.status === 'pending'" size="xs" variant="ghost" @click="approve(o, 'reject')">驳回</GlassButton>
@@ -693,7 +693,7 @@ async function submitReturn() {
           <GlassField label="发生日期"><GlassInput v-model="chargeForm.date" type="date" /></GlassField>
         </div>
         <GlassField label="备注（可选）"><GlassInput v-model="chargeForm.remark" placeholder="如：3 车运费 1200 元" /></GlassField>
-        <p class="text-[11.5px] text-ink-4">保存后计入该项目成本；分摊只在展示与打印时按明细金额比例计算，不改变库存均价。</p>
+        <p class="text-[12px] text-ink-4">保存后计入该项目成本；分摊只在展示与打印时按明细金额比例计算，不改变库存均价。</p>
         <div class="flex justify-end gap-2">
           <GlassButton size="sm" variant="ghost" @click="chargeForm.open = false">取消</GlassButton>
           <GlassButton size="sm" variant="primary" :disabled="busy" @click="submitCharge">{{ busy ? '保存中…' : '保存' }}</GlassButton>

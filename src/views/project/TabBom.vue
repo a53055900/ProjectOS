@@ -285,7 +285,7 @@ const ACTION_LABEL: Record<string, string> = { new: '新增', update: '更新计
         <div v-for="b in summary.items" :key="b.id" class="px-3.5 py-3">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <p class="truncate text-[13px] text-ink-1">{{ b.name }}<span v-if="b.critical" class="ml-1 text-[11px] text-risk">关键</span></p>
+              <p class="truncate text-[13px] text-ink-1">{{ b.name }}<span v-if="b.critical" class="ml-1 text-[12px] text-risk">关键</span></p>
               <p class="text-[12px] text-ink-4">{{ [b.brand, b.model, b.spec].filter(Boolean).join(' ') || (b.kind === 'device' ? '设备' : '材料') }}</p>
             </div>
             <div class="flex shrink-0 gap-1">
@@ -294,10 +294,10 @@ const ACTION_LABEL: Record<string, string> = { new: '新增', update: '更新计
             </div>
           </div>
           <div class="mt-1.5 grid grid-cols-4 gap-1 text-center">
-            <div><p class="text-[11px] text-ink-4">计划</p><p class="t-num text-[13px] text-ink-1">{{ b.planQty }}</p></div>
-            <div><p class="text-[11px] text-ink-4">到货</p><p class="t-num text-[13px]" :class="b.arrivedQty < b.planQty ? 'text-warn' : 'text-ink-1'">{{ b.arrivedQty }}</p></div>
-            <div><p class="text-[11px] text-ink-4">安装</p><p class="t-num text-[13px] text-ink-1">{{ b.installedQty }}</p></div>
-            <div><p class="text-[11px] text-ink-4">验收</p><p class="t-num text-[13px] text-ink-1">{{ b.acceptedQty }}</p></div>
+            <div><p class="text-[12px] text-ink-4">计划</p><p class="t-num text-[13px] text-ink-1">{{ b.planQty }}</p></div>
+            <div><p class="text-[12px] text-ink-4">到货</p><p class="t-num text-[13px]" :class="b.arrivedQty < b.planQty ? 'text-warn' : 'text-ink-1'">{{ b.arrivedQty }}</p></div>
+            <div><p class="text-[12px] text-ink-4">安装</p><p class="t-num text-[13px] text-ink-1">{{ b.installedQty }}</p></div>
+            <div><p class="text-[12px] text-ink-4">验收</p><p class="t-num text-[13px] text-ink-1">{{ b.acceptedQty }}</p></div>
           </div>
         </div>
       </div>
@@ -373,7 +373,7 @@ const ACTION_LABEL: Record<string, string> = { new: '新增', update: '更新计
                 <td class="px-3 py-1.5 text-ink-3">{{ [r.model, r.spec].filter(Boolean).join(' / ') || '—' }}</td>
                 <td class="t-num px-3 py-1.5 text-right text-ink-1">
                   {{ r.planQty }}
-                  <span v-if="r.action === 'update' && r.current" class="text-[11px] text-ink-4">（原 {{ r.current.planQty }}）</span>
+                  <span v-if="r.action === 'update' && r.current" class="text-[12px] text-ink-4">（原 {{ r.current.planQty }}）</span>
                 </td>
                 <td class="t-num px-3 py-1.5 text-right text-ink-2">{{ r.planPrice }}</td>
                 <td class="px-3 py-1.5">

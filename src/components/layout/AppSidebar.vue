@@ -254,10 +254,10 @@ function switchProject(id?: string | number) {
           <!-- 折叠态只有 76px：标题/计数会被压成单字，直接只留一个组图标做定位 -->
           <!-- 组标签：弱化成小号眉标，避免和下面的可点菜单项抢同一视觉层级 -->
           <div v-if="!collapsed && (activeGroup?.items.length ?? 0) > 1" class="mb-1 flex items-center gap-2 px-2.5 pt-1.5 pb-0.5">
-            <span class="min-w-0 flex-1 truncate text-[11px] font-medium tracking-[0.08em] text-ink-4">
+            <span class="min-w-0 flex-1 truncate text-[12px] font-medium tracking-[0.08em] text-ink-4">
               {{ activeGroup?.title }}
             </span>
-            <span class="shrink-0 text-[11px] tabular-nums text-ink-4">{{ activeGroup?.items.length }}</span>
+            <span class="shrink-0 text-[12px] tabular-nums text-ink-4">{{ activeGroup?.items.length }}</span>
           </div>
           <div v-else-if="(activeGroup?.items.length ?? 0) > 1" class="mb-1.5 grid place-items-center pt-1" :title="activeGroup?.title">
             <component :is="activeGroup?.icon" class="h-4 w-4 text-accent/70" :stroke-width="1.9" />
@@ -301,10 +301,10 @@ function switchProject(id?: string | number) {
           <!-- 我的常用：岗位默认 4–5 个入口，可自己改 -->
           <div class="mb-2 rounded-[14px] bg-nv-2/60 p-1.5">
             <div class="flex items-center gap-1 px-1.5 pb-1 pt-0.5">
-              <span class="min-w-0 flex-1 truncate text-[11px] font-semibold tracking-[0.06em] text-ink-4">我的常用</span>
+              <span class="min-w-0 flex-1 truncate text-[12px] font-semibold tracking-[0.06em] text-ink-4">我的常用</span>
               <button
                 type="button"
-                class="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] text-accent transition-colors hover:bg-accent/10"
+                class="shrink-0 rounded-md px-1.5 py-0.5 text-[12px] text-accent transition-colors hover:bg-accent/10"
                 @click="favOpen = true"
               >
                 编辑
@@ -554,7 +554,7 @@ function switchProject(id?: string | number) {
         >
           <component :is="it.icon" class="h-4 w-4 shrink-0" :class="isFavorite(it.to) ? 'text-accent' : 'text-ink-4'" :stroke-width="1.8" />
           <span class="min-w-0 flex-1 truncate">{{ it.label }}</span>
-          <span v-if="isFavorite(it.to)" class="shrink-0 text-[11px] text-accent">已选</span>
+          <span v-if="isFavorite(it.to)" class="shrink-0 text-[12px] text-accent">已选</span>
         </button>
       </div>
       <p class="mt-2 text-[12px] text-ink-4">已选 {{ favCount }} / {{ MAX_FAVORITES }} · 选满后要先取消一个</p>

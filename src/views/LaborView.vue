@@ -596,14 +596,14 @@ function percentText(a: LaborAccount) {
                 <button
                   v-if="e.voucherFileId"
                   type="button"
-                  class="inline-flex items-center gap-1 rounded-full bg-info/10 px-1.5 py-[1px] text-[11px] text-info hover:underline"
+                  class="inline-flex items-center gap-1 rounded-full bg-info/10 px-1.5 py-[1px] text-[12px] text-info hover:underline"
                   :title="e.voucherName || '付款凭证'"
                   @click="openProof(e.voucherFileId)"
                 >凭证</button>
-                <span v-else-if="e.type === '付款'" class="rounded-full bg-warn/12 px-1.5 py-[1px] text-[11px] text-warn">缺凭证</span>
-                <span v-if="e.type === '付款' && e.projectId" class="rounded-full bg-ok/12 px-1.5 py-[1px] text-[11px] text-ok">已入人工成本</span>
-                <span v-if="e.type === '结算确认'" class="rounded-full bg-nv-4 px-1.5 py-[1px] text-[11px] text-ink-3">累计终价</span>
-                <span v-if="e.voidedAt" class="rounded-full bg-risk/12 px-1.5 py-[1px] text-[11px] text-risk" :title="`${e.voidedBy || ''} ${e.voidReason || ''}`">已作废</span>
+                <span v-else-if="e.type === '付款'" class="rounded-full bg-warn/12 px-1.5 py-[1px] text-[12px] text-warn">缺凭证</span>
+                <span v-if="e.type === '付款' && e.projectId" class="rounded-full bg-ok/12 px-1.5 py-[1px] text-[12px] text-ok">已入人工成本</span>
+                <span v-if="e.type === '结算确认'" class="rounded-full bg-nv-4 px-1.5 py-[1px] text-[12px] text-ink-3">累计终价</span>
+                <span v-if="e.voidedAt" class="rounded-full bg-risk/12 px-1.5 py-[1px] text-[12px] text-risk" :title="`${e.voidedBy || ''} ${e.voidReason || ''}`">已作废</span>
                 <GlassButton v-if="canDelete && !e.voidedAt" size="xs" variant="ghost" class="ml-auto" title="作废（不删除原单）" @click="openVoid(e)">
                   <Undo2 class="h-3.5 w-3.5" />
                 </GlassButton>
@@ -759,7 +759,7 @@ function percentText(a: LaborAccount) {
                 class="max-w-[200px] truncate text-[12px] text-info hover:underline"
                 @click="openProof(entry.voucherFileId)"
               >{{ entry.voucherName || '已上传凭证' }}</button>
-              <span class="rounded-full bg-ok/12 px-1.5 py-[1px] text-[11px] text-ok">已上传</span>
+              <span class="rounded-full bg-ok/12 px-1.5 py-[1px] text-[12px] text-ok">已上传</span>
             </template>
             <span v-else class="text-[12px] text-warn">未上传凭证不能保存付款</span>
           </div>

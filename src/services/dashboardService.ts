@@ -1,12 +1,14 @@
 import { db } from '@/database'
+import { apiGet } from '@/data/remote'
 import { projectService } from './projectService'
+import { reportService } from './reportService'
 import { toolService } from './toolService'
 import { materialService } from './materialService'
 import { delayService } from './delayService'
 import { isOverdue, TODAY } from '@/utils'
 import { cmpText } from '@/utils/sort'
 import { hideDemoEnabled, isDemoId } from '@/utils/demoData'
-import type { Priority, TodoItem } from '@/models'
+import type { DailyReport, Priority, ProjectStatus, TodoItem } from '@/models'
 
 export interface DashboardData {
   stats: {
@@ -98,7 +100,49 @@ export interface DashboardData {
   spark: { contract: number[]; received: number[]; projects: number[]; cost: number[] }
 }
 
+/** 首页一次取全的结构（/aggregates/home 的返回） */
+export interface HomeBundle {
+  overview: DashboardData
+  todos: TodoItem[]
+  recentReports: DailyReport[]
+  projects: { id: string; name: string; status: ProjectStatus; progress: number; contractAmount: number; endDate: string }[]
+}
+
 export const dashboardService = {
+  /**
+   * 工作台首屏（r207）：优先走后端一次聚合，失败再退回前端逐表计算
+   *
+   * 旧路要并发拉 13 张全量表，物料/流水一多就卡；后端用同一份 service 算，
+   * 数字完全一致，只是把 13 个请求变成 1 个。
+   */
+  async home(): Promise<HomeBundle> {
+    try {
+      const res = await apiGet<{ data: HomeBundle }>('/aggregates/home')
+      if (res?.data?.overview) return res.data
+    } catch {
+      /* 老后端没这个端点，走下面兜底 */
+    }
+    const [overview, todos, recentReports, projects] = await Promise.all([
+      this.overview(),
+      this.todos(),
+      reportService.recent(6),
+      projectService.list(),
+    ])
+    return {
+      overview,
+      todos,
+      recentReports,
+      projects: projects.map((p: { id: string; name: string; status: ProjectStatus; progress?: number; contractAmount?: number; endDate: string }) => ({
+        id: p.id,
+        name: p.name,
+        status: p.status,
+        progress: p.progress ?? 0,
+        contractAmount: p.contractAmount ?? 0,
+        endDate: p.endDate,
+      })),
+    }
+  },
+
   /** 工作台总览 */
   async overview(): Promise<DashboardData> {
     let [stats, tasks, reports, issues, projects, devices, costs, materials, stockTx, payments, contracts, purchases, changes, stockDocs] = await Promise.all([

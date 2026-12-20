@@ -352,13 +352,13 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
             <div class="flex items-center gap-2">
               <GlassBadge :label="actionLabel(l.action)" size="xs" :tone="ACTION_TONE[l.action] || 'idle'" />
               <span class="text-[12px] text-ink-1">{{ entityLabel(l.entity) }}</span>
-              <span v-if="idText(l.entityId)" class="truncate text-[11px] text-ink-4">{{ idText(l.entityId).slice(0, 10) }}</span>
+              <span v-if="idText(l.entityId)" class="truncate text-[12px] text-ink-4">{{ idText(l.entityId).slice(0, 10) }}</span>
               <span class="ml-auto t-num text-[12px] text-ink-4">{{ timeText(l.at) }}</span>
             </div>
             <p class="mt-1 line-clamp-2 text-[12px] text-ink-3">
               {{ changeText(l, 2).text }}
             </p>
-            <div class="mt-1 flex items-center gap-2 text-[11px] text-ink-4">
+            <div class="mt-1 flex items-center gap-2 text-[12px] text-ink-4">
               <span>{{ l.operatorName || '—' }}</span>
               <span class="t-num">{{ ipOf(l) }}</span>
               <GlassButton size="xs" variant="ghost" class="ml-auto" @click="detail = l">详情</GlassButton>
@@ -403,7 +403,7 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
               </td>
               <td class="whitespace-nowrap px-3 py-3">
                 {{ entityLabel(l.entity) }}
-                <span v-if="idText(l.entityId)" class="text-[11px] text-ink-4">· {{ idText(l.entityId).slice(0, 14) }}</span>
+                <span v-if="idText(l.entityId)" class="text-[12px] text-ink-4">· {{ idText(l.entityId).slice(0, 14) }}</span>
               </td>
               <td class="max-w-[460px] px-3 py-3">
                 <span class="line-clamp-2 break-words text-ink-2">

@@ -133,7 +133,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
         <Bell class="h-4.5 w-4.5" />
         <span
           v-if="(props.todoCount ?? 0) > 0"
-          class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-risk px-1 text-[11px] font-semibold text-white"
+          class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-risk px-1 text-[12px] font-semibold text-white"
           style="animation: pulse-ring 2.4s infinite"
         >
           {{ props.todoCount }}

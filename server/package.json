@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "esbuild src/index.ts --define:import.meta.env={} --bundle --platform=node --target=node22 --format=cjs --external:fastify --external:@fastify/* --external:better-sqlite3 --external:dayjs --external:xlsx --external:jpeg-js --external:heic-decode --outfile=dist/index.cjs",
+    "build": "esbuild src/index.ts --define:import.meta.env={} --bundle --alias:@/database=./src/bridge/database.ts --platform=node --target=node22 --format=cjs --external:fastify --external:@fastify/* --external:better-sqlite3 --external:dayjs --external:xlsx --external:jpeg-js --external:heic-decode --external:pngjs --outfile=dist/index.cjs",
     "start": "node boot.cjs",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -19,11 +19,13 @@
     "fastify": "^5.0.0",
     "heic-decode": "^2.1.0",
     "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^22.0.0",
+    "@types/pngjs": "^6.0.5",
     "esbuild": "^0.25.0",
     "tsx": "^4.19.0",
     "typescript": "~5.6.3",

@@ -21,7 +21,7 @@ const props = withDefaults(
     startIndex?: number
     /** 章的外径（mm） */
     size?: number
-    /** 一条的宽度（mm） */
+    /** 单条最小可读宽度（mm）：低于这个值时在控制台提示，不影响出图 */
     slice?: number
     /** 章在页面上的垂直位置（mm，从每页顶部算） */
     offsetY?: number
@@ -32,8 +32,20 @@ const props = withDefaults(
 /** A4 页面高度，与 .doc-sheet / @page 保持一致 */
 const PAGE_MM = 297
 
-const bands = computed(() => Math.min(Math.max(props.pages, 1), 6))
+/*
+ * r207 修复：原来把条数封顶在 6，并用 min(slice, size/bands) 显示宽度。
+ * 结果 2 页时每条本应 20mm，却只显示 13mm —— 位移按 20mm 走，中间 7mm 被裁掉，
+ * 叠起来根本拼不回一枚完整的章。
+ * 正确做法：条数 = 页数，每条宽度 = 章径 / 页数，显示宽度必须等于整条宽度。
+ */
+const MAX_BANDS = 12
+const bands = computed(() => Math.min(Math.max(props.pages, 1), MAX_BANDS))
 const sliceW = computed(() => props.size / bands.value)
+/* 条太细时给一次提示（只提示，不改变出图，保证拼接永远连续） */
+if (typeof console !== 'undefined') {
+  const w = props.size / Math.min(Math.max(props.pages, 1), 12)
+  if (props.pages > 1 && w < 4) console.warn(`[骑缝章] ${props.pages} 页时单条仅 ${w.toFixed(1)}mm，打印后可能看不清`)
+}
 const visible = computed(() => Boolean(props.src) && props.pages > 1)
 
 const slices = computed(() => {
@@ -53,7 +65,7 @@ const slices = computed(() => {
       v-for="(s, i) in slices"
       :key="i"
       class="pf-slice"
-      :style="{ top: `${s.top}mm`, width: `${Math.min(props.slice, sliceW)}mm`, height: `${props.size}mm` }"
+      :style="{ top: `${s.top}mm`, width: `${sliceW}mm`, height: `${props.size}mm` }"
     >
       <img :src="src" alt="" :style="{ width: `${props.size}mm`, marginLeft: `${s.left}mm` }" />
     </div>

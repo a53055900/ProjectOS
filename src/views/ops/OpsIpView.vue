@@ -430,7 +430,7 @@ const subnetUsage = computed(() =>
             <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-white/8">
               <div class="h-full rounded-full bg-accent transition-[width] duration-500" :style="{ width: `${Math.min(100, s.usage)}%` }" />
             </div>
-            <div class="mt-0.5 flex justify-between text-[11px] text-ink-4">
+            <div class="mt-0.5 flex justify-between text-[12px] text-ink-4">
               <span v-if="s.info">可用 {{ s.info.firstHost }} ~ {{ s.info.lastHost }}</span>
               <span v-else>未登记网段</span>
               <span class="t-num">{{ s.usage }}%</span>

@@ -114,3 +114,44 @@ export function isJpeg(name: string, mime: string): boolean {
   const ext = (name.match(/\.[A-Za-z0-9]+$/) || [''])[0].toLowerCase()
   return (mime || '').toLowerCase() === 'image/jpeg' || ['.jpg', '.jpeg'].includes(ext)
 }
+
+/** PNG 解码器：懒加载，只有真的上传 PNG 才读进来 */
+let pngLib: { PNG: { sync: { read: (b: Buffer) => { width: number; height: number; data: Buffer } } } } | null = null
+function pngjs() {
+  if (!pngLib) pngLib = load('pngjs') as typeof pngLib
+  return pngLib!
+}
+
+/**
+ * 通用缩略图（r207）：JPEG 走 jpeg-js，PNG 走 pngjs，统一输出 JPEG 缩略图。
+ * 之前只有 JPEG 能出缩略图，手机截图 / 设计导出的 PNG 一律退回原图，
+ * 相册列表里就是几 MB 的大图，滚动明显卡。
+ */
+export function makeThumbOf(buf: Buffer, extOrMime: string, maxEdge = THUMB_EDGE): Buffer | null {
+  const kind = String(extOrMime || '').toLowerCase()
+  const isPng = kind === 'png' || kind === '.png' || kind === 'image/png'
+  if (isPng) {
+    try {
+      const { jpegLib: jpeg } = libs()
+      const img = pngjs().PNG.sync.read(buf)
+      if (!img || !img.width) return null
+      // pngjs 给的是 RGBA，转 RGB 再交给 jpeg 编码（丢弃 alpha，缩略图不需要透明）
+      const rgb = new Uint8Array(img.width * img.height * 3)
+      for (let i = 0, j = 0; i < img.data.length; i += 4, j += 3) {
+        rgb[j] = img.data[i]!
+        rgb[j + 1] = img.data[i + 1]!
+        rgb[j + 2] = img.data[i + 2]!
+      }
+      const sized = resize({ width: img.width, height: img.height, data: rgb }, maxEdge)
+      const out = jpeg.encode({ data: Buffer.from(sized.data), width: sized.width, height: sized.height }, 72)
+      return Buffer.from(out.data)
+    } catch {
+      return null
+    }
+  }
+  return makeThumb(buf, maxEdge)
+}
+
+export function isPng(mime: string, ext: string): boolean {
+  return (mime || '').toLowerCase() === 'image/png' || ext.toLowerCase() === '.png'
+}

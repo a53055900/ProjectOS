@@ -27,6 +27,10 @@ import { collectAlerts } from '../../../src/metrics/alerts.js'
 import { computeEvm, computeCompanyEvm } from '../../../src/metrics/evm.js'
 import { buildMonthlyReport } from '../../../src/metrics/monthly.js'
 import { projectMetrics } from '../../../src/metrics/project.js'
+/* 工作台首屏：直接复用前端 service，避免两套算法算出两个数 */
+import { dashboardService } from '../../../src/services/dashboardService.js'
+import { reportService } from '../../../src/services/reportService.js'
+import { projectService } from '../../../src/services/projectService.js'
 import type { Entity } from '../db/serialize.js'
 
 type Q = Record<string, string | undefined>
@@ -180,6 +184,41 @@ export async function registerAggregateRoutes(app: FastifyInstance) {
     const { projectId } = req.query
     if (projectId) return wrap(await computeEvm(String(projectId)), sql)
     return wrap(await computeCompanyEvm(), sql)
+    })
+  })
+
+  /**
+   * 工作台首屏一次取全（r207）
+   *
+   * 之前首页要前端并发拉 13 张表（全是 limit=1000 全量），数据一多就是几秒。
+   * 这里在服务端用同一套 service 算一遍：算法零偏差，首页一个请求就够。
+   * 走 runWithDatabase，所以前端 dashboardService 里的逻辑一行没改。
+   */
+  app.get('/api/v1/aggregates/home', async (req, rep) => {
+    const sql = req.workspace!.db
+    return runWithDatabase(sql, async () => {
+      const [overview, todos, recentReports, projects] = await Promise.all([
+        dashboardService.overview(),
+        dashboardService.todos(),
+        reportService.recent(6),
+        projectService.list(),
+      ])
+      return wrap(
+        {
+          overview,
+          todos,
+          recentReports,
+          projects: projects.map((p) => ({
+            id: p.id,
+            name: p.name,
+            status: p.status,
+            progress: p.progress ?? 0,
+            contractAmount: p.contractAmount ?? 0,
+            endDate: p.endDate,
+          })),
+        },
+        sql,
+      )
     })
   })
 

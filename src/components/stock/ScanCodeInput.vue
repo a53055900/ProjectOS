@@ -186,7 +186,7 @@ defineExpose({ focus: () => inputEl.value?.focus() })
             {{ [c.spec, c.unit].filter(Boolean).join(' · ') || '—' }}
           </span>
         </span>
-        <span class="mt-0.5 shrink-0 text-[11px] text-ink-4">{{ kindLabel(c) }}</span>
+        <span class="mt-0.5 shrink-0 text-[12px] text-ink-4">{{ kindLabel(c) }}</span>
       </button>
     </div>
 

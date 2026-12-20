@@ -21,7 +21,10 @@ export function getDataSource<T extends BaseEntity>(
 ): DataSource<T> {
   // Production is server-authoritative. Vitest keeps an explicit local mode for
   // isolated repository tests; no browser build can select that path.
-  const testOnlyLocal = dataMode.value === 'local' && import.meta.env.MODE === 'test'
+  // 服务端 bridge 进程（聚合接口复用前端 service）必须走 local：那里的 table 是 SQLite 视图，
+  // 走 remote 会对着自己发 HTTP（r207）。
+  const bridgeRuntime = (globalThis as { __PROJECTOS_BRIDGE__?: boolean }).__PROJECTOS_BRIDGE__ === true
+  const testOnlyLocal = (dataMode.value === 'local' && import.meta.env.MODE === 'test') || bridgeRuntime
   const mode = testOnlyLocal ? 'local' : dataMode.value === 'readonly' ? 'readonly' : 'remote'
   const key = `${table.name}:${mode}`
   const hit = cache.get(key)

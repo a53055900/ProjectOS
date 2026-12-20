@@ -477,35 +477,35 @@ const TAX_OPTS = [
             </div>
             <div class="mt-1.5 grid grid-cols-2 gap-1.5 min-[400px]:grid-cols-3 sm:grid-cols-4">
               <div>
-                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">单位</p>
+                <p class="mb-0.5 pl-1 text-[12px] text-ink-4">单位</p>
                 <GlassInput v-model="it.unit" size="sm" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">数量</p>
+                <p class="mb-0.5 pl-1 text-[12px] text-ink-4">数量</p>
                 <GlassInput v-model="it.qty" type="number" size="sm" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">报价单价</p>
+                <p class="mb-0.5 pl-1 text-[12px] text-ink-4">报价单价</p>
                 <GlassInput v-model="it.price" type="number" size="sm" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">安装费/件</p>
+                <p class="mb-0.5 pl-1 text-[12px] text-ink-4">安装费/件</p>
                 <GlassInput v-model="it.installFee" type="number" size="sm" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">成本单价</p>
+                <p class="mb-0.5 pl-1 text-[12px] text-ink-4">成本单价</p>
                 <GlassInput v-model="it.cost" type="number" size="sm" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">折扣</p>
+                <p class="mb-0.5 pl-1 text-[12px] text-ink-4">折扣</p>
                 <GlassInput :model-value="String(it.discount ?? 1)" :options="DISCOUNT_OPTS" size="sm" @update:model-value="(v) => (it.discount = Number(v) || 1)" />
               </div>
               <div>
-                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">税率</p>
+                <p class="mb-0.5 pl-1 text-[12px] text-ink-4">税率</p>
                 <GlassInput :model-value="String(it.taxRate ?? 0)" :options="TAX_OPTS" size="sm" @update:model-value="(v) => (it.taxRate = Number(v) || 0)" />
               </div>
               <div v-if="it.remark">
-                <p class="mb-0.5 pl-1 text-[11px] text-ink-4">备注</p>
+                <p class="mb-0.5 pl-1 text-[12px] text-ink-4">备注</p>
                 <p class="truncate pt-2 text-[12px] text-ink-3">{{ it.remark }}</p>
               </div>
             </div>

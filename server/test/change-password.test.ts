@@ -54,13 +54,18 @@ async function login(password: string) {
 }
 
 describe('密码策略', () => {
-  it('4–64 位，不强制字母/符号，但不能与账号名相同', () => {
+  it('8–64 位且字母数字混合，不能与账号名相同，也不许常见弱口令', () => {
     expect(passwordProblem('')).toMatch(/不能为空/)
-    expect(passwordProblem('123')).toMatch(/至少 4 位/)
+    expect(passwordProblem('123')).toMatch(/至少 8 位/)
     expect(passwordProblem('a'.repeat(65))).toMatch(/最多 64 位/)
     expect(passwordProblem('admin', 'admin')).toMatch(/不能和账号名一样/)
-    // 现场工人用手机改密：纯数字 4 位也允许（初始弱口令由登录后的强制改密拦截）
-    expect(passwordProblem('8842', 'worker01')).toBeNull()
+    // r207：纯数字 / 纯字母不再放行，必须字母 + 数字
+    expect(passwordProblem('88421900', 'worker01')).toMatch(/字母和数字/)
+    expect(passwordProblem('abcdefgh', 'worker01')).toMatch(/字母和数字/)
+    expect(passwordProblem('12345678')).toMatch(/太常见/)
+    expect(passwordProblem('password123')).toMatch(/太常见/)
+    // 现场工人用手机改密：不强制大写/符号，只要求 8 位字母数字
+    expect(passwordProblem('site2026', 'worker01')).toBeNull()
     expect(passwordProblem('Site2026abc')).toBeNull()
   })
 

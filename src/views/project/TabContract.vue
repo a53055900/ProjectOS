@@ -171,7 +171,7 @@ const totalReceived = () => n2(payments.value.reduce((a, p) => a + p.received, 0
           <GlassBadge :label="labelOf(PAYMENT_KIND, p.kind)" size="xs" :dot="false" />
           <span class="t-num text-[12px] text-ink-2">计划 {{ p.planDate }}</span>
           <span class="t-num flex-1 text-right text-[13px] text-ink-1">{{ money(p.received) }} / {{ money(p.amount) }}</span>
-          <details v-if="p.receipts?.length" class="text-[11px] text-ink-3">
+          <details v-if="p.receipts?.length" class="text-[12px] text-ink-3">
             <summary class="cursor-pointer text-accent">到账 {{ p.receipts.length }} 笔</summary>
             <div v-for="r in p.receipts" :key="r.id" class="flex flex-wrap items-center gap-1.5">
               {{ r.legacy ? '历史汇总 ' : '' }}{{ r.date || '待核对' }} {{ money(r.amount) }}
