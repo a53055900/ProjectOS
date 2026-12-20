@@ -275,8 +275,8 @@ function scrollToColumn(status: TaskStatus, smooth = true) {
   if (!wrap) return
   const col = wrap.querySelector<HTMLElement>(`[data-status="${status}"]`)
   if (!col) return
-  const delta = col.getBoundingClientRect().left - wrap.getBoundingClientRect().left
-  wrap.scrollTo({ left: Math.max(0, wrap.scrollLeft + delta), behavior: smooth ? 'smooth' : 'auto' })
+  // scrollIntoView + scroll-snap 才能精确贴边；手算 scrollLeft 会差几像素，露出上一列的影子
+  col.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', inline: 'start', block: 'nearest' })
 }
 
 function focusFirstFilledColumn() {
