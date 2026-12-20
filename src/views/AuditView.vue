@@ -405,11 +405,9 @@ function diffOf(log: AuditLog): { key: string; from: string; to: string }[] {
                 {{ entityLabel(l.entity) }}
                 <span v-if="idText(l.entityId)" class="text-[12px] text-ink-4">· {{ idText(l.entityId).slice(0, 14) }}</span>
               </td>
-              <td class="max-w-[460px] px-3 py-3">
-                <span class="block line-clamp-2 break-words text-ink-2">
-                  {{ changeText(l).text }}
-                  <span v-if="changeText(l).more" class="text-ink-4">+{{ changeText(l).more }}</span>
-                </span>
+              <td class="max-w-[460px] overflow-hidden px-3 py-3">
+                <span class="block line-clamp-2 break-words text-ink-2">{{ changeText(l).text }}</span>
+                <span v-if="changeText(l).more" class="mt-0.5 block text-[12px] text-ink-4">另有 {{ changeText(l).more }} 项变更</span>
               </td>
               <td class="whitespace-nowrap px-3 py-3 t-num text-[12px] text-ink-4">{{ ipOf(l) }}</td>
               <td class="px-3 py-3 text-right">

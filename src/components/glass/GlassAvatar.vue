@@ -55,7 +55,7 @@ const showImage = computed(() => Boolean(url.value) && !failed.value)
     :style="{
       width: size + 'px',
       height: size + 'px',
-      fontSize: Math.max(11, Math.round(size * 0.42)) + 'px',
+      fontSize: Math.max(size >= 24 ? 12 : 11, Math.round(size * 0.42)) + 'px',
       background: `linear-gradient(145deg, hsl(${hue} 72% 58%), hsl(${(hue + 42) % 360} 68% 42%))`,
       boxShadow: `0 4px 12px -4px hsl(${hue} 70% 30% / 0.8)`,
     }"
