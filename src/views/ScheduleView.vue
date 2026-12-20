@@ -332,9 +332,10 @@ function goProject(id: string) {
             />
           </div>
           <p class="mt-1 text-[12px] text-ink-4">
-            {{ b.start }} → {{ b.end }} · {{ b.spanDays }} 天 · {{ b.ownerName || '未指派' }}
+            {{ b.start }} → {{ b.end }} · {{ b.spanDays }} 天 · {{ b.ownerName || '未指派' }} · 完成
+            <span class="t-num text-ink-2">{{ b.progress }}%</span>
           </p>
-          <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-nv-4/40">
+          <div class="mt-1.5 h-0.5 overflow-hidden rounded-full bg-nv-4/30">
             <span class="block h-full rounded-full bg-accent" :style="{ width: `${b.progress}%` }" />
           </div>
         </div>
