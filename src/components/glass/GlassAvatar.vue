@@ -18,7 +18,8 @@ const props = withDefaults(
   { hue: 210, size: 36, ring: true },
 )
 
-const text = computed(() => initials(props.name))
+/* 小头像（<24px）放两个字会挤，只取首字，字号才能守住 12px 下限 */
+const text = computed(() => (props.size < 24 ? initials(props.name).slice(0, 1) : initials(props.name)))
 
 /* ---------- 图片地址解析（blob id → objectURL，内部带缓存） ---------- */
 const resolved = ref('')
@@ -55,7 +56,7 @@ const showImage = computed(() => Boolean(url.value) && !failed.value)
     :style="{
       width: size + 'px',
       height: size + 'px',
-      fontSize: Math.max(size >= 24 ? 12 : 11, Math.round(size * 0.42)) + 'px',
+      fontSize: Math.max(12, Math.round(size * 0.42)) + 'px',
       background: `linear-gradient(145deg, hsl(${hue} 72% 58%), hsl(${(hue + 42) % 360} 68% 42%))`,
       boxShadow: `0 4px 12px -4px hsl(${hue} 70% 30% / 0.8)`,
     }"
