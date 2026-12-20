@@ -246,14 +246,29 @@ watch(
 onUnmounted(() => stopRing?.())
 const ringStyle = computed(() => ({ background: `conic-gradient(var(--color-accent) ${ringPct.value * 3.6}deg, var(--color-nv-3) 0deg)` }))
 
-/** Hero 里只放三笔钱：合同额、已回款、未收 —— 这三笔决定一个项目算不算赚钱 */
+/**
+ * Hero 里只放三笔钱：合同额、已回款、未收 —— 但这三笔必须是**当前项目**的。
+ *
+ * 历史 bug：这里直接用 data.finance（全公司汇总），于是切到别的项目时
+ * 项目名、阶段、日期全变了，三笔钱却纹丝不动，看起来像「详情没刷新」。
+ * 现在合同额取项目自身，已回款按 projectId 从 projectFinance 里取。
+ */
+const projectReceived = computed(() => {
+  const p = project.value
+  if (!p) return 0
+  const hit = data.value?.projectFinance?.find((x) => x.id === p.id)
+  return hit?.received ?? 0
+})
 const heroMoney = computed(() => {
-  const f = data.value?.finance
-  if (!f) return []
+  const p = project.value
+  if (!p) return []
+  const contract = p.contractAmount ?? 0
+  const received = projectReceived.value
+  const receivable = Math.max(0, contract - received)
   return [
-    { label: '合同额', raw: f.contract, value: money(f.contract, true), cls: 'text-ink-1' },
-    { label: '已回款', raw: f.received, value: money(f.received, true), cls: 'text-ink-1' },
-    { label: '未收', raw: f.receivable, value: money(f.receivable, true), cls: 'text-warn' },
+    { label: '合同额', raw: contract, value: money(contract, true), cls: 'text-ink-1' },
+    { label: '已回款', raw: received, value: money(received, true), cls: 'text-ink-1' },
+    { label: '未收', raw: receivable, value: money(receivable, true), cls: 'text-warn' },
   ]
 })
 

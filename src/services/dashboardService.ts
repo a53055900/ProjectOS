@@ -49,6 +49,8 @@ export interface DashboardData {
     /** 覆盖 ≥3 类视为基本完整 */
     complete: boolean
   }
+  /** 各项目已回款：Hero 是「当前项目」的语境，三笔钱必须是这一个项目的，不能拿全公司汇总 */
+  projectFinance?: { id: string; received: number }[]
   receivables: {
     /** 已逾期未收 */
     overdue: number
@@ -389,6 +391,16 @@ export const dashboardService = {
           deviceCost, buildCost,
           costBuckets, covered, missing, complete: covered >= 3,
         }
+      })(),
+      /* 按项目汇总已回款：切项目时 Hero 三笔钱要跟着换口径 */
+      projectFinance: (() => {
+        const map = new Map<string, number>()
+        for (const p of payments) {
+          const pid = p.projectId || ''
+          if (!pid) continue
+          map.set(pid, (map.get(pid) ?? 0) + (p.received || 0))
+        }
+        return [...map].map(([id, received]) => ({ id, received }))
       })(),
       receivables: (() => {
         const open = payments.filter((p) => (p.received || 0) < p.amount)
