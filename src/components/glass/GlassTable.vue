@@ -337,7 +337,7 @@ function onRowKey(e: KeyboardEvent, row: T) {
                 @click="toggleSort(c)"
               >
                 {{ c.label }}
-                <span class="inline-flex flex-col text-[10px] leading-none" aria-hidden="true">
+                <span class="inline-flex flex-col text-[12px] leading-none" aria-hidden="true">
                   <ChevronUp class="h-2.5 w-2.5" :class="sortKey === c.key && sortDir === 'asc' ? 'text-accent' : 'text-ink-3/50'" />
                   <ChevronDown class="h-2.5 w-2.5" :class="sortKey === c.key && sortDir === 'desc' ? 'text-accent' : 'text-ink-3/50'" />
                 </span>

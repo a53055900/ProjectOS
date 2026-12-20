@@ -143,7 +143,7 @@ async function remove(d: ProjectDoc) {
             >
               <component :is="iconFor(row)" class="h-4 w-4" />
               <span
-                class="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full px-1 py-[1px] text-[10px] font-semibold leading-[13px] text-white"
+                class="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full px-1 py-[1px] text-[12px] font-semibold leading-[13px] text-white"
                 :style="{ background: colorFor(row) }"
                 >{{ extLabel(row) }}</span
               >

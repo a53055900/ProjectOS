@@ -857,7 +857,7 @@ watch(() => app.settings.currentProjectId, () => { retry() })
 }
 .hero-ring-in i {
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-ink-3);
 }
 
@@ -1023,7 +1023,7 @@ button.hero-money-item:hover {
   color: var(--color-ink-1);
 }
 .hero-task small {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-ink-3);
 }
 .hero-dot {
@@ -1082,7 +1082,7 @@ button.hero-money-item:hover {
 .today-cell.is-zero .today-num { color: var(--color-ink-4); font-weight: 500; }
 .today-label {
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -1126,7 +1126,7 @@ button.hero-money-item:hover {
 .company-line i {
   margin-left: 2px;
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--color-ink-3);
 }

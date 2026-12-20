@@ -874,7 +874,7 @@ async function doExport() {
 }
 .board-col-head span {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-ink-3);
 }
 .board-col-body {
@@ -913,25 +913,25 @@ async function doExport() {
   padding: 0 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-risk) 16%, transparent);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-risk);
 }
 .board-card-proj {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-ink-3);
 }
 .board-card-foot {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-ink-3);
 }
 .board-card-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--color-ink-3);
 }
 /* 底部状态下拉：透明底、无边框，只在需要时露出「这是一次可点的移动」 */
@@ -943,7 +943,7 @@ async function doExport() {
   padding: 0;
   border: 0;
   background: transparent;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-ink-4);
   cursor: pointer;
   text-align: right;

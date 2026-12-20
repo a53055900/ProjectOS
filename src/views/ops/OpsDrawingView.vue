@@ -786,7 +786,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 :class="placeCode === d.code && mode === 'place' ? 'border-accent/60 bg-accent/12 text-ink-1' : 'border-glass-line text-ink-2 hover:bg-white/8'"
                 @click="startPlace(d.code)"
               >
-                <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" :style="{ background: systemColor(d.system) }">{{ d.short }}</span>
+                <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-white" :style="{ background: systemColor(d.system) }">{{ d.short }}</span>
                 {{ d.name }}
                 <span v-if="symbols.filter((x) => x.code === d.code).length" class="t-num text-[12px] text-accent">{{ symbols.filter((x) => x.code === d.code).length }}</span>
               </button>
@@ -938,7 +938,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
           <!-- 选中某个点位后，就地给操作，手机端不用滚到右边清单 -->
           <div v-if="selected" class="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent/8 px-2.5 py-1.5">
-            <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" :style="{ background: systemColor(selected.system) }">{{ symbolDef(selected.code)?.short ?? '·' }}</span>
+            <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-white" :style="{ background: systemColor(selected.system) }">{{ symbolDef(selected.code)?.short ?? '·' }}</span>
             <span class="text-[12px] font-medium text-ink-1">{{ selected.name }}</span>
             <span class="text-[12px] text-ink-4">{{ symbolDef(selected.code)?.name }} · {{ selected.system }}</span>
             <span class="flex-1" />
@@ -975,7 +975,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 <div class="flex items-center gap-1.5">
                   <span class="h-2 w-2 rounded-full" :style="{ background: p.color }" />
                   <span class="truncate text-[12px] text-ink-1">{{ p.name }}</span>
-                  <span v-if="pageCount > 1" class="rounded bg-white/8 px-1 text-[10px] text-ink-4">P{{ p.page ?? 1 }}</span>
+                  <span v-if="pageCount > 1" class="rounded bg-white/8 px-1 text-[12px] text-ink-4">P{{ p.page ?? 1 }}</span>
                 </div>
                 <span class="t-num text-[12px] text-ink-4">
                   {{ p.lengthM.toFixed(2) }} m{{ isCad ? '' : ` · ${p.lengthPx.toFixed(0)} px` }}
@@ -1005,7 +1005,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               @dblclick="renameSymbol(s2)"
             >
               <div class="flex min-w-0 items-center gap-1.5">
-                <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white" :style="{ background: systemColor(s2.system) }">{{ symbolDef(s2.code)?.short ?? '·' }}</span>
+                <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-white" :style="{ background: systemColor(s2.system) }">{{ symbolDef(s2.code)?.short ?? '·' }}</span>
                 <span class="truncate text-[12px] text-ink-1" :title="s2.name">{{ s2.name }}</span>
               </div>
               <div class="flex shrink-0 items-center gap-0.5">

@@ -219,7 +219,7 @@ async function submitUpload() {
         >
           <component :is="iconFor(d)" class="h-5 w-5" />
           <span
-            class="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full px-1.5 py-[1px] text-[10px] font-semibold leading-[14px] text-white"
+            class="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full px-1.5 py-[1px] text-[12px] font-semibold leading-[14px] text-white"
             :style="{ background: colorFor(d) }"
             >{{ extLabel(d) }}</span
           >

@@ -204,7 +204,7 @@ const money = (n: number) => `¥${amt(n)}`
 .doc-org { font-size: 13px; letter-spacing: 0.08em; color: #333; }
 .doc-title { margin: 6px 0 4px; font-size: 26px; font-weight: 700; letter-spacing: 0.16em; }
 .doc-sub { font-size: 12px; color: #555; letter-spacing: 0.04em; }
-.doc-meta { font-size: 11.5px; line-height: 1.8; color: #333; text-align: right; white-space: nowrap; }
+.doc-meta { font-size: 12px; line-height: 1.8; color: #333; text-align: right; white-space: nowrap; }
 
 .doc-facts {
   display: grid;
@@ -223,10 +223,10 @@ const money = (n: number) => `¥${amt(n)}`
   min-width: 0;
 }
 .fact:nth-child(4n) { border-right: none; }
-.fact span { font-size: 10.5px; color: #666; }
+.fact span { font-size: 12px; color: #666; }
 .fact b { font-size: 12px; font-weight: 600; word-break: break-all; }
 
-.doc-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
+.doc-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
 .doc-table th,
 .doc-table td { border: 1px solid #333; padding: 5px 6px; text-align: left; vertical-align: middle; }
 .doc-table thead th { background: #f1f2f4; font-weight: 600; text-align: center; }
@@ -244,10 +244,10 @@ const money = (n: number) => `¥${amt(n)}`
 .doc-sum { margin-top: 10px; padding: 8px 10px; border: 1px solid #333; }
 .doc-capital { font-size: 13px; letter-spacing: 0.04em; }
 .doc-capital b { font-weight: 700; }
-.doc-capital-sub { margin-top: 3px; font-size: 11px; color: #444; }
+.doc-capital-sub { margin-top: 3px; font-size: 12px; color: #444; }
 
-.doc-note { margin-top: 10px; font-size: 10.5px; line-height: 1.75; color: #333; }
-.note-title { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+.doc-note { margin-top: 10px; font-size: 12px; line-height: 1.75; color: #333; }
+.note-title { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
 .doc-note ol { list-style: decimal outside; padding-left: 15px; margin: 0; }
 .doc-note li { margin-bottom: 1px; }
 
@@ -259,9 +259,9 @@ const money = (n: number) => `¥${amt(n)}`
 
 .doc-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
 .sign-col { position: relative; }
-.sign-role { font-size: 11.5px; font-weight: 600; }
+.sign-role { font-size: 12px; font-weight: 600; }
 .sign-line { height: 34px; border-bottom: 1px dashed #888; margin: 6px 0 4px; }
-.sign-row { font-size: 10.5px; color: #333; display: flex; align-items: center; gap: 4px; }
+.sign-row { font-size: 12px; color: #333; display: flex; align-items: center; gap: 4px; }
 .sign-blank { display: inline-block; flex: 1; border-bottom: 1px solid #999; height: 12px; }
 .sign-blank.short { flex: 0 0 22mm; }
 
@@ -272,7 +272,7 @@ const money = (n: number) => `¥${amt(n)}`
   margin-top: 16px;
   padding-top: 6px;
   border-top: 1px solid #ccc;
-  font-size: 10px;
+  font-size: 12px;
   color: #666;
 }
 

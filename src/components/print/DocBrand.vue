@@ -69,7 +69,7 @@ const logo = computed(() => props.orgLogo ?? settings.settings.orgLogo)
 }
 .doc-brand-sub {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   color: #777;
 }
 </style>

@@ -275,15 +275,15 @@ body {
   overflow-wrap: break-word;
 }
 
-/* 手机端基础字号上调一档，11px 以下的说明文字统一抬到 11px */
+/* 手机端基础字号上调一档（r207）：12px 是全局下限，再小的说明字统一抬到 12px */
 @media (max-width: 640px) {
   body {
     font-size: 15px;
   }
-  [class*='text-[10px]'],
-  [class*='text-[10.5px]'],
-  [class*='text-[12px]'] {
-    font-size: 11.5px !important;
+  [class*='text-[12px]'],
+  [class*='text-[11px]'],
+  [class*='text-[10px]'] {
+    font-size: 12px !important;
     line-height: 1.45;
   }
 
@@ -724,7 +724,7 @@ body {
   /* 链接打印显示 URL */
   a[href]:not([href^='#']):not([href^='/']):after {
     content: ' (' attr(href) ')';
-    font-size: 10px;
+    font-size: 12px;
     color: #555;
   }
   /* 表格更适合打印 */
@@ -1087,7 +1087,7 @@ tbody tr:focus-visible {
 /* 200% 缩放（视口 ≤300px）：统计卡数字改用固定小字号，保证「¥8,400」这类长数字完整显示 */
 @media (max-width: 300px) {
   [data-stat-card] .t-num { font-size: 13px !important; line-height: 1.15 !important; }
-  [data-stat-card] .stat-hint { font-size: 10.5px !important; }
+  [data-stat-card] .stat-hint { font-size: 12px !important; }
 }
 /* 窄屏（≤380px，含 320/360 小屏与 200% 缩放）：页面标题区操作按钮两列排布，别再竖排占掉大半屏 */
 @media (max-width: 380px) {

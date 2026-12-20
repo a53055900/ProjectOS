@@ -413,7 +413,7 @@ function gotoPrep() {
           :class="step === s.n ? 'bg-accent/16 font-medium text-accent' : 'bg-nv-2 text-ink-3 hover:text-ink-1'"
           @click="step = s.n"
         >
-          <span class="t-num inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px]" :class="step === s.n ? 'bg-accent text-white' : 'bg-nv-3 text-ink-3'">{{ s.n }}</span>
+          <span class="t-num inline-flex h-4 w-4 items-center justify-center rounded-full text-[12px]" :class="step === s.n ? 'bg-accent text-white' : 'bg-nv-3 text-ink-3'">{{ s.n }}</span>
           {{ s.label }}
         </button>
         <span class="ml-auto t-num text-[12px] text-ink-4">{{ step }} / {{ STEPS.length }}</span>

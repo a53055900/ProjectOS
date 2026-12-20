@@ -78,7 +78,7 @@ watch(() => [route.path, items.value.length], () => nextTick(measure))
           :style="isActive(item.to) ? { animation: 'm-icon-pop 360ms var(--spring) both' } : undefined"
         />
         <span
-          class="whitespace-nowrap text-[12px] font-medium leading-none transition-colors duration-200 max-[280px]:text-[10px]"
+          class="whitespace-nowrap text-[12px] font-medium leading-none transition-colors duration-200 max-[280px]:text-[12px]"
           :class="isActive(item.to) ? 'text-ink-1' : 'text-ink-4'"
         >
           {{ item.label }}

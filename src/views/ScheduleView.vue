@@ -498,7 +498,7 @@ function goProject(id: string) {
   border-right: 1px solid var(--color-glass-line, rgba(0,0,0,0.06));
   overflow: hidden;
 }
-.gantt-corner { font-size: 11px; color: var(--color-ink-3, #86868b); height: 100%; font-weight: 500; }
+.gantt-corner { font-size: 12px; color: var(--color-ink-3, #86868b); height: 100%; font-weight: 500; }
 .gantt-right { flex: 0 0 auto; position: relative; }
 
 .month-row { position: relative; height: 18px; }
@@ -506,7 +506,7 @@ function goProject(id: string) {
   position: absolute;
   top: 2px;
   height: 16px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--color-ink-3, #86868b);
   overflow: visible;
@@ -563,7 +563,7 @@ function goProject(id: string) {
    日期写在行里，条滚到屏幕外时也知道这条排在哪天 */
 .gantt-row:not(.is-group) { height: 42px; }
 .bar-meta {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.25;
   color: var(--color-ink-4, #86868b);
   font-variant-numeric: tabular-nums;
@@ -602,7 +602,7 @@ function goProject(id: string) {
 }
 .bar-text {
   position: relative;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
@@ -681,7 +681,7 @@ function goProject(id: string) {
 .gf:last-child { border-right: 0; }
 .gf-label { font-size: 12px; color: var(--color-ink-3); }
 .gf-num { font-size: 17px; font-weight: 600; color: var(--color-ink-1); }
-.gf-num i { font-style: normal; font-size: 11.5px; font-weight: 400; color: var(--color-ink-3); margin-left: 2px; }
+.gf-num i { font-style: normal; font-size: 12px; font-weight: 400; color: var(--color-ink-3); margin-left: 2px; }
 
 .lg-late-tail {
   background: repeating-linear-gradient(115deg, rgba(255, 69, 58, 0.55) 0 4px, rgba(255, 69, 58, 0.16) 4px 8px);
