@@ -56,10 +56,16 @@ export async function uploadRemoteBlob(file: File | Blob, name = 'upload.bin'): 
   return await res.json() as { id: string; name: string; mime: string; size: number }
 }
 
-export function remoteBlobUrl(id: string): string { return `${API_BASE}/blobs/${encodeURIComponent(id)}` }
+export function remoteBlobUrl(id: string): string {
+  const ws = activeWorkspaceId ? `?ws=${encodeURIComponent(activeWorkspaceId)}` : ''
+  return `${API_BASE}/blobs/${encodeURIComponent(id)}${ws}`
+}
 
 /** 列表用缩略图（服务端已生成 640px 版本，没有时自动回原图） */
-export function remoteThumbUrl(id: string): string { return `${API_BASE}/blobs/${encodeURIComponent(id)}/thumb` }
+export function remoteThumbUrl(id: string): string {
+  const ws = activeWorkspaceId ? `?ws=${encodeURIComponent(activeWorkspaceId)}` : ''
+  return `${API_BASE}/blobs/${encodeURIComponent(id)}/thumb${ws}`
+}
 
 /** Headers required when loading a protected blob from an image/file preview. */
 export function remoteBlobHeaders(): Record<string, string> {

@@ -31,7 +31,16 @@ export function installWorkspaceHook(app: { addHook: (name: 'preHandler', hook: 
     const testBypass = process.env.NODE_ENV === 'test' && process.env.PROJECTOS_TEST_AUTH_BYPASS === '1'
     // 匿名业务请求由认证钩子处理，避免缺少工作区头覆盖 AUTH_REQUIRED。
     if (!testBypass && !readCookie(request.headers.cookie, SESSION_COOKIE)) return
-    const id = (request.headers[WORKSPACE_HEADER] as string | undefined) ?? (testBypass ? 'legacy' : undefined)
+    /**
+     * 图片用 <img src> 直连时浏览器带不了自定义头（X-ProjectOS-Workspace），
+     * 只对 blobs 读取放行 ?ws= 查询参数兜底——工作区 id 不是密钥，
+     * 仍要有效会话 + 成员校验才能取到文件。
+     */
+    const wsQuery = (request.query as { ws?: unknown } | undefined)?.ws
+    const wsFromQuery =
+      pathname.startsWith('/api/v1/blobs/') && typeof wsQuery === 'string' && wsQuery ? wsQuery : undefined
+    const id =
+      (request.headers[WORKSPACE_HEADER] as string | undefined) ?? wsFromQuery ?? (testBypass ? 'legacy' : undefined)
     if (!id) {
       // 单工作区部署时为管理员自动选择唯一工作区。这样首次登录或旧版
       // 前端尚未写入 X-ProjectOS-Workspace 时，业务请求仍可正常进入。
