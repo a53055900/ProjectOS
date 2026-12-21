@@ -71,8 +71,13 @@ async function signIn() {
       if (!session.mustSetPassword && session.workspaceId) await enterWorkspace(session, session.workspaceId)
     } else {
       workspaces.value = await listServerWorkspaces()
-      selected.value = sessionStorage.getItem('projectos.server.workspace') ?? workspaces.value[0]?.id ?? ''
-      if (workspaces.value.length === 1) await continueWithWorkspace()
+      /* 账号密码通过后停在工作区选择页：帐套由使用者自己确认。
+         以前这里对「只有一个工作区」的账号直接 continueWithWorkspace()，
+         登录完看不到选择、直接进了默认帐套，多帐套场景下容易串账。 */
+      const remembered = sessionStorage.getItem('projectos.server.workspace')
+      selected.value = remembered && workspaces.value.some((workspace) => workspace.id === remembered)
+        ? remembered
+        : workspaces.value[0]?.id ?? ''
     }
   } catch (e) {
     if (e instanceof CaptchaRequiredError) {
@@ -134,10 +139,13 @@ onMounted(async () => {
       return
     }
     workspaces.value = await listServerWorkspaces()
-    if (!workspaces.value.some((workspace) => workspace.id === selected.value)) {
-      selected.value = workspaces.value.length === 1 ? (workspaces.value[0]?.id ?? '') : ''
+    /* 只有「本标签页此前已选过工作区」（刷新、前进后退）才直接恢复原帐套；
+       新开标签页或刚登录一律停在选择页，避免不声不响进了默认帐套。 */
+    if (selected.value && workspaces.value.some((workspace) => workspace.id === selected.value)) {
+      await continueWithWorkspace()
+      return
     }
-    if (selected.value) await continueWithWorkspace()
+    selected.value = workspaces.value.length === 1 ? (workspaces.value[0]?.id ?? '') : ''
   } catch { /* remain at the explicit connection gate */ }
 })
 </script>
