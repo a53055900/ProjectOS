@@ -20,6 +20,7 @@ export const TABLE_RESOURCE: Record<string, string> = {
   quotes: 'quotes',
   quoteItems: 'quote-items',
   rateItems: 'rate-items',
+  quoteTemplates: 'quote-templates',
   bomItems: 'bom-items',
   issues: 'issues',
   changes: 'changes',

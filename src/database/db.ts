@@ -30,6 +30,7 @@ import type {
   Quote,
   QuoteItem,
   RateItem,
+  QuoteTemplate,
   ProjectTemplate,
   Risk,
   ServiceTicket,
@@ -144,6 +145,8 @@ export class AppDatabase extends Dexie {
   opsDrawingPaths!: Table<OpsDrawingPath, string>
 
   opsDrawingSymbols!: Table<OpsDrawingSymbol, string>
+  /* ---- v16 新增：施工工费模板（防爆工费等整表模板） ---- */
+  quoteTemplates!: Table<QuoteTemplate, string>
 
   constructor(name = LEGACY_DATABASE_NAME) {
     super(name)
@@ -240,6 +243,10 @@ export class AppDatabase extends Dexie {
     this.version(15).stores({
       opsDrawingSymbols: 'id, drawingId, system, code',
     })
+    // v16：施工工费模板（整表：分项 + 取费 + 税金 + 条款）
+    this.version(16).stores({
+      quoteTemplates: 'id, name, kind',
+    })
   }
 }
 
@@ -305,6 +312,8 @@ export const TABLE_NAMES = [
   'opsDrawings',
   'opsDrawingPaths',
   'opsDrawingSymbols',
+  /* v16 新增：施工工费模板 */
+  'quoteTemplates',
 ] as const
 
 export type TableName = (typeof TABLE_NAMES)[number]

@@ -88,3 +88,48 @@ export interface RateItem extends BaseEntity {
   builtin?: boolean
   remark?: string
 }
+
+/* ============================== 施工工费模板 ============================== */
+
+/**
+ * 工费模板明细行：一条分项工费。
+ * 只存「综合单价」，数量在报价时按实测算——模板是单价标准，不是工程量清单。
+ */
+export interface QuoteTemplateLine {
+  name: string
+  unit: string
+  /** 综合单价（元 / 单位，含人工与辅材，不含主材） */
+  price: number
+  /** 工作内容与计费说明 */
+  content?: string
+}
+
+/** 取费项：按分项工费小计为基数计取 */
+export interface QuoteTemplateFee {
+  name: string
+  /** 费率 0–1 */
+  rate: number
+}
+
+/**
+ * 施工工费模板（如「防爆监控项目施工工费分项报价表」）。
+ *
+ * 为什么单独一张表而不是塞进计件标准：这张表除了单价，还带取费、税金、条款，
+ * 是一份可以整张打印、整张编辑的报价底稿；计件标准只解决「一个点位多少钱」。
+ */
+export interface QuoteTemplate extends BaseEntity {
+  name: string
+  /** 模板类别：labor = 施工工费 */
+  kind: 'labor' | 'material' | 'other'
+  /** 报价单位（表头用） */
+  company?: string
+  lines: QuoteTemplateLine[]
+  fees: QuoteTemplateFee[]
+  /** 增值税率 0–1 */
+  taxRate: number
+  /** 报价说明与条款 */
+  terms: string[]
+  remark?: string
+  /** 内置模板（随版本更新，可改但会被标记） */
+  builtin?: boolean
+}

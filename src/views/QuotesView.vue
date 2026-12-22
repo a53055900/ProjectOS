@@ -19,7 +19,7 @@ import GlassInput from '@/components/glass/GlassInput.vue'
 import GlassField from '@/components/glass/GlassField.vue'
 import GlassSheet from '@/components/glass/GlassSheet.vue'
 import GlassSwitch from '@/components/glass/GlassSwitch.vue'
-import { quoteService, rateService, calcLine, calcQuote, type QuoteTotals } from '@/services/quoteService'
+import { quoteService, rateService, quoteTemplateService, calcLine, calcQuote, calcTemplate, type QuoteTotals } from '@/services/quoteService'
 import { contractService } from '@/services/contractService'
 import { customerService } from '@/services/customerService'
 import { materialService } from '@/services/materialService'
@@ -28,17 +28,21 @@ import { useToast } from '@/composables/useToast'
 import { usePermission } from '@/composables/usePermission'
 import { TODAY, money, uid } from '@/utils'
 import { cmpText } from '@/utils/sort'
-import type { Quote, QuoteItem, QuoteStatus, RateItem } from '@/models'
+import type { Quote, QuoteItem, QuoteStatus, QuoteTemplate, RateItem } from '@/models'
 import {
   BadgeCheck,
   Calculator,
+  Check,
   Copy,
   FileSignature,
   FileText,
+  Pencil,
   Plus,
+  RotateCcw,
   Ruler,
   Send,
   Trash2,
+  X,
   XCircle,
 } from '@lucide/vue'
 import { confirmAction } from '@/composables/useConfirm'
@@ -48,13 +52,14 @@ const toast = useToast()
 const { canEdit } = usePermission()
 const { empName, projOptions } = useLookups()
 
-const tab = ref<'quotes' | 'rates'>('quotes')
+const tab = ref<'quotes' | 'rates' | 'labor'>('quotes')
 const loading = ref(true)
 const quotes = ref<Quote[]>([])
 const itemsByQuote = ref<Record<string, QuoteItem[]>>({})
 const customers = ref<{ id: string; name: string }[]>([])
 const materials = ref<{ id: string; name: string; spec?: string; unit?: string; price?: number; brand?: string }[]>([])
 const rates = ref<RateItem[]>([])
+const laborTpl = ref<QuoteTemplate | null>(null)
 const summary = ref({ count: 0, amount: 0, won: 0, wonAmount: 0, winRate: 0 })
 const keyword = ref('')
 const statusFilter = ref<'all' | QuoteStatus>('all')
@@ -62,14 +67,15 @@ const statusFilter = ref<'all' | QuoteStatus>('all')
 /* ------------------------------ 加载 ------------------------------ */
 async function load() {
   loading.value = true
-  await rateService.ensureSeed()
-  const [qs, items, cs, ms, rs, sum] = await Promise.all([
+  await Promise.all([rateService.ensureSeed(), quoteTemplateService.ensureSeed()])
+  const [qs, items, cs, ms, rs, sum, tpl] = await Promise.all([
     quoteService.list(),
     quoteService.allItems(),
     customerService.list(),
     materialService.list(),
     rateService.listSorted(),
     quoteService.summary(),
+    quoteTemplateService.main(),
   ])
   quotes.value = qs.sort((a, b) => cmpText(b.date, a.date))
   const map: Record<string, QuoteItem[]> = {}
@@ -79,6 +85,7 @@ async function load() {
   materials.value = ms.map((m) => ({ id: m.id, name: m.name, spec: m.spec, unit: m.unit, price: m.unitPrice, brand: m.brand }))
   rates.value = rs
   summary.value = sum
+  laborTpl.value = tpl
   loading.value = false
 }
 onMounted(load)
@@ -280,6 +287,134 @@ const rateGroups = computed(() => {
   return [...map.entries()].map(([category, items]) => ({ category, items }))
 })
 
+/* ------------------------------ 施工工费模板（防爆工费表） ------------------------------ */
+const laborEditing = ref(false)
+/** 编辑副本：始终是对象，模板里可以直接 v-model，只有点保存才写库 */
+const laborDraft = ref<QuoteTemplate>(emptyTpl())
+const laborBusy = ref(false)
+
+function emptyTpl(): QuoteTemplate {
+  return {
+    id: '', name: '', kind: 'labor', company: '',
+    lines: [], fees: [], taxRate: 0.09, terms: [],
+    createdAt: '', updatedAt: '',
+  }
+}
+
+/** 展示用数据：编辑态看草稿，只读态看已存版本（都保证非空，模板不必到处判空） */
+const laborView = computed<QuoteTemplate>(() => (laborEditing.value ? laborDraft.value : laborTpl.value ?? emptyTpl()))
+const laborTotals = computed(() => calcTemplate(laborView.value))
+/** 单价按元显示，不带「万」，带千分位 */
+const fmtPrice = (v: unknown) => (Number(v) || 0).toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+/** 费率显示：0.05 → 5 */
+const pctOf = (v: unknown) => Math.round((Number(v) || 0) * 10000) / 100
+/** 百分比输入回写：5 → 0.05 */
+function setPct(target: { rate: number }, v: unknown) { target.rate = (Number(v) || 0) / 100 }
+function setTaxPct(v: unknown) { laborDraft.value.taxRate = (Number(v) || 0) / 100 }
+
+function cloneTpl(t: QuoteTemplate): QuoteTemplate {
+  return JSON.parse(JSON.stringify(t)) as QuoteTemplate
+}
+
+function startEditLabor() {
+  if (!laborTpl.value) return
+  laborDraft.value = cloneTpl(laborTpl.value)
+  laborEditing.value = true
+}
+
+function cancelEditLabor() {
+  laborEditing.value = false
+}
+
+async function saveLabor() {
+  const t = laborDraft.value
+  if (!t.id) return
+  if (!t.name.trim()) {
+    toast.warn?.('模板名称不能为空')
+    return
+  }
+  const bad = t.lines.find((l) => !l.name.trim() || Number(l.price) < 0 || !Number.isFinite(Number(l.price)))
+  if (bad) {
+    toast.warn?.(`「${bad.name || '未命名分项'}」名称或单价不对`)
+    return
+  }
+  laborBusy.value = true
+  try {
+    await quoteTemplateService.saveTemplate(t)
+    laborEditing.value = false
+    await load()
+    toast.ok?.('工费表已保存')
+  } finally {
+    laborBusy.value = false
+  }
+}
+
+async function restoreLabor() {
+  const t = laborTpl.value
+  if (!t) return
+  if (
+    !(await confirmAction({
+      title: '还原为标准表',
+      message: `会把「${t.name}」的分项、取费、税金、条款全部恢复成内置标准，你改过的内容不保留。`,
+      tone: 'danger',
+    }))
+  ) return
+  laborBusy.value = true
+  try {
+    await quoteTemplateService.restoreBuiltin(t.id)
+    laborEditing.value = false
+    await load()
+    toast.ok?.('已还原为标准表')
+  } finally {
+    laborBusy.value = false
+  }
+}
+
+function addLaborLine() {
+  laborDraft.value.lines.push({ name: '', unit: '项', price: 0, content: '' })
+}
+function removeLaborLine(i: number) {
+  laborDraft.value.lines.splice(i, 1)
+}
+function addLaborFee() {
+  laborDraft.value.fees.push({ name: '', rate: 0 })
+}
+function removeLaborFee(i: number) {
+  laborDraft.value.fees.splice(i, 1)
+}
+function setTerm(i: number, v: unknown) {
+  laborDraft.value.terms[i] = String(v)
+}
+function addTerm() {
+  laborDraft.value.terms.push('')
+}
+function removeTerm(i: number) {
+  laborDraft.value.terms.splice(i, 1)
+}
+
+/** 把整张工费表摊成一份新报价单：单价进「安装费/件」，业务员只需填客户和数量 */
+async function laborToQuote() {
+  const t = laborTpl.value
+  if (!t) return
+  const code = await quoteService.nextCode()
+  editing.value = {
+    id: '',
+    code,
+    customerName: '',
+    projectName: t.name.replace(/分项报价表$/, '').trim() || t.name,
+    date: TODAY(),
+    status: 'draft',
+    taxFree: false,
+    totalAmount: 0,
+    costAmount: 0,
+    createdAt: '',
+    updatedAt: '',
+  } as Quote
+  draftItems.value = quoteTemplateService.toQuoteItems(t, '', { uid })
+  sheetOpen.value = true
+  toast.ok?.('已按工费表带入明细，填上客户和数量就能存')
+}
+
 const DISCOUNT_OPTS = [
   { value: '1', label: '100%' },
   { value: '0.95', label: '95%' },
@@ -303,17 +438,17 @@ const TAX_OPTS = [
     <div class="mb-3 flex flex-wrap items-center gap-2">
       <div class="flex w-fit items-center gap-1 rounded-full bg-nv-2/70 p-1">
         <button
-          v-for="t in [{ id: 'quotes', label: '报价单' }, { id: 'rates', label: '计件标准' }]"
+          v-for="t in [{ id: 'quotes', label: '报价单' }, { id: 'rates', label: '计件标准' }, { id: 'labor', label: '防爆工费' }]"
           :key="t.id"
           type="button"
           class="rounded-full px-3.5 py-2 text-[12px] transition-all"
           :class="tab === t.id ? 'tab-pill-active font-medium text-ink-1' : 'text-ink-3 hover:text-ink-1'"
-          @click="tab = t.id as 'quotes' | 'rates'"
+          @click="tab = t.id as 'quotes' | 'rates' | 'labor'"
         >
           {{ t.label }}
         </button>
       </div>
-      <GlassButton v-if="canEdit('contract')" tone="accent" size="sm" @click="openNew">
+      <GlassButton v-if="canEdit('contract') && tab === 'quotes'" tone="accent" size="sm" @click="openNew">
         <Plus class="mr-1 h-4 w-4" />新建报价
       </GlassButton>
     </div>
@@ -383,7 +518,7 @@ const TAX_OPTS = [
     </template>
 
     <!-- 计件标准 -->
-    <template v-else>
+    <template v-else-if="tab === 'rates'">
       <GlassCard padding="md" subtitle="行业参考标准，可改；报价时按点位带入安装费">
         <div class="grid gap-4 lg:grid-cols-2">
           <div v-for="g in rateGroups" :key="g.category">
@@ -417,6 +552,209 @@ const TAX_OPTS = [
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </GlassCard>
+    </template>
+
+    <!-- 防爆工费表：整张表默认只读，点「编辑」才进可改状态 -->
+    <template v-else>
+      <GlassCard v-if="!laborTpl && !laborEditing" padding="md">
+        <GlassEmpty compact text="工费表还没初始化，刷新页面会写入内置的防爆工费标准" />
+      </GlassCard>
+
+      <GlassCard v-else padding="md">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div class="min-w-0 flex-1">
+            <div v-if="laborEditing" class="grid gap-2 sm:max-w-lg">
+              <GlassInput v-model="laborDraft.name" size="sm" placeholder="表名，如：防爆监控项目施工工费分项报价表" />
+              <GlassInput v-model="laborDraft.company" size="sm" placeholder="报价单位" />
+            </div>
+            <template v-else>
+              <p class="break-words text-[14px] font-semibold leading-snug text-ink-1">{{ laborView.name }}</p>
+              <p class="mt-0.5 text-[12px] text-ink-4">
+                {{ laborView.company || '未填报价单位' }} · 金额单位：人民币元 · {{ TODAY() }}
+              </p>
+            </template>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:justify-end">
+            <template v-if="laborEditing">
+              <GlassButton size="sm" :disabled="laborBusy" @click="cancelEditLabor">
+                <X class="mr-1 h-3.5 w-3.5" />取消
+              </GlassButton>
+              <GlassButton tone="accent" size="sm" :disabled="laborBusy" @click="saveLabor">
+                <Check class="mr-1 h-3.5 w-3.5" />保存
+              </GlassButton>
+            </template>
+            <template v-else-if="canEdit('contract')">
+              <GlassButton size="sm" @click="laborToQuote">
+                <FileText class="mr-1 h-3.5 w-3.5" />带入报价单
+              </GlassButton>
+              <GlassButton size="sm" :disabled="laborBusy" @click="restoreLabor">
+                <RotateCcw class="mr-1 h-3.5 w-3.5" />还原标准
+              </GlassButton>
+              <GlassButton tone="accent" size="sm" @click="startEditLabor">
+                <Pencil class="mr-1 h-3.5 w-3.5" />编辑
+              </GlassButton>
+            </template>
+          </div>
+        </div>
+
+        <!-- 分项工费 -->
+        <div class="mt-3 border-t border-glass-line-2/50 pt-3">
+          <div
+            v-if="!laborEditing"
+            class="mb-1 hidden items-center gap-2 px-1.5 text-[11px] text-ink-4 sm:grid sm:grid-cols-[28px_minmax(0,1.5fr)_52px_92px_minmax(0,1.6fr)]"
+          >
+            <span>序号</span><span>施工分项</span><span>单位</span><span>综合单价</span><span>工作内容与说明</span>
+          </div>
+          <ul class="grid gap-0.5">
+            <template v-if="laborEditing">
+              <li v-for="(l, i) in laborDraft.lines" :key="'ed' + i" class="grid gap-1.5 rounded-[10px] bg-nv-1 p-2">
+                <div class="flex items-start gap-1.5">
+                  <span class="t-num w-5 shrink-0 pt-2 text-[11px] text-ink-4">{{ i + 1 }}</span>
+                  <GlassInput v-model="l.name" size="sm" placeholder="分项名称" class="min-w-0 flex-1" />
+                  <button
+                    type="button"
+                    class="mt-1.5 shrink-0 rounded-full p-1 text-ink-4 hover:bg-risk/10 hover:text-risk"
+                    title="删除这一行"
+                    @click="removeLaborLine(i)"
+                  >
+                    <Trash2 class="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div class="grid grid-cols-[88px_minmax(0,1fr)] gap-1.5 pl-6 sm:grid-cols-[96px_180px]">
+                  <GlassInput v-model="l.unit" size="sm" placeholder="单位" />
+                  <GlassInput v-model="l.price" type="number" size="sm" suffix="元" placeholder="综合单价" />
+                </div>
+                <div class="pl-6">
+                  <GlassInput v-model="l.content" size="sm" placeholder="工作内容与计费说明" />
+                </div>
+              </li>
+            </template>
+            <template v-else>
+              <li
+                v-for="(l, i) in laborView.lines"
+                :key="'rd' + i"
+                class="grid grid-cols-[20px_minmax(0,1fr)_auto] items-baseline gap-x-2 px-1.5 py-2 hover:bg-nv-3/40 sm:grid-cols-[28px_minmax(0,1.5fr)_52px_92px_minmax(0,1.6fr)] sm:items-center"
+              >
+                <span class="t-num text-[11px] text-ink-4">{{ i + 1 }}</span>
+                <span class="min-w-0 text-[12.5px] leading-snug text-ink-1">
+                  {{ l.name }}<span class="text-[11px] text-ink-4 sm:hidden"> /{{ l.unit }}</span>
+                </span>
+                <span class="hidden text-[12px] text-ink-3 sm:block">{{ l.unit }}</span>
+                <span class="t-num text-right text-[13px] font-semibold text-ink-1 sm:text-left">{{ fmtPrice(l.price) }}</span>
+                <p class="col-span-3 mt-0.5 text-[11.5px] leading-relaxed text-ink-4 sm:col-span-1 sm:mt-0">{{ l.content }}</p>
+              </li>
+            </template>
+          </ul>
+          <div v-if="laborEditing" class="mt-1.5">
+            <GlassButton size="sm" @click="addLaborLine"><Plus class="mr-1 h-3.5 w-3.5" />加分项</GlassButton>
+          </div>
+        </div>
+
+        <!-- 取费 + 税金 + 合计 -->
+        <div class="mt-3 rounded-[14px] bg-nv-1 p-3">
+          <p class="mb-1.5 text-[12px] font-medium text-ink-2">取费（基数＝分项工费小计）</p>
+          <div class="grid gap-1">
+            <template v-if="laborEditing">
+              <div v-for="(f, i) in laborDraft.fees" :key="'fe' + i" class="flex items-center gap-2">
+                <GlassInput v-model="f.name" size="sm" placeholder="取费项名称" class="min-w-0 flex-1" />
+                <div class="w-24 shrink-0">
+                  <GlassInput
+                    :model-value="pctOf(f.rate)"
+                    type="number"
+                    size="sm"
+                    suffix="%"
+                    @update:model-value="(v) => setPct(f, v)"
+                  />
+                </div>
+                <button
+                  type="button"
+                  class="shrink-0 rounded-full p-1 text-ink-4 hover:bg-risk/10 hover:text-risk"
+                  title="删除这个取费项"
+                  @click="removeLaborFee(i)"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </template>
+            <template v-else>
+              <div v-for="(f, i) in laborView.fees" :key="'fr' + i" class="flex items-center gap-2">
+                <span class="min-w-0 flex-1 text-[12px] text-ink-2">{{ f.name }}</span>
+                <span class="t-num w-14 shrink-0 text-right text-[12px] text-ink-3">{{ pctOf(f.rate) }}%</span>
+                <span class="t-num w-24 shrink-0 text-right text-[12px] text-ink-1">{{ money(laborTotals.feeRows[i]?.amount ?? 0) }}</span>
+              </div>
+            </template>
+          </div>
+          <div v-if="laborEditing" class="mt-1.5 flex items-center gap-1.5">
+            <GlassButton size="sm" @click="addLaborFee"><Plus class="mr-1 h-3.5 w-3.5" />加取费项</GlassButton>
+            <span class="ml-1 text-[11px] text-ink-4">增值税</span>
+            <div class="w-24">
+              <GlassInput :model-value="pctOf(laborDraft.taxRate)" type="number" size="sm" suffix="%" @update:model-value="setTaxPct" />
+            </div>
+          </div>
+
+          <div class="mt-2 grid gap-1 border-t border-glass-line-2/50 pt-2">
+            <div class="flex items-center justify-between text-[12px]">
+              <span class="text-ink-4">分项工费小计</span>
+              <span class="t-num text-ink-1">{{ money(laborTotals.lineTotal) }}</span>
+            </div>
+            <div class="flex items-center justify-between text-[12px]">
+              <span class="text-ink-4">取费合计</span>
+              <span class="t-num text-ink-1">{{ money(laborTotals.feeTotal) }}</span>
+            </div>
+            <div class="flex items-center justify-between text-[12px]">
+              <span class="text-ink-4">不含税合计</span>
+              <span class="t-num text-ink-1">{{ money(laborTotals.netTotal) }}</span>
+            </div>
+            <div class="flex items-center justify-between text-[12px]">
+              <span class="text-ink-4">增值税（{{ pctOf(laborView.taxRate) }}%）</span>
+              <span class="t-num text-warn">{{ money(laborTotals.tax) }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[12px] font-medium text-ink-2">含税总计</span>
+              <span class="t-num text-[16px] font-semibold text-accent">{{ money(laborTotals.gross) }}</span>
+            </div>
+          </div>
+          <p class="mt-1.5 text-[11px] leading-relaxed text-ink-4">
+            按每项 1 个单位测算。实际结算：实测数量 × 上表单价 = 分项小计，再按上表费率取费、计税。
+          </p>
+        </div>
+
+        <!-- 条款 -->
+        <div class="mt-3 border-t border-glass-line-2/50 pt-3">
+          <p class="mb-1.5 text-[12px] font-medium text-ink-2">报价说明与条款</p>
+          <ol class="grid gap-1">
+            <template v-if="laborEditing">
+              <li v-for="(t, i) in laborDraft.terms" :key="'te' + i" class="flex items-start gap-1.5 text-[11.5px] leading-relaxed text-ink-3">
+                <span class="t-num w-4 shrink-0">{{ i + 1 }}.</span>
+                <GlassInput
+                  :model-value="t"
+                  size="sm"
+                  placeholder="条款内容"
+                  class="min-w-0 flex-1"
+                  @update:model-value="(v) => setTerm(i, v)"
+                />
+                <button
+                  type="button"
+                  class="shrink-0 rounded-full p-1 text-ink-4 hover:bg-risk/10 hover:text-risk"
+                  title="删除这条"
+                  @click="removeTerm(i)"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
+              </li>
+            </template>
+            <template v-else>
+              <li v-for="(t, i) in laborView.terms" :key="'tr' + i" class="flex items-start gap-1.5 text-[11.5px] leading-relaxed text-ink-3">
+                <span class="t-num w-4 shrink-0">{{ i + 1 }}.</span>
+                <span class="min-w-0 flex-1">{{ t }}</span>
+              </li>
+            </template>
+          </ol>
+          <div v-if="laborEditing" class="mt-1.5">
+            <GlassButton size="sm" @click="addTerm"><Plus class="mr-1 h-3.5 w-3.5" />加条款</GlassButton>
           </div>
         </div>
       </GlassCard>

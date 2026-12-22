@@ -216,6 +216,15 @@ export const TABLES: TableDef[] = [
     cols: [t('category'), t('name'), t('unit'), r('hours'), r('price'), b('builtin'), t('remark')],
   },
   {
+    // 施工工费模板：整张表（分项 + 取费 + 税金 + 条款）作为一个实体存 JSON 列，
+    // 因为取费基数、条款只对整张表成立，拆成行会丢失它们之间的关系。
+    name: 'quoteTemplates',
+    resource: 'quote-templates',
+    tier: 'T1',
+    indexes: [['name'], ['kind']],
+    cols: [t('name'), t('kind'), t('company'), j('lines'), j('fees'), r('taxRate'), j('terms'), t('remark'), b('builtin')],
+  },
+  {
     name: 'issues',
     resource: 'issues',
     tier: 'T3',
