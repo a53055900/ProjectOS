@@ -46,11 +46,12 @@ import {
   XCircle,
 } from '@lucide/vue'
 import { confirmAction } from '@/composables/useConfirm'
+import { friendlyRemoteError } from '@/utils/remoteError'
 
 const router = useRouter()
 const toast = useToast()
 const { canEdit } = usePermission()
-const { empName, projOptions } = useLookups()
+const { empName, projects, load: loadLookups } = useLookups()
 
 const tab = ref<'quotes' | 'rates' | 'labor'>('quotes')
 const loading = ref(true)
@@ -118,6 +119,31 @@ const pickerOpen = ref(false)
 const pickerMode = ref<'rate' | 'material'>('rate')
 const contractOpen = ref(false)
 const contractProjectId = ref('')
+/** 合同甲方：从客户档案选，不再让人手打（手打的客户名落进合同就成了孤儿数据） */
+const contractCustomer = ref('')
+
+/** 项目只能从已有档案里选：以前这个字段漏了括号，退化成自由输入，手打项目名必然保存失败。
+ *  标签带上项目编码，同名项目（不同年份重复立项目很常见）在下拉里能分得清。 */
+const contractProjectOpts = computed(() => [
+  { value: '', label: '— 选择一个项目 —' },
+  ...projects.value.map((p) => ({ value: p.id, label: p.code ? `${p.name}（${p.code}）` : p.name })),
+])
+const contractCustomerOpts = computed(() => {
+  const opts: { value: string; label: string }[] = []
+  const seen = new Set<string>()
+  const cur = (editing.value?.customerName ?? '').trim()
+  if (cur) {
+    const archived = customers.value.some((c) => c.name === cur)
+    opts.push({ value: cur, label: archived ? cur : `${cur}（未建档，合同里只留名称）` })
+    seen.add(cur)
+  }
+  for (const c of customers.value) {
+    if (seen.has(c.name)) continue
+    opts.push({ value: c.name, label: c.name })
+    seen.add(c.name)
+  }
+  return [{ value: '', label: '— 选择一个客户 —' }, ...opts]
+})
 
 function blankItem(kind: QuoteItem['kind'] = 'device'): QuoteItem {
   return {
@@ -238,37 +264,64 @@ async function setStatus(q: Quote, s: QuoteStatus) {
 }
 
 /* ------------------------------ 转合同 ------------------------------ */
-function openContract() {
-  contractProjectId.value = ''
+async function openContract() {
+  const q = editing.value
+  // 项目和客户可能刚在别的页面建好，字典是全局缓存，开弹窗前强制刷一次，免得下拉是空的历史值
+  await loadLookups(true)
+  customers.value = (await customerService.list()).map((c) => ({ id: c.id, name: c.name }))
+  contractProjectId.value = q?.projectId ?? ''
+  // 报价阶段项目多半还没建档，但若名字恰好对得上，先替用户选好
+  if (!contractProjectId.value && q?.projectName) {
+    const hit = projects.value.find((p) => p.name.trim() === q.projectName.trim())
+    if (hit) contractProjectId.value = hit.id
+  }
+  contractCustomer.value = (q?.customerName ?? '').trim()
   contractOpen.value = true
 }
 
 async function toContract() {
   const q = editing.value
   if (!q) return
-  if (!contractProjectId.value) {
-    toast.warn?.('先选一个项目，合同要挂在项目上')
+  if (!projects.value.length) {
+    toast.warn?.('还没有项目档案，先去「项目」页新建一个再转合同')
+    return
+  }
+  // 按表单顺序校验：客户在前，先把甲方确定下来
+  const customerName = contractCustomer.value.trim()
+  if (!customerName) {
+    toast.warn?.('先选客户，合同要写甲方')
+    return
+  }
+  const proj = projects.value.find((p) => p.id === contractProjectId.value)
+  if (!proj) {
+    toast.warn?.('再选项目，合同要挂在项目上')
     return
   }
   const code = await contractService.nextCode()
   const totals = draftTotals.value
-  const created = await contractService.create({
-    projectId: contractProjectId.value,
-    code,
-    name: q.projectName,
-    customerName: q.customerName,
-    amount: totals.total,
-    signDate: TODAY(),
-    status: 'draft',
-    attachmentIds: [],
-    remark: `由报价 ${q.code} 转入`,
-  })
-  await quoteService.save({ ...q, status: 'accepted', contractId: created.id }, draftItems.value.filter((it) => it.name.trim()))
-  toast.ok?.(`已生成合同 ${code}`)
-  contractOpen.value = false
-  sheetOpen.value = false
-  await load()
-  router.push('/contracts')
+  try {
+    const created = await contractService.create({
+      projectId: proj.id,
+      code,
+      name: proj.name,
+      customerId: customers.value.find((c) => c.name === customerName)?.id,
+      customerName,
+      amount: totals.total,
+      signDate: TODAY(),
+      status: 'draft',
+      attachmentIds: [],
+      remark: `由报价 ${q.code} 转入`,
+    })
+    await quoteService.save({ ...q, status: 'accepted', contractId: created.id }, draftItems.value.filter((it) => it.name.trim()))
+    toast.ok?.(`已生成合同 ${code}`)
+    contractOpen.value = false
+    sheetOpen.value = false
+    await load()
+    router.push('/contracts')
+  } catch (e) {
+    // 只弹「重试」等于没说：把服务端给的原因原样告诉用户
+    toast.err?.('生成合同失败', friendlyRemoteError(e))
+  }
 }
 
 /* ------------------------------ 计件标准维护 ------------------------------ */
@@ -931,12 +984,18 @@ const TAX_OPTS = [
     <!-- 转合同 -->
     <GlassSheet :open="contractOpen" title="转成合同" size="auto" @close="contractOpen = false">
       <div class="grid gap-3">
-        <p class="text-[12px] text-ink-3">
+        <p class="text-[12px] leading-relaxed text-ink-3">
           合同金额取当前报价总额 {{ money(draftTotals.total, true) }}，状态先落草稿，签订信息到合同页补。
         </p>
-        <GlassField label="挂到哪个项目" required>
-          <GlassInput v-model="contractProjectId" :options="projOptions" />
+        <GlassField label="客户（甲方）" required>
+          <GlassInput v-model="contractCustomer" :options="contractCustomerOpts" placeholder="选择客户" />
         </GlassField>
+        <GlassField label="挂到哪个项目" required>
+          <GlassInput v-model="contractProjectId" :options="contractProjectOpts" placeholder="选择项目" />
+        </GlassField>
+        <p class="text-[11.5px] leading-relaxed text-ink-4">
+          两项都只能从已有档案里选，避免合同挂在不存在的人或项目上。列表里没有？先去「客户管理」或「项目」建档。
+        </p>
       </div>
       <template #footer>
         <div class="flex justify-end gap-2">
