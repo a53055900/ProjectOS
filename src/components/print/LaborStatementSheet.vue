@@ -50,6 +50,12 @@ const rows = computed(() => {
   })
 })
 
+/** 内容说明：有工日就先写工日，再拼进度/备注，别拼出一串「2 工日 · —」 */
+function rowText(r: LaborEntry): string {
+  const parts = [r.days ? `${r.days} 工日` : '', r.progress || r.remark || (r.type === '付款' ? '付款' : '')]
+  return parts.filter(Boolean).join(' · ') || '—'
+}
+
 /** 累计出勤工日：只算记了工日的进度流水，付款/扣款不带工日 */
 const totalDays = computed(() =>
   Math.round(
@@ -124,7 +130,7 @@ const money = (n: number) => `¥${amt(n)}`
           <td class="c-idx">{{ r.idx }}</td>
           <td class="c-date num">{{ r.date }}</td>
           <td class="c-type">{{ r.type }}</td>
-          <td>{{ r.days ? `${r.days} 工日 · ` : '' }}{{ r.progress || r.remark || (r.type === '付款' ? '付款' : '—') }}</td>
+          <td>{{ rowText(r) }}</td>
           <td class="c-pay">{{ r.type === '付款' ? r.method || '—' : '—' }}</td>
           <td class="c-voucher">{{ r.voucher || (r.voucherFileId ? '已附' : '—') }}</td>
           <td class="c-money num">{{ amt(r.amount || 0) }}</td>

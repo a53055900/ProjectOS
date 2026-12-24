@@ -70,6 +70,14 @@ onMounted(async () => {
       project.value = p ?? null
       projectName.value = p?.name ?? '—'
     }
+    // 一个人可能跨几个项目干，对账单是全部流水，只写档案上的一个项目会让人以为钱都花在那个项目
+    // 档案上的项目排最前，出来的名字更符合直觉
+    const ids = [...new Set([found?.projectId, ...entries.value.map((e) => e.projectId)].filter((x): x is string => !!x))]
+    if (ids.length > 1) {
+      const list = await Promise.all(ids.map((id) => projectService.get(id)))
+      const first = list.find((p) => p?.name)?.name ?? '—'
+      projectName.value = `${first} 等 ${ids.length} 个项目`
+    }
     document.title = `对账单 · ${found?.name ?? ''}`
     await loadProofImages()
     await document.fonts?.ready
