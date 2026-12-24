@@ -33,10 +33,16 @@ export function computeProjectDetail(projectId: string, list: LaborEntry[]): Lab
     if (SETTLE.includes(e.type)) settleIdx = i
   })
   const deduct = n2(sorted.filter((e) => e.type === '扣款').reduce((a, e) => a + n2(e.amount), 0))
+  /**
+   * 出勤工日只认「进度确认」上的 days，且**不跟着结算走**：
+   * 结算确认是金额覆盖（终价盖掉此前报的进度），但人实实在在出勤了那么多天，
+   * 天数是事实记录，不该被终价抹掉。所以这里全量累加，不看位置。
+   */
+  const days = n2(sorted.filter((e) => PROGRESS.includes(e.type)).reduce((a, e) => a + n2(e.days ?? 0), 0))
 
   if (settleIdx < 0) {
     const progress = n2(sorted.filter((e) => PROGRESS.includes(e.type)).reduce((a, e) => a + n2(e.amount), 0))
-    return { projectId, progress, settledTotal: null, afterSettle: 0, confirmed: progress, deduct, payable: n2(progress - deduct) }
+    return { projectId, progress, settledTotal: null, afterSettle: 0, confirmed: progress, deduct, payable: n2(progress - deduct), days }
   }
 
   const before = sorted.slice(0, settleIdx)
@@ -45,7 +51,7 @@ export function computeProjectDetail(projectId: string, list: LaborEntry[]): Lab
   const settledTotal = n2(sorted[settleIdx]!.amount)
   const afterSettle = n2(after.filter((e) => PROGRESS.includes(e.type)).reduce((a, e) => a + n2(e.amount), 0))
   const confirmed = n2(settledTotal + afterSettle)
-  return { projectId, progress, settledTotal, afterSettle, confirmed, deduct, payable: n2(confirmed - deduct) }
+  return { projectId, progress, settledTotal, afterSettle, confirmed, deduct, payable: n2(confirmed - deduct), days }
 }
 
 export function computeAccount(sub: Subcontractor, entries: LaborEntry[]): LaborAccount {
@@ -69,6 +75,7 @@ export function computeAccount(sub: Subcontractor, entries: LaborEntry[]): Labor
 
   const payable = n2(projects.reduce((a, p) => a + p.payable, 0))
   const confirmed = n2(projects.reduce((a, p) => a + p.confirmed, 0))
+  const days = n2(projects.reduce((a, p) => a + p.days, 0))
   const due = n2(payable - paid)
   return {
     sub,
@@ -80,6 +87,7 @@ export function computeAccount(sub: Subcontractor, entries: LaborEntry[]): Labor
     entries: mine,
     projects,
     confirmed,
+    days,
   }
 }
 

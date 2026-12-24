@@ -110,3 +110,54 @@ describe('computeAccount / 跨项目与付款', () => {
     expect(computeProjectDetail('prj_a', list).confirmed).toBe(120000)
   })
 })
+/**
+ * 日结工（2026-12 r227）：
+ * 一人跨两个项目各记工日，出勤天数要分别统计，金额按「工日 × 单价」进各自项目；
+ * 结算确认是金额覆盖，但不能把出勤天数抹掉——人确实干了那么多天。
+ */
+describe('日结工 / 工日与跨项目', () => {
+  const daySub = { ...sub, id: 'sc_day', kind: '个人', settleMode: '按工日', unitPrice: 320, projectId: 'prj_a' } as Subcontractor
+
+  it('同一人两个项目，工日分别统计且合计正确', () => {
+    const list = [
+      entry({ subcontractorId: 'sc_day', projectId: 'prj_a', type: '进度确认', amount: 640, days: 2, date: '2026-12-01' }),
+      entry({ subcontractorId: 'sc_day', projectId: 'prj_a', type: '进度确认', amount: 320, days: 1, date: '2026-12-02' }),
+      entry({ subcontractorId: 'sc_day', projectId: 'prj_b', type: '进度确认', amount: 960, days: 3, date: '2026-12-03' }),
+    ]
+    const acc = computeAccount(daySub, list)
+    const a = acc.projects.find((p) => p.projectId === 'prj_a')!
+    const b = acc.projects.find((p) => p.projectId === 'prj_b')!
+    expect(a.days).toBe(3)
+    expect(a.payable).toBe(960)
+    expect(b.days).toBe(3)
+    expect(b.payable).toBe(960)
+    expect(acc.days).toBe(6)
+    expect(acc.payable).toBe(1920)
+  })
+
+  it('结算确认覆盖金额，但出勤工日不跟着被覆盖', () => {
+    const list = [
+      entry({ subcontractorId: 'sc_day', projectId: 'prj_a', type: '进度确认', amount: 960, days: 3, date: '2026-12-01' }),
+      entry({ subcontractorId: 'sc_day', projectId: 'prj_a', type: '结算确认', amount: 1000, date: '2026-12-05' }),
+    ]
+    const d = computeProjectDetail('prj_a', list)
+    expect(d.confirmed).toBe(1000)   // 金额被终价覆盖
+    expect(d.days).toBe(3)           // 工日照实记 3 天
+  })
+
+  it('付款和扣款不带工日，不计入出勤', () => {
+    const list = [
+      entry({ subcontractorId: 'sc_day', type: '进度确认', amount: 320, days: 1, date: '2026-12-01' }),
+      entry({ subcontractorId: 'sc_day', type: '付款', amount: 320, date: '2026-12-02' }),
+      entry({ subcontractorId: 'sc_day', type: '扣款', amount: 20, date: '2026-12-03' }),
+    ]
+    expect(computeAccount(daySub, list).days).toBe(1)
+  })
+
+  it('没填工日的老流水按 0 算，不影响金额', () => {
+    const list = [entry({ subcontractorId: 'sc_day', type: '进度确认', amount: 800, date: '2026-11-01' })]
+    const acc = computeAccount(daySub, list)
+    expect(acc.days).toBe(0)
+    expect(acc.payable).toBe(800)
+  })
+})

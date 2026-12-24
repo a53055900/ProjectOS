@@ -50,6 +50,15 @@ const rows = computed(() => {
   })
 })
 
+/** 累计出勤工日：只算记了工日的进度流水，付款/扣款不带工日 */
+const totalDays = computed(() =>
+  Math.round(
+    props.entries
+      .filter((e) => e.type === '进度确认' && e.days)
+      .reduce((a, e) => a + (e.days || 0), 0) * 100,
+  ) / 100,
+)
+
 /** 附在单据后面的付款凭证（图片类才印，PDF 只在系统里看） */
 const proofs = computed(() =>
   rows.value
@@ -115,7 +124,7 @@ const money = (n: number) => `¥${amt(n)}`
           <td class="c-idx">{{ r.idx }}</td>
           <td class="c-date num">{{ r.date }}</td>
           <td class="c-type">{{ r.type }}</td>
-          <td>{{ r.progress || r.remark || (r.type === '付款' ? '付款' : '—') }}</td>
+          <td>{{ r.days ? `${r.days} 工日 · ` : '' }}{{ r.progress || r.remark || (r.type === '付款' ? '付款' : '—') }}</td>
           <td class="c-pay">{{ r.type === '付款' ? r.method || '—' : '—' }}</td>
           <td class="c-voucher">{{ r.voucher || (r.voucherFileId ? '已附' : '—') }}</td>
           <td class="c-money num">{{ amt(r.amount || 0) }}</td>
@@ -127,7 +136,9 @@ const money = (n: number) => `¥${amt(n)}`
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="6" class="t-label">应付 / 已付 / 欠款</td>
+          <td colspan="6" class="t-label">
+            应付 / 已付 / 欠款<template v-if="totalDays > 0">（累计出勤 {{ totalDays }} 工日）</template>
+          </td>
           <td class="c-money num">{{ amt(payable) }}</td>
           <td class="c-money num">{{ amt(paid) }}</td>
         </tr>

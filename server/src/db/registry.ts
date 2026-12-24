@@ -439,6 +439,8 @@ export const TABLES: TableDef[] = [
     indexes: [['subcontractorId'], ['projectId'], ['type'], ['date']],
     cols: [
       t('subcontractorId'), t('projectId'), t('type'), t('date'), r('amount'),
+      // 工日数：日结工按「工日 × 单价」算金额，金额仍落 amount，days 只作溯源与出勤统计
+      r('days'),
       t('method'), t('progress'), t('voucher'), t('voucherFileId'), t('voucherName'), t('remark'),
       // 作废不是删除：原单保留，标人、标时间、标原因，成本另行走冲销（95+ 方案 C3）
       t('voidedAt'), t('voidedBy'), t('voidReason'),

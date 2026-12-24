@@ -41,6 +41,13 @@ export interface LaborEntry extends BaseEntity {
   type: LaborEntryType
   date: string
   amount: number
+  /**
+   * 工日数（按工日结算时填）。
+   * 日结工每天记一笔，录「2 个工日」比录「640 元」更贴近现场；
+   * 金额由「工日 × 档案单价」自动算出来，也允许手改（加班、半天、加价）。
+   * 只对「进度确认」有意义，付款/扣款不填。
+   */
+  days?: number
   /** 付款方式，仅「付款」有 */
   method?: string
   /** 进度说明，如「完成 2 层桥架 60%、监控点位 40 个」 */
@@ -80,6 +87,8 @@ export interface LaborProjectDetail {
   deduct: number
   /** 本项目应付 = confirmed − deduct */
   payable: number
+  /** 本项目累计出勤工日（只统计填了工日的进度确认，用于算人均日产值） */
+  days: number
 }
 
 /** 单人账本：由流水实时算出，不落库，避免两份数据打架 */
@@ -100,4 +109,6 @@ export interface LaborAccount {
   projects: LaborProjectDetail[]
   /** 累计确认额（不含扣款），录终价时用来算本次新增 */
   confirmed: number
+  /** 累计出勤工日（跨项目合计）；没记工日的流水按 0 算 */
+  days: number
 }

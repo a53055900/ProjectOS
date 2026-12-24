@@ -49,12 +49,37 @@ const canDelete = computed(() => canDo('settlement', 'delete'))
 
 const subs = ref<Subcontractor[]>([])
 const entries = ref<LaborEntry[]>([])
-const projects = ref<{ id: string; name: string }[]>([])
+const projects = ref<{ id: string; name: string; code?: string }[]>([])
 const loading = ref(true)
 const loadError = ref('')
 
 const accounts = computed(() => computeAccounts(subs.value, entries.value))
 const projName = computed(() => Object.fromEntries(projects.value.map((p) => [p.id, p.name])))
+
+/** 这个人实际有流水的项目 id（跨项目做工时他会有好几个） */
+function activeProjectIds(a: LaborAccount): string[] {
+  return (a.projects || [])
+    .filter((p) => n2(p.payable) !== 0 || n2(p.days) > 0)
+    .sort((x, y) => n2(y.payable) - n2(x.payable))
+    .map((p) => p.projectId)
+}
+/** 卡片上项目那一格：跨项目只报一个会误导，明确写「等 N 个项目」 */
+function accProjectText(a: LaborAccount): string {
+  const ids = activeProjectIds(a)
+  if (!ids.length) return (a.sub.projectId && projName.value[a.sub.projectId]) || '未挂项目'
+  const first = projName.value[ids[0] ?? ''] ?? '未挂项目'
+  return ids.length === 1 ? first : `${first} 等 ${ids.length} 个项目`
+}
+function accProjectTitle(a: LaborAccount): string {
+  const ids = activeProjectIds(a)
+  return ids.length < 2 ? '' : ids.map((id) => projName.value[id] ?? '未挂项目').join('、')
+}
+/** 明细行里的项目标签：名字太长会挤掉金额，截断后用 title 补全 */
+function shortPrj(id?: string): string {
+  if (!id) return '未挂项目'
+  const t = projName.value[id] ?? '未知项目'
+  return t.length > 8 ? `${t.slice(0, 8)}…` : t
+}
 
 const totals = computed(() => {
   const payable = n2(accounts.value.reduce((a, x) => a + x.payable, 0))
@@ -92,7 +117,7 @@ async function load() {
     const [data, list] = await Promise.all([laborService.loadAll(), projectService.list()])
     subs.value = data.subs
     entries.value = data.entries
-    projects.value = list.map((p) => ({ id: p.id, name: p.name }))
+    projects.value = list.map((p) => ({ id: p.id, name: p.name, code: p.code }))
   } catch (e) {
     loadError.value = e instanceof Error ? e.message : String(e)
   } finally {
@@ -235,7 +260,11 @@ const entrySaving = ref(false)
 const entryErr = ref('')
 const entry = ref({
   subcontractorId: '',
+  /** 这笔流水算在哪个项目上：跨项目的人必须逐笔记，成本才归得对 */
+  projectId: '',
   type: '进度确认' as LaborEntryType,
+  /** 工日数：日结工按「工日 × 单价」出金额 */
+  days: '' as string | number,
   amount: '' as string | number,
   date: new Date().toISOString().slice(0, 10),
   method: '银行转账',
@@ -247,6 +276,24 @@ const entry = ref({
 })
 
 const subOptions = computed(() => subs.value.map((s) => ({ value: s.id, label: `${s.name}·${s.trade || s.kind}` })))
+/** 流水可以挂到任意项目：一个人今年在 A 项目，明年在 B 项目，一本账不拆开 */
+const entryProjectOptions = computed(() => [
+  { value: '', label: '— 未挂项目 —' },
+  ...projects.value.map((p) => ({ value: p.id, label: p.code ? `${p.name}（${p.code}）` : p.name })),
+])
+const selectedSub = computed(() => subs.value.find((s) => s.id === entry.value.subcontractorId))
+/** 只有「按工日」的人记进度确认时才给工日框；付款、扣款、结算确认都不按工日 */
+const useDays = computed(() => selectedSub.value?.settleMode === '按工日' && entry.value.type === '进度确认')
+/**
+ * 填工日就自动出金额，但用户可以自己改金额（半天工、加班、临时议价）。
+ * 用「改哪个字段算哪个」的方式区分，不引入额外的锁定状态。
+ */
+function onDaysInput(v: string | number | undefined) {
+  entry.value.days = v ?? ''
+  const price = selectedSub.value?.unitPrice ?? 0
+  const d = Number(v) || 0
+  if (d > 0 && price > 0) entry.value.amount = n2(d * price)
+}
 const typeOptions = LABOR_ENTRY_TYPES.map((t) => ({ value: t, label: t }))
 const methodOptions = PAY_METHODS.map((m) => ({ value: m, label: m }))
 const entryTypeHint = computed(() => {
@@ -271,7 +318,7 @@ const settlePreview = computed(() => {
   if (entry.value.type !== '结算确认') return null
   const acc = accounts.value.find((a) => a.sub.id === entry.value.subcontractorId)
   if (!acc) return null
-  const pid = acc.sub.projectId || ''
+  const pid = entry.value.projectId || acc.sub.projectId || ''
   const g = acc.projects.find((x) => x.projectId === pid)
   const already = n2(g?.confirmed ?? 0)
   const total = n2(Number(entry.value.amount) || 0)
@@ -281,7 +328,10 @@ const settlePreview = computed(() => {
 function openEntry(sub: Subcontractor, type: LaborEntryType = '付款') {
   entry.value = {
     subcontractorId: sub.id,
+    // 默认带出档案上的主要项目，跨项目就当场改，不用回档案里翻
+    projectId: sub.projectId || '',
     type,
+    days: '',
     amount: '',
     date: new Date().toISOString().slice(0, 10),
     method: '银行转账',
@@ -368,18 +418,25 @@ async function saveEntry() {
   const amount = Number(e.amount)
   if (!e.subcontractorId) return (entryErr.value = '请选择分包商/工人')
   if (!amount || amount <= 0) return (entryErr.value = '金额要大于 0')
+  if (e.type === '付款' && !e.projectId) {
+    // 付款不带项目，成本就落不到任何项目上，毛利必然虚高，这条必须拦住
+    return (entryErr.value = '付款要选项目：人工成本按付款归集到项目，不选项目这笔钱就进不了成本')
+  }
   if (e.type === '付款' && !e.voucherFileId) {
     return (entryErr.value = '付款必须上传凭证：转账回单、收据或签字单，拍张照就行')
   }
   const sub = subs.value.find((s) => s.id === e.subcontractorId)
+  const days = Number(e.days) || 0
   entrySaving.value = true
   try {
     await laborService.record({
       subcontractorId: e.subcontractorId,
-      projectId: sub?.projectId ?? '',
+      // 优先用弹窗里选的项目：跨项目用工靠这一条把成本记到正确的项目上
+      projectId: e.projectId || sub?.projectId || '',
       type: e.type,
       date: e.date,
       amount: n2(amount),
+      days: useDays.value && days > 0 ? n2(days) : undefined,
       method: e.type === '付款' ? e.method : '',
       progress: e.progress.trim(),
       voucher: e.voucher.trim(),
@@ -387,7 +444,11 @@ async function saveEntry() {
       voucherName: e.type === '付款' ? e.voucherName : '',
       remark: e.remark.trim(),
     })
-    ok(e.type === '付款' ? `已记付款 ${money(amount)}` : `已记${e.type} ${money(amount)}`)
+    ok(
+      e.type === '付款'
+        ? `已记付款 ${money(amount)}`
+        : `已记${e.type} ${money(amount)}${useDays.value && days > 0 ? `（${days} 工日）` : ''}`,
+    )
     entryOpen.value = false
     await load()
   } catch (err0) {
@@ -528,9 +589,10 @@ function percentText(a: LaborAccount) {
                 <GlassBadge v-if="a.sub.status === '已结束'" label="已结束" size="xs" tone="idle" />
               </div>
               <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-3">
-                <span>{{ projName[a.sub.projectId] ?? '未挂项目' }}</span>
+                <span :title="accProjectTitle(a)">{{ accProjectText(a) }}</span>
                 <span class="text-ink-4">{{ a.sub.settleMode }}<template v-if="a.sub.unitPrice"> · {{ money(a.sub.unitPrice) }}/{{ a.sub.settleMode === '按工日' ? '工日' : '点位' }}</template></span>
                 <span v-if="a.sub.contact" class="text-ink-4">{{ a.sub.contact }}<template v-if="a.sub.phone"> · {{ a.sub.phone }}</template></span>
+                <span v-if="a.days > 0" class="text-ink-4">累计 {{ a.days }} 工日</span>
                 <span v-if="a.lastDate" class="text-ink-4">最近 {{ a.lastDate }}</span>
               </p>
             </div>
@@ -589,6 +651,11 @@ function percentText(a: LaborAccount) {
               >
                 <GlassBadge :label="e.type" size="xs" :tone="ENTRY_TONE[e.type]" />
                 <span class="t-num text-[13px] text-ink-1">{{ money(e.amount) }}</span>
+                <span
+                  class="rounded-full bg-nv-3 px-1.5 py-[1px] text-[12px] text-ink-3"
+                  :title="e.projectId ? `记在 ${projName[e.projectId] ?? '未知项目'}` : '这笔没挂项目'"
+                >{{ shortPrj(e.projectId) }}</span>
+                <span v-if="e.days" class="text-[12px] text-ink-4">{{ e.days }} 工日</span>
                 <span class="text-[12px] text-ink-4">{{ e.date }}</span>
                 <span v-if="e.type === '付款' && e.method" class="text-[12px] text-ink-3">{{ e.method }}</span>
                 <span v-if="e.progress" class="min-w-0 flex-1 truncate text-[12px] text-ink-3" :title="e.progress">{{ e.progress }}</span>
@@ -707,8 +774,24 @@ function percentText(a: LaborAccount) {
         <GlassField label="分包商 / 工人" required :span="2">
           <GlassInput v-model="entry.subcontractorId" :options="subOptions" />
         </GlassField>
+        <GlassField
+          label="挂到哪个项目"
+          :required="entry.type === '付款'"
+          :span="2"
+          :hint="entry.type === '付款' ? '付款按项目归集人工成本，必选' : '这个人这次在哪个项目干的活，成本就记到哪'"
+        >
+          <GlassInput v-model="entry.projectId" :options="entryProjectOptions" />
+        </GlassField>
         <GlassField label="类型" required>
           <GlassInput v-model="entry.type" :options="typeOptions" />
+        </GlassField>
+        <GlassField v-if="useDays" label="工日数" :hint="`按 ${money(selectedSub?.unitPrice ?? 0)}/工日自动算金额，可再改`">
+          <GlassInput
+            :model-value="entry.days"
+            type="number"
+            placeholder="如 1 或 1.5"
+            @update:model-value="onDaysInput"
+          />
         </GlassField>
         <GlassField label="金额（元）" required>
           <GlassInput v-model="entry.amount" type="number" placeholder="0.00" />
