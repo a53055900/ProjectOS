@@ -38,7 +38,7 @@ import {
   type SettleMode,
   type Subcontractor,
 } from '@/models'
-import { Plus, Printer, Trash2, Undo2 } from '@lucide/vue'
+import { CalendarDays, Plus, Printer, Trash2, Undo2 } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -413,6 +413,106 @@ function openBatchPrint() {
   window.open(router.resolve({ name: 'labor-statements' }).href, '_blank')
 }
 
+/**
+ * 批量记工日：工地上一班人干一天，一人一条流水太慢。
+ * 只列「按工日」结算的在册工人，填天数自动按各自单价出金额，一次生成。
+ */
+const batchOpen = ref(false)
+const batchSaving = ref(false)
+const batchErr = ref('')
+/** 按工日结算、还在合作的人才有「今天干几天」这回事 */
+const dayWorkers = computed(() => subs.value.filter((s) => s.settleMode === '按工日' && s.status !== '已结束'))
+const batch = ref({ projectId: '', date: new Date().toISOString().slice(0, 10), progress: '' })
+const batchRows = ref<{ sub: Subcontractor; days: string | number }[]>([])
+
+/** 这批人当天在这个项目已经记了多少工日：只做提示，不拦（一天跑两个工地是常事） */
+const batchDone = computed(() => {
+  const { projectId: pid, date } = batch.value
+  const map = new Map<string, number>()
+  if (!pid || !date) return map
+  for (const e of entries.value) {
+    if (e.type !== '进度确认' || e.voidedAt || e.projectId !== pid || e.date !== date) continue
+    map.set(e.subcontractorId, n2((map.get(e.subcontractorId) ?? 0) + n2(e.days ?? 0)))
+  }
+  return map
+})
+
+const batchPicked = computed(() => batchRows.value.filter((r) => (Number(r.days) || 0) > 0))
+const batchSum = computed(() => {
+  let days = 0
+  let amount = 0
+  for (const r of batchPicked.value) {
+    const d = Number(r.days) || 0
+    days += d
+    amount += d * (Number(r.sub.unitPrice) || 0)
+  }
+  return { n: batchPicked.value.length, days: n2(days), amount: n2(amount) }
+})
+
+function openBatch() {
+  batchErr.value = ''
+  batch.value = {
+    projectId: String(route.query.projectId ?? '') || dayWorkers.value[0]?.projectId || '',
+    date: new Date().toISOString().slice(0, 10),
+    progress: '',
+  }
+  batchRows.value = dayWorkers.value.map((sub) => ({ sub, days: '' }))
+  batchOpen.value = true
+}
+/** 一行的钱：工日 × 他自己档案上的日单价 */
+function batchAmount(r: { days: string | number; sub: Subcontractor }) {
+  return n2((Number(r.days) || 0) * (Number(r.sub.unitPrice) || 0))
+}
+function fillBatchAll(v: string | number) {
+  batchRows.value = batchRows.value.map((r) => ({ ...r, days: v }))
+}
+
+async function saveBatch() {
+  batchErr.value = ''
+  if (!batch.value.projectId) return (batchErr.value = '先选这批工记到哪个项目')
+  if (!batch.value.date) return (batchErr.value = '先选日期')
+  const picked = batchPicked.value
+  if (!picked.length) return (batchErr.value = '一个人都没填工日，填上天数再保存')
+  const noPrice = picked.filter((r) => !(n2(r.sub.unitPrice) > 0))
+  if (noPrice.length) {
+    return (batchErr.value = `${noPrice.map((r) => r.sub.name).join('、')} 没填日单价，先去档案里补上再批量记`)
+  }
+  batchSaving.value = true
+  let done = 0
+  const failed: string[] = []
+  try {
+    for (const r of picked) {
+      const d = n2(Number(r.days) || 0)
+      try {
+        await laborService.record({
+          subcontractorId: r.sub.id,
+          projectId: batch.value.projectId,
+          type: '进度确认',
+          date: batch.value.date,
+          amount: n2(d * n2(r.sub.unitPrice)),
+          days: d,
+          method: '',
+          // 工日已经单独存了，说明里不再重复一遍；用户填的说明优先
+          progress: batch.value.progress.trim(),
+          voucher: '',
+          voucherFileId: '',
+          voucherName: '',
+          remark: '批量记工日',
+        })
+        done += 1
+      } catch (e) {
+        failed.push(`${r.sub.name}：${e instanceof Error ? e.message : String(e)}`)
+      }
+    }
+    if (done) ok(`已给 ${done} 人记工日，合计 ${batchSum.value.days} 天 · ${money(batchSum.value.amount)}`)
+    if (failed.length) err('有几个人没记上', failed.slice(0, 3).join('；'))
+    else batchOpen.value = false
+    await load()
+  } finally {
+    batchSaving.value = false
+  }
+}
+
 async function saveEntry() {
   const e = entry.value
   const amount = Number(e.amount)
@@ -536,6 +636,13 @@ function percentText(a: LaborAccount) {
       <template #actions>
         <GlassButton v-if="editable" variant="secondary" size="sm" class="max-sm:flex-1" @click="quickEntry">
           <Plus class="h-3.5 w-3.5" />记一笔
+        </GlassButton>
+        <!-- 有人在按工日结算才出现：没人时这个按钮没有意义，不占位置 -->
+        <GlassButton v-if="editable && dayWorkers.length" variant="secondary" size="sm" title="批量记工日" @click="openBatch">
+          <CalendarDays class="h-3.5 w-3.5" />
+          <!-- 手机上图标认不出来，留两个字；桌面有位置就写全 -->
+          <span class="hidden sm:inline">批量记工日</span>
+          <span class="sm:hidden">记工</span>
         </GlassButton>
         <!-- 打印是低频次要动作：手机上收成图标，把宽度让给两个主操作 -->
         <GlassButton variant="ghost" size="sm" title="批量对账单" @click="openBatchPrint">
@@ -858,6 +965,75 @@ function percentText(a: LaborAccount) {
       <template #footer>
         <GlassButton variant="ghost" @click="entryOpen = false">取消</GlassButton>
         <GlassButton variant="primary" :loading="entrySaving" @click="saveEntry">保存</GlassButton>
+      </template>
+    </GlassModal>
+
+    <!-- 批量记工日：一班人一天，填天数就出钱，省掉一人一单 -->
+    <GlassModal
+      :open="batchOpen"
+      title="批量记工日"
+      subtitle="一班人干一天，一次录完；只列按工日结算的在册工人"
+      width="620px"
+      @close="batchOpen = false"
+    >
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <GlassField label="记到哪个项目" required hint="这批人这次在哪个项目干的活">
+          <GlassInput v-model="batch.projectId" :options="entryProjectOptions.filter((o) => o.value)" />
+        </GlassField>
+        <GlassField label="日期" required>
+          <GlassInput v-model="batch.date" type="date" />
+        </GlassField>
+      </div>
+
+      <div class="mt-3 flex items-center justify-between gap-2">
+        <span class="text-[12px] text-ink-3">{{ dayWorkers.length }} 个按工日结算的人，没来的留空</span>
+        <span class="flex shrink-0 gap-1">
+          <GlassButton size="xs" variant="ghost" @click="fillBatchAll(1)">全填 1 天</GlassButton>
+          <GlassButton size="xs" variant="ghost" @click="fillBatchAll('')">清零</GlassButton>
+        </span>
+      </div>
+
+      <div v-if="!dayWorkers.length" class="mt-2 rounded-[14px] border border-nv-line px-3 py-6 text-center text-[12px] text-ink-4">
+        还没有按工日结算的工人。先把工人的结算方式改成「按工日」并填上日单价。
+      </div>
+      <div v-else class="mt-2 max-h-[42vh] overflow-y-auto rounded-[14px] border border-nv-line">
+        <div
+          v-for="r in batchRows"
+          :key="r.sub.id"
+          class="flex items-center gap-2 border-b border-nv-4 px-3 py-2 last:border-b-0"
+          :class="batchAmount(r) > 0 ? 'bg-accent/[0.04]' : ''"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="truncate text-[13px] font-medium text-ink-1">{{ r.sub.name }}</span>
+              <span class="shrink-0 rounded-full bg-nv-3 px-1.5 py-[1px] text-[12px] text-ink-3">{{ r.sub.trade || r.sub.kind }}</span>
+            </div>
+            <p class="mt-0.5 text-[12px] text-ink-4">
+              {{ money(r.sub.unitPrice ?? 0) }}/工日
+              <template v-if="batchDone.get(r.sub.id)"> · 今天已记 {{ batchDone.get(r.sub.id) }} 天</template>
+            </p>
+          </div>
+          <div class="w-[72px] shrink-0">
+            <GlassInput v-model="r.days" type="number" placeholder="0" />
+          </div>
+          <div class="w-[64px] shrink-0 text-right">
+            <span class="t-num text-[13px]" :class="batchAmount(r) > 0 ? 'text-ink-1' : 'text-ink-4'">
+              {{ batchAmount(r) > 0 ? money(batchAmount(r)) : '—' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-2.5 flex items-center justify-between gap-2 rounded-[12px] bg-nv-2/60 px-3 py-2 text-[12px]">
+        <span class="text-ink-3">共 <b class="t-num text-ink-1">{{ batchSum.n }}</b> 人 · <b class="t-num text-ink-1">{{ batchSum.days }}</b> 工日</span>
+        <span class="text-ink-3">合计应付 <b class="t-num text-[14px] text-ink-1">{{ money(batchSum.amount) }}</b></span>
+      </div>
+      <p v-if="batchErr" class="mt-2 text-[12px] text-risk">{{ batchErr }}</p>
+      <template #footer>
+        <GlassButton variant="ghost" @click="batchOpen = false">取消</GlassButton>
+        <GlassButton variant="primary" :loading="batchSaving" :disabled="!batchSum.n" @click="saveBatch">
+          {{ batchSum.n ? `记这 ${batchSum.n} 人` : '记工日' }}
+        </GlassButton>
       </template>
     </GlassModal>
   </div>
