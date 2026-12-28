@@ -120,7 +120,8 @@
   color-scheme: light;
   --app-blur: 28px;
   --sidebar-w: 236px;
-  --tabbar-h: 72px;
+  /* 磨砂透镜导航实际占位：底座(clamp 62~76)×1.17 + 顶部留白 + 底部安全区 */
+  --tabbar-h: 86px;
   --detail-w: 380px;
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
@@ -1081,7 +1082,7 @@ tbody tr:focus-visible {
 
 /* 200% 缩放（CSS 视口 ≤280px）时底部导航收窄，给内容多留 8px */
 @media (max-width: 280px) {
-  :root { --tabbar-h: 64px; }
+  :root { --tabbar-h: 72px; }
 }
 
 /* 200% 缩放（视口 ≤300px）：统计卡数字改用固定小字号，保证「¥8,400」这类长数字完整显示 */

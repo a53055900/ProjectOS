@@ -311,6 +311,13 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/print/SettlementPrintView.vue'),
     meta: { title: '结算书', perm: 'settlement' },
   },
+  {
+    // 磨砂透镜底部导航的独立演示（4∶3 舞台，不依赖业务数据）
+    path: '/lens-demo',
+    name: 'lens-demo',
+    component: () => import('@/views/LensDemoView.vue'),
+    meta: { title: '透镜导航演示' },
+  },
 ]
 
 export const router = createRouter({
